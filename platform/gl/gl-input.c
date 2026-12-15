@@ -530,7 +530,7 @@ int ui_input(struct input *input, int width, int height)
 			glColorHex(UI_COLOR_TEXT_FG);
 			ui_draw_string_part(ax, ay, a, b);
 		}
-		/* BiPDF: the caret, for the input method, and the text it is
+		/* SmokeProof: the caret, for the input method, and the text it is
 		 * still composing, underlined over what follows the caret. */
 		if (ui.focus == input && input->q >= a && input->q <= b)
 		{

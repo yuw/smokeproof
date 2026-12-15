@@ -25,7 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
-#include "bitool-lang.h"
+#include "sptool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <string.h>
@@ -41,7 +41,7 @@ static int x_dir = 1;
 static int usage(void)
 {
 	fprintf(stderr,
-		bitool_tr("usage: mutool poster [options] input.pdf [output.pdf]\n"
+		sptool_tr("usage: mutool poster [options] input.pdf [output.pdf]\n"
 		"\t-p -\tpassword\n"
 		"\t-m -\tmargin (overlap) between pages (pts, or %%)\n"
 		"\t-x -\tx decimation factor\n"
@@ -283,7 +283,7 @@ int pdfposter_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, bitool_tr("cannot initialise context\n"));
+		fprintf(stderr, sptool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
@@ -294,7 +294,7 @@ int pdfposter_main(int argc, char **argv)
 		doc = pdf_open_document(ctx, infile);
 		if (pdf_needs_password(ctx, doc))
 			if (!pdf_authenticate_password(ctx, doc, password))
-				fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), infile);
+				fz_throw(ctx, FZ_ERROR_ARGUMENT, sptool_tr("cannot authenticate password: %s"), infile);
 
 		decimatepages(ctx, doc);
 

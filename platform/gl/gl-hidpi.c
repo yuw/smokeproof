@@ -1,19 +1,19 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 
 /*
@@ -34,7 +34,7 @@
 	resolution of the page follow. Both are 1 everywhere else.
 
 	Written against the Objective-C runtime, in C, like the rest of the
-	viewer. BIPDF_NO_HIDPI=1 in the environment turns all of this off.
+	viewer. SMOKEPROOF_NO_HIDPI=1 in the environment turns all of this off.
 */
 
 #include "gl-app.h"
@@ -91,7 +91,7 @@ float ui_screen_density(void)
 {
 	id screen;
 	CGFloat s;
-	if (getenv("BIPDF_NO_HIDPI"))
+	if (getenv("SMOKEPROOF_NO_HIDPI"))
 		return 1;
 	screen = msg_id((id)objc_getClass("NSScreen"), "mainScreen");
 	s = screen ? msg_float(screen, "backingScaleFactor") : 1;
@@ -102,7 +102,7 @@ void ui_enable_hidpi(void)
 {
 	id window = glut_window();
 	id view = window ? msg_id(window, "contentView") : NULL;
-	if (getenv("BIPDF_NO_HIDPI"))
+	if (getenv("SMOKEPROOF_NO_HIDPI"))
 		return;
 	if (view && class_respondsToSelector(object_getClass(view), sel_registerName("setWantsBestResolutionOpenGLSurface:")))
 	{

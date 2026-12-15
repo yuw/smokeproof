@@ -21,7 +21,7 @@
 // CA 94129, USA, for further information.
 
 #include "mupdf/fitz.h"
-#include "mupdf/bipdf.h"
+#include "mupdf/smokeproof.h"
 #include "pdf-annot-imp.h"
 #include "pdf-imp.h"
 
@@ -3808,7 +3808,7 @@ pdf_document *pdf_create_document(fz_context *ctx)
 		pdf_dict_put_array(ctx, pages, PDF_NAME(Kids), 1);
 
 		info = pdf_dict_put_dict(ctx, root, PDF_NAME(Info), 1);
-		pdf_dict_put_text_string(ctx, info, PDF_NAME(Producer), BIPDF_PRODUCER);
+		pdf_dict_put_text_string(ctx, info, PDF_NAME(Producer), SMOKEPROOF_PRODUCER);
 
 		/* Set the trailer of the final xref section. */
 		doc->xref_sections[0].trailer = trailer;

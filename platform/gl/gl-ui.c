@@ -73,11 +73,11 @@ static char *clipboard_buffer = NULL;
 	If the tools cannot be run we fall back on the private buffer, so that
 	copy and paste at least keep working within the viewer.
 */
-#ifndef BIPDF_PBCOPY
-#define BIPDF_PBCOPY "LC_CTYPE=UTF-8 /usr/bin/pbcopy"
+#ifndef SMOKEPROOF_PBCOPY
+#define SMOKEPROOF_PBCOPY "LC_CTYPE=UTF-8 /usr/bin/pbcopy"
 #endif
-#ifndef BIPDF_PBPASTE
-#define BIPDF_PBPASTE "LC_CTYPE=UTF-8 /usr/bin/pbpaste"
+#ifndef SMOKEPROOF_PBPASTE
+#define SMOKEPROOF_PBPASTE "LC_CTYPE=UTF-8 /usr/bin/pbpaste"
 #endif
 
 void ui_set_clipboard(const char *buf)
@@ -90,7 +90,7 @@ void ui_set_clipboard(const char *buf)
 	fz_free(ctx, clipboard_buffer);
 	clipboard_buffer = fz_strdup(ctx, buf);
 
-	pipe = popen(BIPDF_PBCOPY, "w");
+	pipe = popen(SMOKEPROOF_PBCOPY, "w");
 	if (pipe)
 	{
 		fwrite(buf, 1, strlen(buf), pipe);
@@ -100,7 +100,7 @@ void ui_set_clipboard(const char *buf)
 
 const char *ui_get_clipboard(void)
 {
-	FILE *pipe = popen(BIPDF_PBPASTE, "r");
+	FILE *pipe = popen(SMOKEPROOF_PBPASTE, "r");
 	if (pipe)
 	{
 		char *text = NULL;
@@ -339,7 +339,7 @@ static void on_keyboard(unsigned char key, int x, int y)
 	ui_invalidate(); // TODO: leave this to caller
 }
 
-/* BiPDF: a character from the input method (gl-mac.c). */
+/* SmokeProof: a character from the input method (gl-mac.c). */
 void ui_unicode_key(int c)
 {
 	ui.key = c;
@@ -394,7 +394,7 @@ static void on_special(int key, int x, int y)
 	}
 }
 
-/* BiPDF: for high resolution screens. See gl-hidpi.c. */
+/* SmokeProof: for high resolution screens. See gl-hidpi.c. */
 static int glut_window_w = 0, glut_window_h = 0;
 static float base_scale = 1;
 static int hidpi_reported = 0;
@@ -416,7 +416,7 @@ static void ui_update_hidpi(void)
 	float density, ppp;
 	if (!ui_measure_hidpi(glut_window_w, glut_window_h, &density, &ppp))
 		return;
-	if (getenv("BIPDF_HIDPI_DEBUG") && (ppp != ui_pixels_per_point || density != ui_density || !hidpi_reported))
+	if (getenv("SMOKEPROOF_HIDPI_DEBUG") && (ppp != ui_pixels_per_point || density != ui_density || !hidpi_reported))
 	{
 		fprintf(stderr, "hidpi: window %d x %d points, density %g, %g pixels per point\n", glut_window_w, glut_window_h, density, ppp);
 		hidpi_reported = 1;
@@ -512,7 +512,7 @@ static void on_passive_motion(int x, int y)
 
 static void on_reshape(int w, int h)
 {
-	/* BiPDF: GLUT says the size in points; the interface is laid out in
+	/* SmokeProof: GLUT says the size in points; the interface is laid out in
 	 * pixels. The screen under the window may have changed too. */
 	glut_window_w = w;
 	glut_window_h = h;
@@ -534,7 +534,7 @@ static void on_error(const char *fmt, va_list ap)
 #ifdef _WIN32
 	char buf[1000];
 	fz_vsnprintf(buf, sizeof buf, fmt, ap);
-	MessageBoxA(NULL, buf, "BiPDF GLUT Error", MB_ICONERROR);
+	MessageBoxA(NULL, buf, "SmokeProof GLUT Error", MB_ICONERROR);
 #else
 	fprintf(stderr, "GLUT error: ");
 	vfprintf(stderr, fmt, ap);
@@ -564,7 +564,7 @@ void ui_init_dpi(float override_scale)
 {
 	ui.scale = 1;
 
-	/* BiPDF: a high resolution screen. Until the window is there and can
+	/* SmokeProof: a high resolution screen. Until the window is there and can
 	 * be measured, the main screen is what is known. */
 	ui_density = ui_screen_density();
 	ui_pixels_per_point = ui_density;
@@ -614,9 +614,9 @@ void ui_init(int w, int h, const char *title)
 	glutKeyboardExtFunc(on_keyboard);
 #else
 #ifndef __APPLE__
-	/* BiPDF: on macOS the clipboard and the input of text are our own
+	/* SmokeProof: on macOS the clipboard and the input of text are our own
 	 * (glutGetClipboard above, and gl-mac.c). */
-	fz_warn(ctx, "This version of BiPDF has been built WITHOUT clipboard or unicode input support!");
+	fz_warn(ctx, "This version of SmokeProof has been built WITHOUT clipboard or unicode input support!");
 	fz_warn(ctx, "Please file a complaint with your friendly local distribution manager.");
 #endif
 	glutKeyboardFunc(on_keyboard);
@@ -672,7 +672,7 @@ void ui_begin(void)
 
 	ui.overlay = 0;
 
-	/* BiPDF: a window dragged to another screen is not reshaped, but may
+	/* SmokeProof: a window dragged to another screen is not reshaped, but may
 	 * have more or fewer pixels now. */
 	if (glut_window_w > 0)
 	{

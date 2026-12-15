@@ -247,7 +247,7 @@ fz_render_stroked_glyph(fz_context *ctx, fz_font *font, int gid, fz_matrix *trm,
 	if (fz_font_ft_face(ctx, font))
 	{
 		/*
-			BiPDF: do not stroke FreeType glyphs with FT_Stroker.
+			SmokeProof: do not stroke FreeType glyphs with FT_Stroker.
 
 			Where the stroke is wider than a counter of the glyph (a thick
 			outline around a small ring, such as a handakuten), the inner

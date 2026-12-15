@@ -1,23 +1,23 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 
 /*
-	What the bitool commands say, in Japanese: their usage texts, the
+	What the sptool commands say, in Japanese: their usage texts, the
 	reports they write for a person to read and their messages. Output
 	that has a form of its own (XML, PDF objects, HTML) is not here, and
 	neither are the messages of the library.
@@ -30,8 +30,8 @@
 */
 
 #include "mupdf/fitz.h"
-#include "mupdf/bipdf-inspect.h"
-#include "bitool-lang.h"
+#include "mupdf/smokeproof-inspect.h"
+#include "sptool-lang.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -40,7 +40,7 @@
 struct entry { const char *en, *ja; };
 
 static struct entry table[] = {
-#include "bitool-ja.h"
+#include "sptool-ja.h"
 };
 
 static int table_sorted = 0;
@@ -70,7 +70,7 @@ static const char *find_line(const char *s, size_t n)
 	return NULL;
 }
 
-/* To find text that has no translation yet: BIPDF_LANG_DEBUG=1. */
+/* To find text that has no translation yet: SMOKEPROOF_LANG_DEBUG=1. */
 static void report_missing(const char *s, size_t n)
 {
 	size_t i;
@@ -85,7 +85,7 @@ static void report_missing(const char *s, size_t n)
 	fputs("\", \"\" },\n", stderr);
 }
 
-const char *bitool_tr(const char *text)
+const char *sptool_tr(const char *text)
 {
 	static struct { const char *en, *ja; } done[512];
 	static int ndone = 0;
@@ -94,7 +94,7 @@ const char *bitool_tr(const char *text)
 	size_t size;
 	int i, found = 0, debug;
 
-	if (!text || !bipdf_is_japanese())
+	if (!text || !smokeproof_is_japanese())
 		return text;
 
 	for (i = 0; i < ndone; i++)
@@ -107,7 +107,7 @@ const char *bitool_tr(const char *text)
 		table_sorted = 1;
 	}
 
-	debug = getenv("BIPDF_LANG_DEBUG") != NULL;
+	debug = getenv("SMOKEPROOF_LANG_DEBUG") != NULL;
 
 	/* Measure, then write. */
 	size = 1;

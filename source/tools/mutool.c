@@ -25,9 +25,9 @@
  */
 
 #include "mupdf/fitz.h"
-#include "mupdf/bipdf.h"
-#include "mupdf/bipdf-inspect.h"
-#include "bitool-lang.h"
+#include "mupdf/smokeproof.h"
+#include "mupdf/smokeproof-inspect.h"
+#include "sptool-lang.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -154,15 +154,15 @@ int main(int argc, char **argv)
 		}
 	}
 
-	/* BiPDF: "bitool -L ja|en <command> ..." chooses the language that the
+	/* SmokeProof: "sptool -L ja|en <command> ..." chooses the language that the
 	 * commands write in. It stands before the command, because some
 	 * commands have an option -L of their own. */
 
 	if (argc > 1 && !strcmp(argv[1], "-L"))
 	{
-		if (argc < 3 || !bipdf_choose_language(argv[2]))
+		if (argc < 3 || !smokeproof_choose_language(argv[2]))
 		{
-			fprintf(stderr, bitool_tr("unknown language: %s (use ja or en)\n"), argc < 3 ? "" : argv[2]);
+			fprintf(stderr, sptool_tr("unknown language: %s (use ja or en)\n"), argc < 3 ? "" : argv[2]);
 			return 1;
 		}
 		argv[2] = argv[0];
@@ -179,19 +179,19 @@ int main(int argc, char **argv)
 				return tools[i].func(argc - 1, argv + 1);
 		if (!strcmp(argv[1], "-v"))
 		{
-			fprintf(stderr, "bitool version %s\n", BIPDF_VERSION_TEXT("mutool"));
+			fprintf(stderr, "sptool version %s\n", SMOKEPROOF_VERSION_TEXT("mutool"));
 			return 0;
 		}
 	}
 
 	/* Print usage */
 
-	fprintf(stderr, "bitool version %s\n", BIPDF_VERSION_TEXT("mutool"));
-	fprintf(stderr, bitool_tr("usage: bitool [-L language] <command> [options]\n"));
-	fprintf(stderr, bitool_tr("\t-L -\tlanguage of what the commands write: ja or en (default: Japanese in a Japanese environment, else English)\n"));
+	fprintf(stderr, "sptool version %s\n", SMOKEPROOF_VERSION_TEXT("mutool"));
+	fprintf(stderr, sptool_tr("usage: sptool [-L language] <command> [options]\n"));
+	fprintf(stderr, sptool_tr("\t-L -\tlanguage of what the commands write: ja or en (default: Japanese in a Japanese environment, else English)\n"));
 
 	for (i = 0; i < (int)nelem(tools); i++)
-		fprintf(stderr, "\t%s\t-- %s\n", tools[i].name, bitool_tr(tools[i].desc));
+		fprintf(stderr, "\t%s\t-- %s\n", tools[i].name, sptool_tr(tools[i].desc));
 
 	return 1;
 }

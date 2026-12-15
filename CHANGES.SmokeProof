@@ -1,23 +1,51 @@
-BiPDF is a modified version of MuPDF.
+SmokeProof is a modified version of MuPDF.
 
 MuPDF is Copyright (C) 2004-2026 Artifex Software, Inc. and is distributed
 under the GNU Affero General Public License, version 3 or (at your option) any
-later version. BiPDF is distributed under the same license; see COPYING.
+later version. SmokeProof is distributed under the same license; see COPYING.
 
-This file lists the modifications BiPDF has made to MuPDF and when they were
+This file lists the modifications SmokeProof has made to MuPDF and when they were
 made, as required by section 5(a) of the license. The exact changes, file by
 file, are in the history of the git repository:
 
-	https://github.com/yuw/bipdf
+	https://github.com/yuw/smokeproof
 
-BiPDF was forked from MuPDF at commit b0ce73675 ("scripts/wrap/cpp.py: fix
+SmokeProof was forked from MuPDF at commit b0ce73675 ("scripts/wrap/cpp.py: fix
 ref-counting for fz_scale_pixmap()"), a development version of MuPDF 1.29.0.
 Everything not listed below is unmodified MuPDF.
 
 MuPDF's own change log is in CHANGES.
 
 
-List of changes in BiPDF 0.2.7
+SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
+under the name of SmokeProof, up to that one, were released as BiPDF.
+
+
+List of changes in SmokeProof 0.3.0
+
+2026-12-15
+
+	* BiPDF is renamed SmokeProof. The viewer is "smokeproof" (and
+	"smokeproof-gl"), the command-line tool "sptool"; they were "bipdf",
+	"bipdf-gl" and "bitool". The name written into the files that are
+	saved, the functions, macros and files of the source that had the
+	old name, and the environment variables (SMOKEPROOF_NO_HIDPI,
+	SMOKEPROOF_NO_IME, SMOKEPROOF_KEEP_STDERR and so on, for BIPDF_...)
+	follow. Nothing else is changed.
+
+		(every file that had the name in it)
+		CHANGES.SmokeProof (was CHANGES.BiPDF)
+		include/mupdf/smokeproof.h (was bipdf.h)
+		include/mupdf/smokeproof-inspect.h (was bipdf-inspect.h)
+		source/pdf/smokeproof-inspect.c (was bipdf-inspect.c)
+		source/pdf/smokeproof-lang.c (was bipdf-lang.c)
+		source/tools/sptool-lang.c (was bitool-lang.c)
+		source/tools/sptool-lang.h (was bitool-lang.h)
+		source/tools/sptool-ja.h (was bitool-ja.h)
+
+
+
+List of changes in SmokeProof 0.2.7
 
 2026-12-15
 
@@ -30,7 +58,7 @@ List of changes in BiPDF 0.2.7
 		platform/gl/gl-lang.c
 
 
-List of changes in BiPDF 0.2.6
+List of changes in SmokeProof 0.2.6
 
 2026-12-15
 
@@ -43,7 +71,7 @@ List of changes in BiPDF 0.2.6
 		platform/gl/gl-mac.c
 
 
-List of changes in BiPDF 0.2.5
+List of changes in SmokeProof 0.2.5
 
 2026-12-15
 
@@ -68,7 +96,7 @@ List of changes in BiPDF 0.2.5
 		docs/tools/mupdf-gl.md
 
 
-List of changes in BiPDF 0.2.4
+List of changes in SmokeProof 0.2.4
 
 2026-12-15
 
@@ -88,18 +116,18 @@ List of changes in BiPDF 0.2.4
 		docs/tools/mupdf-gl.md
 
 
-List of changes in BiPDF 0.2.3
+List of changes in SmokeProof 0.2.3
 
 2026-12-15
 
 	* A page box of a standard size is named, in the panel of page boxes
-	of the viewer and in "bitool inspect check": A0 to A10 (ISO 216 and
+	of the viewer and in "sptool inspect check": A0 to A10 (ISO 216 and
 	JIS P 0138, which agree), ISO B0 to B10, JIS B0 to B10, which do
 	not, and ISO C0 to C10 (ISO 269), with a note for a size that lies
 	on its side. Both sides must be within 0.6 mm.
 
-		include/mupdf/bipdf-inspect.h
-		source/pdf/bipdf-inspect.c
+		include/mupdf/smokeproof-inspect.h
+		source/pdf/smokeproof-inspect.c
 		platform/gl/gl-main.c
 		docs/tools/mupdf-gl.md
 		docs/tools/mutool-inspect.md
@@ -123,7 +151,7 @@ List of changes in BiPDF 0.2.3
 		docs/tools/mupdf-gl.md
 
 
-List of changes in BiPDF 0.2.2
+List of changes in SmokeProof 0.2.2
 
 2026-12-15
 
@@ -145,18 +173,18 @@ List of changes in BiPDF 0.2.2
 
 		platform/gl/gl-font.c
 
-	* All of bitool writes in Japanese in a Japanese environment and in
-	English everywhere else, not only "bitool inspect": the list of
+	* All of sptool writes in Japanese in a Japanese environment and in
+	English everywhere else, not only "sptool inspect": the list of
 	commands, the usage texts, the messages of the commands and the
-	reports meant for a person to read. "bitool -L ja|en <command>"
+	reports meant for a person to read. "sptool -L ja|en <command>"
 	chooses the language. The commands hand what they write to
-	bitool_tr, which translates it a line at a time from the table in
-	bitool-ja.h; a line that is not in the table, such as XML or a PDF
+	sptool_tr, which translates it a line at a time from the table in
+	sptool-ja.h; a line that is not in the table, such as XML or a PDF
 	object, comes out as it is.
 
-		source/tools/bitool-lang.c (new)
-		source/tools/bitool-lang.h (new)
-		source/tools/bitool-ja.h (new)
+		source/tools/sptool-lang.c (new)
+		source/tools/sptool-lang.h (new)
+		source/tools/sptool-ja.h (new)
 		source/tools/mutool.c
 		source/tools/mudraw.c
 		source/tools/muconvert.c
@@ -180,51 +208,51 @@ List of changes in BiPDF 0.2.2
 		docs/tools/mutool-inspect.md
 
 
-List of changes in BiPDF 0.2.1
+List of changes in SmokeProof 0.2.1
 
 2026-12-15
 
-	* "bitool inspect" writes in Japanese in a Japanese environment and
+	* "sptool inspect" writes in Japanese in a Japanese environment and
 	in English everywhere else, like the viewer, and takes the same
 	option -L (ja or en). What decides the language moved from the
-	viewer into the library (bipdf_choose_language), so that both use
+	viewer into the library (smokeproof_choose_language), so that both use
 	it; on macOS every program now links CoreFoundation for it, not only
 	the viewer.
 
-		source/pdf/bipdf-lang.c (new)
-		include/mupdf/bipdf-inspect.h
-		source/pdf/bipdf-inspect.c
+		source/pdf/smokeproof-lang.c (new)
+		include/mupdf/smokeproof-inspect.h
+		source/pdf/smokeproof-inspect.c
 		source/tools/pdfinspect.c
 		platform/gl/gl-lang.c
 		platform/gl/gl-main.c
 		Makerules
 		docs/tools/mutool-inspect.md
 
-	* README.md and README.ja.md have a short manual of bitool and the
+	* README.md and README.ja.md have a short manual of sptool and the
 	options, mouse bindings and keys of the viewer.
 
 		README.md
 		README.ja.md
 
 
-List of changes in BiPDF 0.2.0
+List of changes in SmokeProof 0.2.0
 
 2026-12-15
 
-	* New command "bitool inspect" (mutool inspect), with the subcommands
+	* New command "sptool inspect" (mutool inspect), with the subcommands
 	tree, search, commands, fonts, glyph and check: the object structure
 	of a PDF, what its pages draw and what is drawn at a point, its fonts
 	and the outlines of their glyphs, and print checks. The idea, though
 	none of the code, is taken from PDF Analyzer by Yusuke Terada.
 
-		include/mupdf/bipdf-inspect.h (new)
-		source/pdf/bipdf-inspect.c (new)
+		include/mupdf/smokeproof-inspect.h (new)
+		source/pdf/smokeproof-inspect.c (new)
 		source/tools/pdfinspect.c (new)
 		source/tools/mutool.c
 		docs/tools/mutool-inspect.md (new)
 		docs/tools/mutool.md
 
-	* mupdf-gl ("bipdf-gl") has an inspection panel, opened with the D
+	* mupdf-gl ("smokeproof-gl") has an inspection panel, opened with the D
 	key; the window grows wider to the right to make room for it, so
 	that the panel does not cover the page. It lists what is drawn at
 	a point clicked on the page, shows the outline and control points
@@ -235,7 +263,7 @@ List of changes in BiPDF 0.2.0
 		platform/gl/gl-main.c
 		docs/tools/mupdf-gl.md
 
-	* The interface of mupdf-gl ("bipdf-gl") is in Japanese in a Japanese
+	* The interface of mupdf-gl ("smokeproof-gl") is in Japanese in a Japanese
 	environment, and in English everywhere else; the new option -L (ja
 	or en) chooses the language whatever the environment. The widgets
 	look their labels up in a table of translations (gl-lang.c), so the
@@ -253,13 +281,13 @@ List of changes in BiPDF 0.2.0
 		platform/gl/gl-file.c
 		platform/gl/gl-annotate.c
 		platform/gl/gl-main.c
-		include/mupdf/bipdf-inspect.h
-		source/pdf/bipdf-inspect.c
+		include/mupdf/smokeproof-inspect.h
+		source/pdf/smokeproof-inspect.c
 		Makerules
 		docs/tools/mupdf-gl.md
 
 
-List of changes in BiPDF 0.1.3
+List of changes in SmokeProof 0.1.3
 
 2026-12-15
 
@@ -272,11 +300,11 @@ List of changes in BiPDF 0.1.3
 		source/fitz/draw-glyph.c
 
 
-List of changes in BiPDF 0.1.2
+List of changes in SmokeProof 0.1.2
 
 2026-12-15
 
-	* On macOS, mupdf-gl ("bipdf-gl") copies to and pastes from the system
+	* On macOS, mupdf-gl ("smokeproof-gl") copies to and pastes from the system
 	clipboard. Apple's GLUT has no clipboard functions, so text was kept
 	in a buffer private to the viewer; it now goes through the system's
 	pbcopy and pbpaste tools. The warning printed at startup no longer
@@ -285,42 +313,42 @@ List of changes in BiPDF 0.1.2
 		platform/gl/gl-ui.c
 
 
-List of changes in BiPDF 0.1.1
+List of changes in SmokeProof 0.1.1
 
 2026-12-15
 
-	* The windows of mupdf-gl ("bipdf-gl") are titled BiPDF: the title of
-	a document window ends in " - BiPDF", and the loading window, the
-	"Open document" window and the alerts say BiPDF instead of MuPDF.
+	* The windows of mupdf-gl ("smokeproof-gl") are titled SmokeProof: the title of
+	a document window ends in " - SmokeProof", and the loading window, the
+	"Open document" window and the alerts say SmokeProof instead of MuPDF.
 
 		platform/gl/gl-main.c
 		platform/gl/gl-ui.c
 
 
-List of changes in BiPDF 0.1.0
+List of changes in SmokeProof 0.1.0
 
 2026-12-15
 
-	* Glyphs are transformed by BiPDF itself instead of by FT_Set_Transform.
+	* Glyphs are transformed by SmokeProof itself instead of by FT_Set_Transform.
 	FreeType 2.15.0 wrongly rejects some valid matrices there (such as a 45
 	degree rotation combined with a flip) and replaces them with the
 	identity, which made MuPDF draw the affected glyphs huge and unrotated.
 
 		source/fitz/font.c
 
-	* BiPDF has its own version number, kept apart from FZ_VERSION.
+	* SmokeProof has its own version number, kept apart from FZ_VERSION.
 
-		include/mupdf/bipdf.h (new file)
+		include/mupdf/smokeproof.h (new file)
 
-	* The tools identify themselves as BiPDF and as a fork of MuPDF: the
-	version and usage texts of mutool ("bitool"), mutool draw and mupdf-gl
-	("bipdf-gl"), and the help dialog and console greeting of mupdf-gl.
+	* The tools identify themselves as SmokeProof and as a fork of MuPDF: the
+	version and usage texts of mutool ("sptool"), mutool draw and mupdf-gl
+	("smokeproof-gl"), and the help dialog and console greeting of mupdf-gl.
 
 		source/tools/mutool.c
 		source/tools/mudraw.c
 		platform/gl/gl-main.c
 
-	* Files written by BiPDF name BiPDF, not MuPDF, as the software that
+	* Files written by SmokeProof name SmokeProof, not MuPDF, as the software that
 	wrote them: the Producer and the leading comment of PDF files, and the
 	Creator of PostScript files.
 
@@ -329,17 +357,17 @@ List of changes in BiPDF 0.1.0
 		source/fitz/output-ps.c
 
 	* The manual pages of mutool and mupdf-gl say that they are shipped
-	with BiPDF, and under which names its packages install the programs.
+	with SmokeProof, and under which names its packages install the programs.
 
 		docs/tools/mutool.md
 		docs/tools/mupdf-gl.md
 
 	* MuPDF's README was renamed to README.MuPDF, without changing its
-	contents. README.md and README.ja.md are BiPDF's own. The Makefile
+	contents. README.md and README.ja.md are SmokeProof's own. The Makefile
 	installs these files, and this one, as the documentation.
 
 		README.MuPDF (renamed from README)
 		README.md (new file)
 		README.ja.md (new file)
-		CHANGES.BiPDF (new file)
+		CHANGES.SmokeProof (new file)
 		Makefile

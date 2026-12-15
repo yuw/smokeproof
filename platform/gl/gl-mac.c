@@ -1,19 +1,19 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 
 /*
@@ -228,7 +228,7 @@ void ui_mac_init_input(void)
 	Method method;
 	SEL key_down_sel = sel_registerName("keyDown:");
 
-	if (!cls || !protocol || original_key_down || getenv("BIPDF_NO_IME"))
+	if (!cls || !protocol || original_key_down || getenv("SMOKEPROOF_NO_IME"))
 		return;
 	method = class_getInstanceMethod(cls, key_down_sel);
 	if (!method)
@@ -376,7 +376,7 @@ static void *filter_main(void *arg)
 void ui_mac_filter_stderr(void)
 {
 	int fds[2];
-	if (real_stderr >= 0 || getenv("BIPDF_KEEP_STDERR"))
+	if (real_stderr >= 0 || getenv("SMOKEPROOF_KEEP_STDERR"))
 		return;
 	fflush(stderr);
 	if (pipe(fds) < 0)

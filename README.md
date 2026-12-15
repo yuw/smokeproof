@@ -1,43 +1,47 @@
-# BiPDF
+# SmokeProof
 
-BiPDF is a PDF viewer and a set of command-line tools. It is a fork of
+SmokeProof is a PDF viewer and a set of command-line tools. It is a fork of
 [MuPDF](https://mupdf.com/).
+
+SmokeProof was called BiPDF up to version 0.2.7. Its commands were `bipdf`
+and `bitool` then, and are `smokeproof` and `sptool` now; the environment
+variables that began with `BIPDF_` begin with `SMOKEPROOF_`.
 
 日本語版は[README.ja.md](README.ja.md)にある．
 
-BiPDF is not affiliated with or endorsed by Artifex Software, Inc., the
+SmokeProof is not affiliated with or endorsed by Artifex Software, Inc., the
 developers of MuPDF. MuPDF's own README is kept unchanged in this repository
 as [`README.MuPDF`](README.MuPDF).
 
 ## What is different from MuPDF
 
-BiPDF follows MuPDF closely. So far it differs in these points. The complete
+SmokeProof follows MuPDF closely. So far it differs in these points. The complete
 list of modifications, with their dates and the files they touch, is in
-[`CHANGES.BiPDF`](CHANGES.BiPDF).
+[`CHANGES.SmokeProof`](CHANGES.SmokeProof).
 
 - **Glyphs are no longer drawn huge with FreeType 2.15.0.** FreeType 2.15.0
   wrongly treats some transformation matrices as degenerate, for example a 45
   degree rotation combined with a flip, and replaces them with the identity.
   MuPDF built against that FreeType then draws the affected text untransformed:
-  huge and unrotated. BiPDF transforms the glyph outlines itself, so it does
+  huge and unrotated. SmokeProof transforms the glyph outlines itself, so it does
   not depend on that check.
 - **Its own names and version number.** See below.
-- **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.7 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+- **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
+  `SmokeProof 0.3.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
 
-BiPDF can show how a PDF is put together, in the spirit of
+SmokeProof can show how a PDF is put together, in the spirit of
 [PDF Analyzer](https://github.com/doraTeX/PDFAnalyzer):
 
 ```sh
-bitool inspect commands -a 160,170 document.pdf 3   # what is drawn at a point
-bitool inspect check document.pdf                   # print checks
-bitool inspect fonts -g document.pdf                # fonts and the glyphs used
-bitool inspect glyph -o glyph.svg document.pdf 19 985   # a glyph's outline
-bitool inspect tree document.pdf                    # the object structure
-bitool inspect search document.pdf TrimBox          # find text in the objects
+sptool inspect commands -a 160,170 document.pdf 3   # what is drawn at a point
+sptool inspect check document.pdf                   # print checks
+sptool inspect fonts -g document.pdf                # fonts and the glyphs used
+sptool inspect glyph -o glyph.svg document.pdf 19 985   # a glyph's outline
+sptool inspect tree document.pdf                    # the object structure
+sptool inspect search document.pdf TrimBox          # find text in the objects
 ```
 
 In the viewer, press `D` to open the inspection panel. The window grows wider
@@ -52,7 +56,7 @@ in its menu what to inspect:
 - **Search the document**: find text in the objects and the content streams;
   choosing a match shows the object, or goes to the page and shows the line.
 
-See `man bitool-inspect`.
+See `man sptool-inspect`.
 
 ## Language
 
@@ -60,22 +64,22 @@ The viewer's interface is in Japanese in a Japanese environment and in English
 everywhere else. To choose the language yourself, start it with `-L`:
 
 ```sh
-bipdf-gl -L en document.pdf    # English
-bipdf-gl -L ja document.pdf    # Japanese
+smokeproof-gl -L en document.pdf    # English
+smokeproof-gl -L ja document.pdf    # Japanese
 ```
 
 The option wins over the environment. Without it, `LC_ALL` and `LC_MESSAGES`
 are asked first, then the system (on macOS, the first of the preferred
 languages), then `LANG`.
 
-`bitool` follows the same rule for what it writes: the list of commands, their
+`sptool` follows the same rule for what it writes: the list of commands, their
 usage texts, their messages and the reports meant for a person to read, such
 as those of `info`, `sign` and `inspect`. Its option stands before the command,
 because some commands have an option `-L` of their own:
 
 ```sh
-bitool -L en info document.pdf    # English
-bitool -L ja draw                 # the usage of draw, in Japanese
+sptool -L en info document.pdf    # English
+sptool -L ja draw                 # the usage of draw, in Japanese
 ```
 
 A script that reads the output should pass `-L en`, so that the output does
@@ -88,25 +92,25 @@ mostly in English.
 
 | Command | Description |
 |---|---|
-| `bipdf` | The viewer (the same program as `bipdf-gl`) |
-| `bipdf-gl` | The viewer (MuPDF's `mupdf-gl`) |
-| `bitool` | The command-line tool (MuPDF's `mutool`) |
+| `smokeproof` | The viewer (the same program as `smokeproof-gl`) |
+| `smokeproof-gl` | The viewer (MuPDF's `mupdf-gl`) |
+| `sptool` | The command-line tool (MuPDF's `mutool`) |
 
 They are used exactly like their MuPDF counterparts:
 
 ```sh
-bipdf document.pdf
-bitool draw -r 300 -o page-%d.png document.pdf
+smokeproof document.pdf
+sptool draw -r 300 -o page-%d.png document.pdf
 ```
 
-The manual pages have the same names: `man bipdf`, `man bitool`,
-`man bitool-draw`. The usage texts and manual pages still say `mutool` and
-`mupdf-gl` in most places; read `bitool` and `bipdf-gl` there.
+The manual pages have the same names: `man smokeproof`, `man sptool`,
+`man sptool-draw`. The usage texts and manual pages still say `mutool` and
+`mupdf-gl` in most places; read `sptool` and `smokeproof-gl` there.
 
-## bitool at a glance
+## sptool at a glance
 
-`bitool <command> [options] file ...`. Run a command without arguments to see
-all of its options, or read `man bitool-<command>`. *pages* is a list such as
+`sptool <command> [options] file ...`. Run a command without arguments to see
+all of its options, or read `man sptool-<command>`. *pages* is a list such as
 `1,3,5-9` or `2-N` (`N` is the last page).
 
 | Command | What it does |
@@ -124,7 +128,7 @@ all of its options, or read `man bitool-<command>`. *pages* is a list such as
 | `info` | List the fonts, images and other resources the pages use |
 | `pages` | Show the boxes and rotation of the pages |
 | `show` | Print objects and streams of a PDF |
-| `inspect` | Look inside a PDF (BiPDF): see “Looking inside a PDF” above |
+| `inspect` | Look inside a PDF (SmokeProof): see “Looking inside a PDF” above |
 | `grep` | Search the text of documents |
 | `sign` | Verify, clear or make digital signatures |
 | `audit` | Report what the bytes of a PDF are used for, as HTML |
@@ -133,33 +137,33 @@ all of its options, or read `man bitool-<command>`. *pages* is a list such as
 
 ```sh
 # Pages to images, and to text
-bitool draw -r 300 -o page-%d.png document.pdf        # every page at 300 dpi
-bitool draw -r 300 -o page-%d.png document.pdf 1-2    # pages 1 and 2 only
-bitool draw -o page3.svg document.pdf 3               # one page as SVG
-bitool draw -F txt -o text.txt document.pdf           # the text
+sptool draw -r 300 -o page-%d.png document.pdf        # every page at 300 dpi
+sptool draw -r 300 -o page-%d.png document.pdf 1-2    # pages 1 and 2 only
+sptool draw -o page3.svg document.pdf 3               # one page as SVG
+sptool draw -F txt -o text.txt document.pdf           # the text
 
 # Rewriting
-bitool clean -gggg -z document.pdf small.pdf          # remove what is unused, compress
-bitool clean -d document.pdf readable.pdf             # decompress, to read in an editor
-bitool clean document.pdf part.pdf 2-3                # keep pages 2 and 3
-bitool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdf, then pages 1-3 of b.pdf
-bitool trim -b TrimBox -o trimmed.pdf document.pdf    # cut down to the TrimBox
-bitool recolor -c gray -o gray.pdf document.pdf       # to grayscale
+sptool clean -gggg -z document.pdf small.pdf          # remove what is unused, compress
+sptool clean -d document.pdf readable.pdf             # decompress, to read in an editor
+sptool clean document.pdf part.pdf 2-3                # keep pages 2 and 3
+sptool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdf, then pages 1-3 of b.pdf
+sptool trim -b TrimBox -o trimmed.pdf document.pdf    # cut down to the TrimBox
+sptool recolor -c gray -o gray.pdf document.pdf       # to grayscale
 
 # Looking
-bitool info -F document.pdf                           # the fonts
-bitool pages document.pdf                             # the page boxes
-bitool show document.pdf trailer                      # the trailer
-bitool show document.pdf pages/1                      # the object of page 1
-bitool show -b document.pdf 14                        # the stream of object 14, decoded
-bitool grep -n pattern document.pdf                   # text, with page numbers
-bitool extract document.pdf                           # fonts and images, into this folder
+sptool info -F document.pdf                           # the fonts
+sptool pages document.pdf                             # the page boxes
+sptool show document.pdf trailer                      # the trailer
+sptool show document.pdf pages/1                      # the object of page 1
+sptool show -b document.pdf 14                        # the stream of object 14, decoded
+sptool grep -n pattern document.pdf                   # text, with page numbers
+sptool extract document.pdf                           # fonts and images, into this folder
 ```
 
 ## The viewer
 
 ```sh
-bipdf [options] document [page]
+smokeproof [options] document [page]
 ```
 
 Started without a document, it shows a file browser.
@@ -182,7 +186,7 @@ Started without a document, it shows a file browser.
 | `-W`, `-H`, `-S`, `-U`, `-X` | Layout of e-books: page width, page height, font size, user style sheet, no document styles |
 | `-R options` | Reflow the text of the pages as an e-book would, with these text extraction options (as in `-R dehyphenate,preserve-images`) |
 | `--external-access` | Let the document reach files in its own directory, for external resources |
-| `-T file` | Record the changes made to the document in the viewer as a JavaScript script, in this file (for `bitool run`) |
+| `-T file` | Record the changes made to the document in the viewer as a JavaScript script, in this file (for `sptool run`) |
 | `-v` | Print the version and exit |
 
 **Page boxes.** `B` draws the page boxes as lines over the whole page; the page
@@ -194,7 +198,7 @@ and their coordinates; the window grows wider to make room for it, so that the
 panel does not cover the page. A size that is a standard one is named: `A4`,
 `ISO B5`, `JIS B5`, `ISO C5`, with `(landscape)` for one lying on its side. The
 A series is the same in ISO and JIS; the B series is not (ISO B5 is 176 × 250 mm,
-JIS B5 is 182 × 257 mm), so its name always says which. `bitool inspect check`
+JIS B5 is 182 × 257 mm), so its name always says which. `sptool inspect check`
 names the sizes in the same way.
 
 **Fonts.** The interface sets Japanese in a sans serif and Latin text in a
@@ -218,7 +222,7 @@ no need to switch to the alphabet to press `B` or `P`.
 
 **High resolution screens.** On a Mac with a Retina screen the viewer draws the
 page and its interface at the full resolution of the screen. Set
-`BIPDF_NO_HIDPI=1` in the environment to turn this off.
+`SMOKEPROOF_NO_HIDPI=1` in the environment to turn this off.
 
 **Mouse.** The left button follows links, fills forms and selects annotations.
 The middle button (the wheel button) drags the page. The right button selects
@@ -259,7 +263,7 @@ whatever the input method is.
 | `F1` | Help |
 | `i` | Information about the document |
 | `o` | Outline |
-| `D` | Inspection panel (BiPDF) |
+| `D` | Inspection panel (SmokeProof) |
 | `a`, `R` | Annotation editor, redaction editor |
 | `u` | Undo history |
 | `Y` | Layers |
@@ -299,48 +303,48 @@ uses itself (Control+J in SKK, say) does what it does there.
 | Variable | Meaning |
 |---|---|
 | `LC_ALL`, `LC_MESSAGES`, `LANG` | The language, when `-L` is not given (see Language above) |
-| `BIPDF_NO_HIDPI=1` | Do not draw at the full resolution of a Retina screen |
-| `BIPDF_NO_IME=1` | Do not use the input method: keys go to the viewer alone |
-| `BIPDF_KEEP_STDERR=1` | Leave standard error alone (see `docs/tools/mupdf-gl.md`) |
-| `BIPDF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
+| `SMOKEPROOF_NO_HIDPI=1` | Do not draw at the full resolution of a Retina screen |
+| `SMOKEPROOF_NO_IME=1` | Do not use the input method: keys go to the viewer alone |
+| `SMOKEPROOF_KEEP_STDERR=1` | Leave standard error alone (see `docs/tools/mupdf-gl.md`) |
+| `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `MUPDF_HISTORY` | The file in which the places last read are kept |
 | `BROWSER` | The program that opens the links that leave the document |
 
 ## Version
 
-BiPDF has its own version number, independent of the version of MuPDF it is
+SmokeProof has its own version number, independent of the version of MuPDF it is
 based on. The tools print both:
 
 ```text
-$ bitool -v
-bitool version 0.2.7 (a fork of mutool from MuPDF 1.29.0)
+$ sptool -v
+sptool version 0.3.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
-BiPDF's version is defined in
-[`include/mupdf/bipdf.h`](include/mupdf/bipdf.h). `FZ_VERSION` in
+SmokeProof's version is defined in
+[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h). `FZ_VERSION` in
 `include/mupdf/fitz/version.h` remains the version of the MuPDF release that
-BiPDF is based on.
+SmokeProof is based on.
 
 ## Installing with Homebrew
 
 ```sh
-brew tap yuw/bipdf
-brew trust yuw/bipdf
-brew install yuw/bipdf/bipdf
+brew tap yuw/smokeproof
+brew trust yuw/smokeproof
+brew install yuw/smokeproof/smokeproof
 ```
 
 To update:
 
 ```sh
 brew update
-brew upgrade bipdf
+brew upgrade smokeproof
 ```
 
-BiPDF can be installed next to Homebrew's `mupdf`: the two do not share any
+SmokeProof can be installed next to Homebrew's `mupdf`: the two do not share any
 command name. The library and headers are not linked into the Homebrew prefix;
-they are in `$(brew --prefix bipdf)/libexec`.
+they are in `$(brew --prefix smokeproof)/libexec`.
 
-The tap is at <https://github.com/yuw/homebrew-bipdf>.
+The tap is at <https://github.com/yuw/homebrew-smokeproof>.
 
 ## Building from source
 
@@ -349,8 +353,8 @@ relative, as in MuPDF, so in this fork they have to be pointed at
 ArtifexSoftware's repositories when they are fetched:
 
 ```sh
-git clone https://github.com/yuw/bipdf.git
-cd bipdf
+git clone https://github.com/yuw/smokeproof.git
+cd smokeproof
 git -c url.https://github.com/ArtifexSoftware/.insteadOf=https://github.com/yuw/ submodule update --init --depth 1
 ```
 
@@ -362,19 +366,19 @@ make build=release USE_SYSTEM_GLUT=yes apps
 
 This builds `build/release/mutool` and `build/release/mupdf-gl`. A build from
 source keeps MuPDF's file names; only the Homebrew package installs them as
-`bitool` and `bipdf-gl`.
+`sptool` and `smokeproof-gl`.
 
 For other platforms and build options, see MuPDF's build instructions:
 <https://mupdf.readthedocs.io/en/latest/guide/install.html>
 
 ## Documentation
 
-BiPDF does not have documentation of its own yet. MuPDF's documentation applies
+SmokeProof does not have documentation of its own yet. MuPDF's documentation applies
 to it: <https://mupdf.readthedocs.io/en/latest/>
 
 ## License
 
-BiPDF is distributed under the GNU Affero General Public License, version 3 or
+SmokeProof is distributed under the GNU Affero General Public License, version 3 or
 (at your option) any later version, the same license as MuPDF. The full text
 is in [`COPYING`](COPYING).
 
@@ -385,13 +389,13 @@ WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 
 Artifex offers MuPDF under commercial licenses as well. Those do not cover
-BiPDF.
+SmokeProof.
 
 ## Reporting problems
 
-Report problems with BiPDF at <https://github.com/yuw/bipdf>. If the problem
+Report problems with SmokeProof at <https://github.com/yuw/smokeproof>. If the problem
 is with a specific file, please include the file.
 
-Please do not report problems with BiPDF to the MuPDF developers. If a problem
+Please do not report problems with SmokeProof to the MuPDF developers. If a problem
 also occurs with MuPDF itself, it can be reported to MuPDF as described in
 [`README.MuPDF`](README.MuPDF).

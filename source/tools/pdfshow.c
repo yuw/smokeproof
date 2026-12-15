@@ -25,7 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
-#include "bitool-lang.h"
+#include "sptool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdlib.h>
@@ -46,7 +46,7 @@ static int external_access = 0;
 static int usage(void)
 {
 	fprintf(stderr,
-		bitool_tr("usage: mutool show [options] file.pdf ( trailer | xref | pages | grep | outline | js | form | <path> ) *\n"
+		sptool_tr("usage: mutool show [options] file.pdf ( trailer | xref | pages | grep | outline | js | form | <path> ) *\n"
 		"\t-p -\tpassword\n"
 		"\t-o -\toutput file\n"
 		"\t-e\tleave stream contents in their original form\n"
@@ -227,7 +227,7 @@ static void showgrep(fz_context *ctx)
 			fz_catch(ctx)
 			{
 				pdf_drop_obj(ctx, ref);
-				fz_warn(ctx, bitool_tr("skipping object (%d 0 R)"), i);
+				fz_warn(ctx, sptool_tr("skipping object (%d 0 R)"), i);
 				continue;
 			}
 
@@ -654,7 +654,7 @@ int pdfshow_main(int argc, char **argv)
 	fz_context *ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, bitool_tr("cannot initialise context\n"));
+		fprintf(stderr, sptool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
@@ -718,7 +718,7 @@ int pdfshow_main(int argc, char **argv)
 
 		if (pdf_needs_password(ctx, doc))
 			if (!pdf_authenticate_password(ctx, doc, password))
-				fz_warn(ctx, bitool_tr("cannot authenticate password: %s"), filename);
+				fz_warn(ctx, sptool_tr("cannot authenticate password: %s"), filename);
 
 		if (do_repair)
 		{

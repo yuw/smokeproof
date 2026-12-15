@@ -1,34 +1,34 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 #include "mupdf/fitz.h"
 #include "mupdf/pdf.h"
-#include "mupdf/bipdf-inspect.h"
+#include "mupdf/smokeproof-inspect.h"
 
 /* The reports made for a reader are in English or in Japanese: see
- * bipdf_choose_language. The one-line description of an item and the tree of
+ * smokeproof_choose_language. The one-line description of an item and the tree of
  * objects stay as they are: they are made of names that belong to PDF. */
 
-#define T(en, ja) (bipdf_is_japanese() ? ja : en)
+#define T(en, ja) (smokeproof_is_japanese() ? ja : en)
 
 /* The plural ending of an English noun; Japanese has none. */
 static const char *plural(int n)
 {
-	return (bipdf_is_japanese() || n == 1) ? "" : "s";
+	return (smokeproof_is_japanese() || n == 1) ? "" : "s";
 }
 
 #include <string.h>
@@ -36,21 +36,21 @@ static const char *plural(int n)
 
 /* Item lists */
 
-bipdf_item_list *
-bipdf_new_item_list(fz_context *ctx)
+smokeproof_item_list *
+smokeproof_new_item_list(fz_context *ctx)
 {
-	return fz_malloc_struct(ctx, bipdf_item_list);
+	return fz_malloc_struct(ctx, smokeproof_item_list);
 }
 
 void
-bipdf_drop_item_list(fz_context *ctx, bipdf_item_list *list)
+smokeproof_drop_item_list(fz_context *ctx, smokeproof_item_list *list)
 {
 	int i;
 	if (!list)
 		return;
 	for (i = 0; i < list->len; i++)
 	{
-		bipdf_item *it = &list->items[i];
+		smokeproof_item *it = &list->items[i];
 		fz_drop_font(ctx, it->font);
 		fz_free(ctx, it->gid);
 		fz_free(ctx, it->ucs);
@@ -67,21 +67,21 @@ bipdf_drop_item_list(fz_context *ctx, bipdf_item_list *list)
 typedef struct
 {
 	fz_device super;
-	bipdf_item_list *list;
+	smokeproof_item_list *list;
 	int depth, cap;
 	fz_rect *clip; /* clip[depth] is the clip in force */
-} bipdf_inspect_device;
+} smokeproof_inspect_device;
 
-static bipdf_item *
-push_item(fz_context *ctx, bipdf_inspect_device *dev, int kind, fz_matrix ctm)
+static smokeproof_item *
+push_item(fz_context *ctx, smokeproof_inspect_device *dev, int kind, fz_matrix ctm)
 {
-	bipdf_item_list *list = dev->list;
-	bipdf_item *it;
+	smokeproof_item_list *list = dev->list;
+	smokeproof_item *it;
 
 	if (list->len == list->cap)
 	{
 		int cap = list->cap ? list->cap * 2 : 256;
-		list->items = fz_realloc_array(ctx, list->items, cap, bipdf_item);
+		list->items = fz_realloc_array(ctx, list->items, cap, smokeproof_item);
 		list->cap = cap;
 	}
 	it = &list->items[list->len];
@@ -97,14 +97,14 @@ push_item(fz_context *ctx, bipdf_inspect_device *dev, int kind, fz_matrix ctm)
 }
 
 static void
-set_bbox(bipdf_inspect_device *dev, bipdf_item *it, fz_rect r)
+set_bbox(smokeproof_inspect_device *dev, smokeproof_item *it, fz_rect r)
 {
 	it->bbox = fz_intersect_rect(r, dev->clip[dev->depth]);
 }
 
 /* Enter a clip, mask, group or tile. */
 static void
-push_clip(fz_context *ctx, bipdf_inspect_device *dev, fz_rect r)
+push_clip(fz_context *ctx, smokeproof_inspect_device *dev, fz_rect r)
 {
 	if (dev->depth + 1 >= dev->cap)
 	{
@@ -117,14 +117,14 @@ push_clip(fz_context *ctx, bipdf_inspect_device *dev, fz_rect r)
 }
 
 static void
-pop_clip(bipdf_inspect_device *dev)
+pop_clip(smokeproof_inspect_device *dev)
 {
 	if (dev->depth > 0)
 		dev->depth--;
 }
 
 static void
-set_color(fz_context *ctx, bipdf_item *it, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+set_color(fz_context *ctx, smokeproof_item *it, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
 	int i, n;
 
@@ -156,17 +156,17 @@ set_color(fz_context *ctx, bipdf_item *it, fz_colorspace *cs, const float *color
 }
 
 static void
-set_stroke(bipdf_item *it, const fz_stroke_state *stroke, fz_matrix ctm)
+set_stroke(smokeproof_item *it, const fz_stroke_state *stroke, fz_matrix ctm)
 {
 	it->linewidth = stroke->linewidth * fz_matrix_expansion(ctm);
 	it->dashed = stroke->dash_len > 0;
 }
 
 static void
-insp_path(fz_context *ctx, bipdf_inspect_device *dev, int kind, const fz_path *path, const fz_stroke_state *stroke,
+insp_path(fz_context *ctx, smokeproof_inspect_device *dev, int kind, const fz_path *path, const fz_stroke_state *stroke,
 	fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	bipdf_item *it = push_item(ctx, dev, kind, ctm);
+	smokeproof_item *it = push_item(ctx, dev, kind, ctm);
 	set_bbox(dev, it, fz_bound_path(ctx, path, stroke, ctm));
 	set_color(ctx, it, cs, color, alpha, cp);
 	if (stroke)
@@ -177,21 +177,21 @@ static void
 insp_fill_path(fz_context *ctx, fz_device *dev, const fz_path *path, int even_odd, fz_matrix ctm,
 	fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	insp_path(ctx, (bipdf_inspect_device *)dev, BIPDF_FILL_PATH, path, NULL, ctm, cs, color, alpha, cp);
+	insp_path(ctx, (smokeproof_inspect_device *)dev, SMOKEPROOF_FILL_PATH, path, NULL, ctm, cs, color, alpha, cp);
 }
 
 static void
 insp_stroke_path(fz_context *ctx, fz_device *dev, const fz_path *path, const fz_stroke_state *stroke, fz_matrix ctm,
 	fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	insp_path(ctx, (bipdf_inspect_device *)dev, BIPDF_STROKE_PATH, path, stroke, ctm, cs, color, alpha, cp);
+	insp_path(ctx, (smokeproof_inspect_device *)dev, SMOKEPROOF_STROKE_PATH, path, stroke, ctm, cs, color, alpha, cp);
 }
 
 static void
 insp_clip_path(fz_context *ctx, fz_device *dev_, const fz_path *path, int even_odd, fz_matrix ctm, fz_rect scissor)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_CLIP_PATH, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_CLIP_PATH, ctm);
 	set_bbox(dev, it, fz_bound_path(ctx, path, NULL, ctm));
 	push_clip(ctx, dev, it->bbox);
 }
@@ -199,8 +199,8 @@ insp_clip_path(fz_context *ctx, fz_device *dev_, const fz_path *path, int even_o
 static void
 insp_clip_stroke_path(fz_context *ctx, fz_device *dev_, const fz_path *path, const fz_stroke_state *stroke, fz_matrix ctm, fz_rect scissor)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_CLIP_STROKE_PATH, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_CLIP_STROKE_PATH, ctm);
 	set_bbox(dev, it, fz_bound_path(ctx, path, stroke, ctm));
 	set_stroke(it, stroke, ctm);
 	push_clip(ctx, dev, it->bbox);
@@ -208,7 +208,7 @@ insp_clip_stroke_path(fz_context *ctx, fz_device *dev_, const fz_path *path, con
 
 /* One item per span of the text. Returns the union of their boxes. */
 static fz_rect
-insp_text(fz_context *ctx, bipdf_inspect_device *dev, int kind, const fz_text *text, const fz_stroke_state *stroke,
+insp_text(fz_context *ctx, smokeproof_inspect_device *dev, int kind, const fz_text *text, const fz_stroke_state *stroke,
 	fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
 	fz_text_span *span;
@@ -216,7 +216,7 @@ insp_text(fz_context *ctx, bipdf_inspect_device *dev, int kind, const fz_text *t
 
 	for (span = text->head; span; span = span->next)
 	{
-		bipdf_item *it = push_item(ctx, dev, kind, ctm);
+		smokeproof_item *it = push_item(ctx, dev, kind, ctm);
 		fz_buffer *buf = NULL;
 		fz_rect bbox = fz_empty_rect;
 		fz_matrix tm = span->trm;
@@ -279,43 +279,43 @@ static void
 insp_fill_text(fz_context *ctx, fz_device *dev, const fz_text *text, fz_matrix ctm,
 	fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	insp_text(ctx, (bipdf_inspect_device *)dev, BIPDF_FILL_TEXT, text, NULL, ctm, cs, color, alpha, cp);
+	insp_text(ctx, (smokeproof_inspect_device *)dev, SMOKEPROOF_FILL_TEXT, text, NULL, ctm, cs, color, alpha, cp);
 }
 
 static void
 insp_stroke_text(fz_context *ctx, fz_device *dev, const fz_text *text, const fz_stroke_state *stroke, fz_matrix ctm,
 	fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	insp_text(ctx, (bipdf_inspect_device *)dev, BIPDF_STROKE_TEXT, text, stroke, ctm, cs, color, alpha, cp);
+	insp_text(ctx, (smokeproof_inspect_device *)dev, SMOKEPROOF_STROKE_TEXT, text, stroke, ctm, cs, color, alpha, cp);
 }
 
 static void
 insp_clip_text(fz_context *ctx, fz_device *dev_, const fz_text *text, fz_matrix ctm, fz_rect scissor)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	fz_rect r = insp_text(ctx, dev, BIPDF_CLIP_TEXT, text, NULL, ctm, NULL, NULL, 1, fz_default_color_params);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	fz_rect r = insp_text(ctx, dev, SMOKEPROOF_CLIP_TEXT, text, NULL, ctm, NULL, NULL, 1, fz_default_color_params);
 	push_clip(ctx, dev, r);
 }
 
 static void
 insp_clip_stroke_text(fz_context *ctx, fz_device *dev_, const fz_text *text, const fz_stroke_state *stroke, fz_matrix ctm, fz_rect scissor)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	fz_rect r = insp_text(ctx, dev, BIPDF_CLIP_STROKE_TEXT, text, stroke, ctm, NULL, NULL, 1, fz_default_color_params);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	fz_rect r = insp_text(ctx, dev, SMOKEPROOF_CLIP_STROKE_TEXT, text, stroke, ctm, NULL, NULL, 1, fz_default_color_params);
 	push_clip(ctx, dev, r);
 }
 
 static void
 insp_ignore_text(fz_context *ctx, fz_device *dev, const fz_text *text, fz_matrix ctm)
 {
-	insp_text(ctx, (bipdf_inspect_device *)dev, BIPDF_IGNORE_TEXT, text, NULL, ctm, NULL, NULL, 1, fz_default_color_params);
+	insp_text(ctx, (smokeproof_inspect_device *)dev, SMOKEPROOF_IGNORE_TEXT, text, NULL, ctm, NULL, NULL, 1, fz_default_color_params);
 }
 
 static void
 insp_fill_shade(fz_context *ctx, fz_device *dev_, fz_shade *shade, fz_matrix ctm, float alpha, fz_color_params cp)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_FILL_SHADE, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_FILL_SHADE, ctm);
 	fz_rect r = fz_bound_shade(ctx, shade, ctm);
 	set_bbox(dev, it, fz_is_infinite_rect(r) ? dev->clip[dev->depth] : r);
 	set_color(ctx, it, shade->colorspace, NULL, alpha, cp);
@@ -323,7 +323,7 @@ insp_fill_shade(fz_context *ctx, fz_device *dev_, fz_shade *shade, fz_matrix ctm
 }
 
 static void
-set_image(fz_context *ctx, bipdf_inspect_device *dev, bipdf_item *it, fz_image *img, fz_matrix ctm)
+set_image(fz_context *ctx, smokeproof_inspect_device *dev, smokeproof_item *it, fz_image *img, fz_matrix ctm)
 {
 	float w = sqrtf(ctm.a * ctm.a + ctm.b * ctm.b);
 	float h = sqrtf(ctm.c * ctm.c + ctm.d * ctm.d);
@@ -340,8 +340,8 @@ set_image(fz_context *ctx, bipdf_inspect_device *dev, bipdf_item *it, fz_image *
 static void
 insp_fill_image(fz_context *ctx, fz_device *dev_, fz_image *img, fz_matrix ctm, float alpha, fz_color_params cp)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_FILL_IMAGE, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_FILL_IMAGE, ctm);
 	set_image(ctx, dev, it, img, ctm);
 	set_color(ctx, it, img->colorspace, NULL, alpha, cp);
 	it->n = 0;
@@ -351,8 +351,8 @@ static void
 insp_fill_image_mask(fz_context *ctx, fz_device *dev_, fz_image *img, fz_matrix ctm,
 	fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_FILL_IMAGE_MASK, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_FILL_IMAGE_MASK, ctm);
 	set_image(ctx, dev, it, img, ctm);
 	set_color(ctx, it, cs, color, alpha, cp);
 }
@@ -360,8 +360,8 @@ insp_fill_image_mask(fz_context *ctx, fz_device *dev_, fz_image *img, fz_matrix 
 static void
 insp_clip_image_mask(fz_context *ctx, fz_device *dev_, fz_image *img, fz_matrix ctm, fz_rect scissor)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_CLIP_IMAGE_MASK, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_CLIP_IMAGE_MASK, ctm);
 	set_image(ctx, dev, it, img, ctm);
 	push_clip(ctx, dev, it->bbox);
 }
@@ -369,16 +369,16 @@ insp_clip_image_mask(fz_context *ctx, fz_device *dev_, fz_image *img, fz_matrix 
 static void
 insp_pop_clip(fz_context *ctx, fz_device *dev_)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
 	pop_clip(dev);
-	push_item(ctx, dev, BIPDF_POP_CLIP, fz_identity);
+	push_item(ctx, dev, SMOKEPROOF_POP_CLIP, fz_identity);
 }
 
 static void
 insp_begin_mask(fz_context *ctx, fz_device *dev_, fz_rect area, int luminosity, fz_colorspace *cs, const float *bc, fz_color_params cp)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_BEGIN_MASK, fz_identity);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_BEGIN_MASK, fz_identity);
 	set_bbox(dev, it, area);
 	it->luminosity = luminosity;
 	/* The matching pop is the pop_clip that ends the masked content. */
@@ -388,15 +388,15 @@ insp_begin_mask(fz_context *ctx, fz_device *dev_, fz_rect area, int luminosity, 
 static void
 insp_end_mask(fz_context *ctx, fz_device *dev_, fz_function *fn)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	push_item(ctx, dev, BIPDF_END_MASK, fz_identity);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	push_item(ctx, dev, SMOKEPROOF_END_MASK, fz_identity);
 }
 
 static void
 insp_begin_group(fz_context *ctx, fz_device *dev_, fz_rect area, fz_colorspace *cs, int isolated, int knockout, int blendmode, float alpha)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_BEGIN_GROUP, fz_identity);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_BEGIN_GROUP, fz_identity);
 	set_bbox(dev, it, area);
 	if (cs)
 		fz_strlcpy(it->cs_name, fz_colorspace_name(ctx, cs), sizeof it->cs_name);
@@ -410,16 +410,16 @@ insp_begin_group(fz_context *ctx, fz_device *dev_, fz_rect area, fz_colorspace *
 static void
 insp_end_group(fz_context *ctx, fz_device *dev_)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
 	pop_clip(dev);
-	push_item(ctx, dev, BIPDF_END_GROUP, fz_identity);
+	push_item(ctx, dev, SMOKEPROOF_END_GROUP, fz_identity);
 }
 
 static int
 insp_begin_tile(fz_context *ctx, fz_device *dev_, fz_rect area, fz_rect view, float xstep, float ystep, fz_matrix ctm, int id, int doc_id)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_BEGIN_TILE, ctm);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_BEGIN_TILE, ctm);
 	set_bbox(dev, it, fz_transform_rect(area, ctm));
 	push_clip(ctx, dev, dev->clip[dev->depth]);
 	return 0;
@@ -428,37 +428,37 @@ insp_begin_tile(fz_context *ctx, fz_device *dev_, fz_rect area, fz_rect view, fl
 static void
 insp_end_tile(fz_context *ctx, fz_device *dev_)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
 	pop_clip(dev);
-	push_item(ctx, dev, BIPDF_END_TILE, fz_identity);
+	push_item(ctx, dev, SMOKEPROOF_END_TILE, fz_identity);
 }
 
 static void
 insp_begin_layer(fz_context *ctx, fz_device *dev_, const char *name)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	bipdf_item *it = push_item(ctx, dev, BIPDF_BEGIN_LAYER, fz_identity);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	smokeproof_item *it = push_item(ctx, dev, SMOKEPROOF_BEGIN_LAYER, fz_identity);
 	it->name = fz_strdup(ctx, name ? name : "");
 }
 
 static void
 insp_end_layer(fz_context *ctx, fz_device *dev_)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
-	push_item(ctx, dev, BIPDF_END_LAYER, fz_identity);
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
+	push_item(ctx, dev, SMOKEPROOF_END_LAYER, fz_identity);
 }
 
 static void
 insp_drop_device(fz_context *ctx, fz_device *dev_)
 {
-	bipdf_inspect_device *dev = (bipdf_inspect_device *)dev_;
+	smokeproof_inspect_device *dev = (smokeproof_inspect_device *)dev_;
 	fz_free(ctx, dev->clip);
 }
 
 fz_device *
-bipdf_new_inspect_device(fz_context *ctx, bipdf_item_list *list)
+smokeproof_new_inspect_device(fz_context *ctx, smokeproof_item_list *list)
 {
-	bipdf_inspect_device *dev = fz_new_derived_device(ctx, bipdf_inspect_device);
+	smokeproof_inspect_device *dev = fz_new_derived_device(ctx, smokeproof_inspect_device);
 
 	dev->super.drop_device = insp_drop_device;
 
@@ -509,17 +509,17 @@ bipdf_new_inspect_device(fz_context *ctx, bipdf_item_list *list)
 	return &dev->super;
 }
 
-bipdf_item_list *
-bipdf_inspect_page(fz_context *ctx, pdf_page *page)
+smokeproof_item_list *
+smokeproof_inspect_page(fz_context *ctx, pdf_page *page)
 {
-	bipdf_item_list *list = bipdf_new_item_list(ctx);
+	smokeproof_item_list *list = smokeproof_new_item_list(ctx);
 	fz_device *dev = NULL;
 
 	fz_var(dev);
 
 	fz_try(ctx)
 	{
-		dev = bipdf_new_inspect_device(ctx, list);
+		dev = smokeproof_new_inspect_device(ctx, list);
 		pdf_run_page_contents(ctx, page, dev, fz_identity, NULL);
 		fz_close_device(ctx, dev);
 	}
@@ -527,7 +527,7 @@ bipdf_inspect_page(fz_context *ctx, pdf_page *page)
 		fz_drop_device(ctx, dev);
 	fz_catch(ctx)
 	{
-		bipdf_drop_item_list(ctx, list);
+		smokeproof_drop_item_list(ctx, list);
 		fz_rethrow(ctx);
 	}
 
@@ -562,7 +562,7 @@ static const char *kind_names[] = {
 };
 
 const char *
-bipdf_item_kind_name(int kind)
+smokeproof_item_kind_name(int kind)
 {
 	if (kind < 0 || kind >= (int)nelem(kind_names))
 		return "unknown";
@@ -570,36 +570,36 @@ bipdf_item_kind_name(int kind)
 }
 
 int
-bipdf_item_paints(const bipdf_item *it)
+smokeproof_item_paints(const smokeproof_item *it)
 {
 	switch (it->kind)
 	{
-	case BIPDF_FILL_PATH:
-	case BIPDF_STROKE_PATH:
-	case BIPDF_FILL_TEXT:
-	case BIPDF_STROKE_TEXT:
-	case BIPDF_FILL_SHADE:
-	case BIPDF_FILL_IMAGE:
-	case BIPDF_FILL_IMAGE_MASK:
+	case SMOKEPROOF_FILL_PATH:
+	case SMOKEPROOF_STROKE_PATH:
+	case SMOKEPROOF_FILL_TEXT:
+	case SMOKEPROOF_STROKE_TEXT:
+	case SMOKEPROOF_FILL_SHADE:
+	case SMOKEPROOF_FILL_IMAGE:
+	case SMOKEPROOF_FILL_IMAGE_MASK:
 		return 1;
 	}
 	return 0;
 }
 
 static int
-is_text(const bipdf_item *it)
+is_text(const smokeproof_item *it)
 {
-	return it->kind >= BIPDF_FILL_TEXT && it->kind <= BIPDF_IGNORE_TEXT;
+	return it->kind >= SMOKEPROOF_FILL_TEXT && it->kind <= SMOKEPROOF_IGNORE_TEXT;
 }
 
 static int
-is_image(const bipdf_item *it)
+is_image(const smokeproof_item *it)
 {
-	return it->kind >= BIPDF_FILL_IMAGE && it->kind <= BIPDF_CLIP_IMAGE_MASK;
+	return it->kind >= SMOKEPROOF_FILL_IMAGE && it->kind <= SMOKEPROOF_CLIP_IMAGE_MASK;
 }
 
 static void
-format_color(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
+format_color(fz_context *ctx, fz_buffer *buf, const smokeproof_item *it)
 {
 	int i;
 	if (!it->has_color)
@@ -617,9 +617,9 @@ format_color(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
 }
 
 void
-bipdf_format_item(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
+smokeproof_format_item(fz_context *ctx, fz_buffer *buf, const smokeproof_item *it)
 {
-	fz_append_string(ctx, buf, bipdf_item_kind_name(it->kind));
+	fz_append_string(ctx, buf, smokeproof_item_kind_name(it->kind));
 
 	if (is_text(it))
 	{
@@ -631,16 +631,16 @@ bipdf_format_item(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
 	{
 		fz_append_printf(ctx, buf, " %dx%d %gx%g ppi", it->img_w, it->img_h, it->ppi_x, it->ppi_y);
 	}
-	else if (it->kind == BIPDF_BEGIN_GROUP)
+	else if (it->kind == SMOKEPROOF_BEGIN_GROUP)
 	{
 		fz_append_printf(ctx, buf, " %s alpha=%g%s%s", fz_blendmode_name(it->blendmode), it->alpha,
 			it->isolated ? " isolated" : "", it->knockout ? " knockout" : "");
 	}
-	else if (it->kind == BIPDF_BEGIN_MASK)
+	else if (it->kind == SMOKEPROOF_BEGIN_MASK)
 	{
 		fz_append_string(ctx, buf, it->luminosity ? " luminosity" : " alpha");
 	}
-	else if (it->kind == BIPDF_BEGIN_LAYER)
+	else if (it->kind == SMOKEPROOF_BEGIN_LAYER)
 	{
 		fz_append_printf(ctx, buf, " \"%s\"", it->name ? it->name : "");
 	}
@@ -653,18 +653,18 @@ bipdf_format_item(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
 		fz_append_string(ctx, buf, " ");
 		format_color(ctx, buf, it);
 	}
-	if (bipdf_item_paints(it) && it->alpha != 1)
+	if (smokeproof_item_paints(it) && it->alpha != 1)
 		fz_append_printf(ctx, buf, " alpha=%g", it->alpha);
 	if (it->cp.op)
 		fz_append_printf(ctx, buf, " overprint(opm=%d)", it->cp.opm);
 }
 
 void
-bipdf_format_item_details(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
+smokeproof_format_item_details(fz_context *ctx, fz_buffer *buf, const smokeproof_item *it)
 {
 	int i;
 
-	fz_append_printf(ctx, buf, T("command: %s\n", "命令：%s\n"), bipdf_item_kind_name(it->kind));
+	fz_append_printf(ctx, buf, T("command: %s\n", "命令：%s\n"), smokeproof_item_kind_name(it->kind));
 	if (!fz_is_empty_rect(it->bbox) && !fz_is_infinite_rect(it->bbox))
 		fz_append_printf(ctx, buf, T("bbox: %g %g %g %g\n", "外接矩形：%g %g %g %g\n"), it->bbox.x0, it->bbox.y0, it->bbox.x1, it->bbox.y1);
 	fz_append_printf(ctx, buf, T("matrix: %g %g %g %g %g %g\n", "行列：%g %g %g %g %g %g\n"), it->ctm.a, it->ctm.b, it->ctm.c, it->ctm.d, it->ctm.e, it->ctm.f);
@@ -676,7 +676,7 @@ bipdf_format_item_details(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
 		format_color(ctx, buf, it);
 		fz_append_string(ctx, buf, "\n");
 	}
-	if (bipdf_item_paints(it) || it->kind == BIPDF_BEGIN_GROUP)
+	if (smokeproof_item_paints(it) || it->kind == SMOKEPROOF_BEGIN_GROUP)
 		fz_append_printf(ctx, buf, T("alpha: %g\n", "不透明度：%g\n"), it->alpha);
 	if (it->has_color)
 		fz_append_printf(ctx, buf, T("overprint: %s (mode %d)\n", "オーバープリント：%s（モード%d）\n"), it->cp.op ? T("yes", "あり") : T("no", "なし"), it->cp.opm);
@@ -712,23 +712,23 @@ bipdf_format_item_details(fz_context *ctx, fz_buffer *buf, const bipdf_item *it)
 			it->img_w, it->img_h, it->img_bpc, it->img_n, it->img_has_mask ? T(", with a mask", "，マスクつき") : "");
 		fz_append_printf(ctx, buf, T("effective resolution: %g x %g ppi\n", "実効解像度：%g x %g ppi\n"), it->ppi_x, it->ppi_y);
 	}
-	if (it->kind == BIPDF_BEGIN_GROUP)
+	if (it->kind == SMOKEPROOF_BEGIN_GROUP)
 		fz_append_printf(ctx, buf, T("blend mode: %s%s%s\n", "ブレンドモード：%s%s%s\n"), fz_blendmode_name(it->blendmode),
 			it->isolated ? T(", isolated", "，分離") : "", it->knockout ? T(", knockout", "，抜き") : "");
-	if (it->kind == BIPDF_BEGIN_MASK)
+	if (it->kind == SMOKEPROOF_BEGIN_MASK)
 		fz_append_printf(ctx, buf, T("soft mask: %s\n", "ソフトマスク：%s\n"), it->luminosity ? T("luminosity", "輝度") : T("alpha", "アルファ"));
-	if (it->kind == BIPDF_BEGIN_LAYER)
+	if (it->kind == SMOKEPROOF_BEGIN_LAYER)
 		fz_append_printf(ctx, buf, T("layer: %s\n", "レイヤー：%s\n"), it->name ? it->name : "");
 }
 
 int
-bipdf_hit_items(const bipdf_item_list *list, fz_point p, int *hits, int max)
+smokeproof_hit_items(const smokeproof_item_list *list, fz_point p, int *hits, int max)
 {
 	int i, n = 0;
 	for (i = list->len - 1; i >= 0 && n < max; i--)
 	{
-		const bipdf_item *it = &list->items[i];
-		if (bipdf_item_paints(it) && fz_is_point_inside_rect(p, it->bbox))
+		const smokeproof_item *it = &list->items[i];
+		if (smokeproof_item_paints(it) && fz_is_point_inside_rect(p, it->bbox))
 			hits[n++] = i;
 	}
 	return n;
@@ -752,7 +752,7 @@ typedef struct
 } font_use;
 
 static void
-count_cs(cs_use *uses, int *n, int max, const bipdf_item *it)
+count_cs(cs_use *uses, int *n, int max, const smokeproof_item *it)
 {
 	char name[sizeof uses->name];
 	int i;
@@ -782,7 +782,7 @@ count_cs(cs_use *uses, int *n, int max, const bipdf_item *it)
 }
 
 static void
-count_font(font_use *uses, int *n, int max, const bipdf_item *it)
+count_font(font_use *uses, int *n, int max, const smokeproof_item *it)
 {
 	int i;
 
@@ -892,7 +892,7 @@ static const struct { const char *prefix; short size[11][2]; } paper_series[] = 
 	{ "ISO C", { {917,1297}, {648,917}, {458,648}, {324,458}, {229,324}, {162,229}, {114,162}, {81,114}, {57,81}, {40,57}, {28,40} } },
 };
 
-const char *bipdf_paper_size_name(float w, float h, char *buf, size_t size)
+const char *smokeproof_paper_size_name(float w, float h, char *buf, size_t size)
 {
 	const float tolerance = 0.6f;
 	float wmm = fz_abs(w) * 25.4f / 72;
@@ -916,7 +916,7 @@ static const char *box_names[] = { "MediaBox", "CropBox", "BleedBox", "TrimBox",
 static const fz_box_type box_types[] = { FZ_MEDIA_BOX, FZ_CROP_BOX, FZ_BLEED_BOX, FZ_TRIM_BOX, FZ_ART_BOX };
 
 int
-bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list, float min_ppi)
+smokeproof_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const smokeproof_item_list *list, float min_ppi)
 {
 	enum { MAX_CS = 64, MAX_FONTS = 256 };
 	cs_use *cs = NULL;
@@ -948,7 +948,7 @@ bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_
 			fz_rect r = pdf_bound_page(ctx, page, box_types[i]);
 			pdf_obj *obj = pdf_dict_gets(ctx, page->obj, box_names[i]);
 			char paper[40];
-			const char *name = bipdf_paper_size_name(r.x1 - r.x0, r.y1 - r.y0, paper, sizeof paper);
+			const char *name = smokeproof_paper_size_name(r.x1 - r.x0, r.y1 - r.y0, paper, sizeof paper);
 			/* fz_write_printf cannot left justify, so pad the name by hand. */
 			fz_write_printf(ctx, out, T("  %s%s %8.2f x %8.2f  at %7.2f, %7.2f%s%s%s\n", "  %s%s %8.2f x %8.2f  位置 %7.2f, %7.2f%s%s%s\n"), box_names[i],
 				&"        "[fz_mini(8, (int)strlen(box_names[i]))],
@@ -973,9 +973,9 @@ bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_
 
 		for (i = 0; i < list->len; i++)
 		{
-			const bipdf_item *it = &list->items[i];
+			const smokeproof_item *it = &list->items[i];
 
-			if (bipdf_item_paints(it))
+			if (smokeproof_item_paints(it))
 			{
 				count_cs(cs, &ncs, MAX_CS, it);
 				if (it->alpha < 1)
@@ -985,11 +985,11 @@ bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_
 			}
 			if (is_text(it))
 				count_font(fonts, &nfonts, MAX_FONTS, it);
-			if (it->kind == BIPDF_BEGIN_GROUP && (it->blendmode != 0 || it->alpha < 1))
+			if (it->kind == SMOKEPROOF_BEGIN_GROUP && (it->blendmode != 0 || it->alpha < 1))
 				nblend++;
-			if (it->kind == BIPDF_BEGIN_MASK)
+			if (it->kind == SMOKEPROOF_BEGIN_MASK)
 				nmask++;
-			if (it->kind == BIPDF_STROKE_PATH && it->linewidth < 0.25f)
+			if (it->kind == SMOKEPROOF_STROKE_PATH && it->linewidth < 0.25f)
 			{
 				nhair++;
 				if (thinnest < 0 || it->linewidth < thinnest)
@@ -1010,23 +1010,23 @@ bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_
 		fz_write_printf(ctx, out, T("Images:\n", "画像：\n"));
 		for (i = 0; i < list->len; i++)
 		{
-			const bipdf_item *it = &list->items[i];
+			const smokeproof_item *it = &list->items[i];
 			float ppi, limit;
 			int low;
 
-			if (it->kind != BIPDF_FILL_IMAGE && it->kind != BIPDF_FILL_IMAGE_MASK)
+			if (it->kind != SMOKEPROOF_FILL_IMAGE && it->kind != SMOKEPROOF_FILL_IMAGE_MASK)
 				continue;
 			nimages++;
 			if (it->img_has_mask)
 				nimgmask++;
 			ppi = fz_min(it->ppi_x, it->ppi_y);
-			limit = (it->img_bpc == 1 || it->kind == BIPDF_FILL_IMAGE_MASK) ? min_ppi * 2 : min_ppi;
+			limit = (it->img_bpc == 1 || it->kind == SMOKEPROOF_FILL_IMAGE_MASK) ? min_ppi * 2 : min_ppi;
 			low = ppi < limit;
 			if (low)
 				warnings++;
 			fz_write_printf(ctx, out, T("  %s#%d %d x %d px, %d bpc, %s, %.0f x %.0f ppi, %.1f x %.1f mm%s\n", "  %s#%d %d x %d px，%d bpc，%s，%.0f x %.0f ppi，%.1f x %.1f mm%s\n"),
 				low ? "! " : "", i, it->img_w, it->img_h, it->img_bpc,
-				it->kind == BIPDF_FILL_IMAGE_MASK ? T("mask", "マスク") : (it->cs_name[0] ? it->cs_name : "?"),
+				it->kind == SMOKEPROOF_FILL_IMAGE_MASK ? T("mask", "マスク") : (it->cs_name[0] ? it->cs_name : "?"),
 				it->ppi_x, it->ppi_y, MM(it->bbox.x1 - it->bbox.x0), MM(it->bbox.y1 - it->bbox.y0),
 				low ? T("  (low resolution)", "  （解像度不足）") : "");
 		}
@@ -1212,7 +1212,7 @@ tree_value(fz_context *ctx, tree_state *st, pdf_obj *obj, int level, int depth)
 }
 
 void
-bipdf_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *obj, int max_depth)
+smokeproof_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *obj, int max_depth)
 {
 	tree_state st;
 
@@ -1238,7 +1238,7 @@ bipdf_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *ob
 /* Fonts of a page */
 
 static void
-print_font(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *font, const bipdf_item_list *list)
+print_font(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *font, const smokeproof_item_list *list)
 {
 	pdf_obj *subtype = pdf_dict_get(ctx, font, PDF_NAME(Subtype));
 	pdf_obj *encoding = pdf_dict_get(ctx, font, PDF_NAME(Encoding));
@@ -1324,7 +1324,7 @@ print_font(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *font, co
 }
 
 static int
-print_fonts_in(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *res, const bipdf_item_list *list, visited_objs *v, int depth)
+print_fonts_in(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *res, const smokeproof_item_list *list, visited_objs *v, int depth)
 {
 	pdf_obj *dict;
 	int i, n, count = 0;
@@ -1366,7 +1366,7 @@ print_fonts_in(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *res,
 }
 
 void
-bipdf_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list)
+smokeproof_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const smokeproof_item_list *list)
 {
 	visited_objs *v = fz_malloc_struct(ctx, visited_objs);
 
@@ -1388,7 +1388,7 @@ typedef struct
 	const char *text;
 	size_t len;
 	int ignore_case;
-	bipdf_match_fn *fn;
+	smokeproof_match_fn *fn;
 	void *arg;
 	int found;
 } search_state;
@@ -1496,7 +1496,7 @@ search_stream(fz_context *ctx, search_state *st, int where, int page, pdf_obj *r
 }
 
 int
-bipdf_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_case, bipdf_match_fn *fn, void *arg)
+smokeproof_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_case, smokeproof_match_fn *fn, void *arg)
 {
 	search_state st;
 	int i, k, n;
@@ -1531,7 +1531,7 @@ bipdf_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_ca
 			s = pdf_sprint_obj(ctx, NULL, 0, &len, obj, 1, 1);
 			match = find_text(&st, s, len);
 			if (match)
-				report_match(ctx, &st, BIPDF_IN_OBJECT, 0, i, 0, s, len, match);
+				report_match(ctx, &st, SMOKEPROOF_IN_OBJECT, 0, i, 0, s, len, match);
 		}
 		fz_always(ctx)
 		{
@@ -1556,10 +1556,10 @@ bipdf_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_ca
 		if (pdf_is_array(ctx, contents))
 		{
 			for (k = 0; k < pdf_array_len(ctx, contents); k++)
-				search_stream(ctx, &st, BIPDF_IN_PAGE, i + 1, pdf_array_get(ctx, contents, k));
+				search_stream(ctx, &st, SMOKEPROOF_IN_PAGE, i + 1, pdf_array_get(ctx, contents, k));
 		}
 		else if (pdf_is_stream(ctx, contents))
-			search_stream(ctx, &st, BIPDF_IN_PAGE, i + 1, contents);
+			search_stream(ctx, &st, SMOKEPROOF_IN_PAGE, i + 1, contents);
 	}
 
 	/* Content streams of form XObjects */
@@ -1575,7 +1575,7 @@ bipdf_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_ca
 		{
 			ref = pdf_new_indirect(ctx, doc, i, 0);
 			if (pdf_is_stream(ctx, ref) && pdf_name_eq(ctx, pdf_dict_get(ctx, ref, PDF_NAME(Subtype)), PDF_NAME(Form)))
-				search_stream(ctx, &st, BIPDF_IN_FORM, 0, ref);
+				search_stream(ctx, &st, SMOKEPROOF_IN_FORM, 0, ref);
 		}
 		fz_always(ctx)
 			pdf_drop_obj(ctx, ref);

@@ -11,11 +11,11 @@ mupdf-gl - MuPDF document viewer using Open-GL
 
 > **mupdf-gl** [*options*] *document* [*page*]
 
-## BIPDF
+## SMOKEPROOF
 
-This is the manual of mupdf-gl as shipped with BiPDF, a fork of MuPDF.
-BiPDF's packages install **mupdf-gl** under the names **bipdf-gl** and
-**bipdf**, and this manual applies to them unchanged.
+This is the manual of mupdf-gl as shipped with SmokeProof, a fork of MuPDF.
+SmokeProof's packages install **mupdf-gl** under the names **smokeproof-gl** and
+**smokeproof**, and this manual applies to them unchanged.
 
 ## DESCRIPTION
 
@@ -76,21 +76,21 @@ The options are:
 : Set UI scaling factor (default calculated from screen DPI).
 
 **-P**
-: (BiPDF) Start with the page at its actual size, as the **P** key does.
+: (SmokeProof) Start with the page at its actual size, as the **P** key does.
 
 **-D** *ppi*
-: (BiPDF) The resolution of the screen in pixels per inch, used for the actual
+: (SmokeProof) The resolution of the screen in pixels per inch, used for the actual
 size in place of what the screen reports: the number of pixels across the
 screen divided by its width in inches.
 
 **-b** *box*
-: (BiPDF) Start with the page boxes outlined, as the **B** key does: `all`, or
+: (SmokeProof) Start with the page boxes outlined, as the **B** key does: `all`, or
 one of `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` and `MediaBox`. In MuPDF this
 option cut the page down to the box; here the whole page is shown and the box
 is a line over it.
 
 **-L** *language*
-: Set the language of the interface (BiPDF): `ja` for Japanese, `en` for
+: Set the language of the interface (SmokeProof): `ja` for Japanese, `en` for
 English. Without this option the interface is in Japanese in a Japanese
 environment and in English everywhere else. The environment is Japanese when
 `LC_ALL` or `LC_MESSAGES` names Japanese; when neither is set, when the first
@@ -114,26 +114,26 @@ To open a specific file, in inverted color mode, on page 10:
 
 ## Typing Text
 
-On macOS the text fields of the viewer (BiPDF) take text from the input method
+On macOS the text fields of the viewer (SmokeProof) take text from the input method
 of the system, so that Japanese and other composed text can be typed into the
 search field, a form or an annotation; the text being composed is shown
 underlined at the caret. Outside a text field the keys are the commands of the
-viewer, whatever the input method is. Set `BIPDF_NO_IME=1` in the environment
+viewer, whatever the input method is. Set `SMOKEPROOF_NO_IME=1` in the environment
 to have the keys go to GLUT alone, as before.
 
 When its window first comes to the front, macOS writes a line to the standard
 error of every program started from a terminal ("error messaging the mach port
 for IMKCFRunLoopWakeUpReliable"). The viewer takes that line, and nothing
-else, out of what is written in its first seconds. Set `BIPDF_KEEP_STDERR=1`
+else, out of what is written in its first seconds. Set `SMOKEPROOF_KEEP_STDERR=1`
 to leave standard error alone.
 
 ## High Resolution Screens
 
-On macOS the viewer (BiPDF) draws at the full resolution of a Retina screen:
+On macOS the viewer (SmokeProof) draws at the full resolution of a Retina screen:
 the page and the text of the interface are rendered with two pixels to the
 point, not rendered at one and stretched. A window dragged to a screen of
-another resolution follows it. Set `BIPDF_NO_HIDPI=1` in the environment to
-get the old behavior, and `BIPDF_HIDPI_DEBUG=1` to have the viewer say on
+another resolution follows it. Set `SMOKEPROOF_NO_HIDPI=1` in the environment to
+get the old behavior, and `SMOKEPROOF_HIDPI_DEBUG=1` to have the viewer say on
 standard error what it found.
 
 ## Mouse Bindings
@@ -156,9 +156,9 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | L	| Highlight links.	|
 | F	| Highlight form fields.	|
 | a	| Show annotation editor.	|
-| D	| Show the inspection panel (BiPDF). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
-| B	| Outline the page boxes (BiPDF): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
-| P	| Show the page at its actual size (BiPDF): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
+| D	| Show the inspection panel (SmokeProof). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
+| B	| Outline the page boxes (SmokeProof): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
+| P	| Show the page at its actual size (SmokeProof): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
 | r	| Reload document.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|

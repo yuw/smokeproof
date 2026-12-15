@@ -1,28 +1,28 @@
-% MUTOOL-INSPECT(1) | BiPDF tool manual
-% BiPDF is Copyright 2026 yuw; MuPDF is Copyright 2004-2026 Artifex Software
+% MUTOOL-INSPECT(1) | SmokeProof tool manual
+% SmokeProof is Copyright 2026 yuw; MuPDF is Copyright 2004-2026 Artifex Software
 % December 15, 2026
 
-# bitool inspect
+# sptool inspect
 
 ## NAME
-bitool-inspect - look inside a PDF: structure, drawing commands, fonts, print checks
+sptool-inspect - look inside a PDF: structure, drawing commands, fonts, print checks
 
 ## SYNOPSIS
-> **bitool inspect tree** [**-d** *depth*] *file* [*object*]
+> **sptool inspect tree** [**-d** *depth*] *file* [*object*]
 >
-> **bitool inspect search** [**-i**] *file* *text*
+> **sptool inspect search** [**-i**] *file* *text*
 >
-> **bitool inspect commands** [**-a** *x*,*y*] [**-v**] [**-s**] *file* *page*
+> **sptool inspect commands** [**-a** *x*,*y*] [**-v**] [**-s**] *file* *page*
 >
-> **bitool inspect fonts** [**-g**] *file* [*pages*]
+> **sptool inspect fonts** [**-g**] *file* [*pages*]
 >
-> **bitool inspect glyph** [**-o** *outline.svg*] *file* *font-object* *glyph-id*
+> **sptool inspect glyph** [**-o** *outline.svg*] *file* *font-object* *glyph-id*
 >
-> **bitool inspect check** [**-r** *ppi*] *file* [*pages*]
+> **sptool inspect check** [**-r** *ppi*] *file* [*pages*]
 
 ## DESCRIPTION
 
-The inspect command is part of BiPDF; MuPDF's mutool does not have it. It shows
+The inspect command is part of SmokeProof; MuPDF's mutool does not have it. It shows
 how a PDF file is put together and what its pages draw, for debugging PDF
 output, for tracking down garbled or missing characters, and for checking a
 file before it goes to print.
@@ -31,7 +31,7 @@ Coordinates and sizes are in points unless stated otherwise, with the origin at
 the top left corner of the page, as in the viewer.
 
 The viewer has the same inspection in a panel: see the **D** key in
-[**bipdf-gl**(1)](mupdf-gl.md).
+[**smokeproof-gl**(1)](mupdf-gl.md).
 
 ## SUBCOMMANDS
 
@@ -86,9 +86,9 @@ subcommand.
 **-L** *language*
 : Write in this language: `ja` for Japanese, `en` for English. Accepted by
 every subcommand, and the same as **-L** before the command
-(`bitool -L en inspect ...`). Without this option the output is in Japanese in a Japanese
+(`sptool -L en inspect ...`). Without this option the output is in Japanese in a Japanese
 environment and in English everywhere else, by the rule that
-[**bipdf-gl**(1)](mupdf-gl.md) describes for its own **-L** option. A script
+[**smokeproof-gl**(1)](mupdf-gl.md) describes for its own **-L** option. A script
 that reads the output should pass **-L en**. Names that belong to PDF, the
 one-line descriptions that **commands** lists and the tree of objects are the
 same in both languages.

@@ -491,7 +491,7 @@ int ui_save_file(char *filename_, void (*extra_panel)(void), const char *label)
 			ui_label(label);
 		}
 		ui_layout(L, Y, NW, 0, 0);
-		/* BiPDF: the Japanese labels of the options are wider. */
+		/* SmokeProof: the Japanese labels of the options are wider. */
 		ui_panel_begin(ui.gridsize * (ui_language_is_japanese() ? 9 : 6), 0, 0, 0, 0);
 		{
 			ui_layout(T, X, NW, ui.padsize, ui.padsize);

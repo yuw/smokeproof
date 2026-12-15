@@ -11,18 +11,18 @@ mutool - command-line tool with multiple sub-tools
 
 > **mutool** [**-L** *language*] [*command*] [*arguments* *...*]
 
-## BIPDF
+## SMOKEPROOF
 
-This is the manual of mutool as shipped with BiPDF, a fork of MuPDF.
-BiPDF's packages install **mutool** under the name **bitool**, and this
-manual applies to it unchanged: read **bitool** wherever it says **mutool**.
+This is the manual of mutool as shipped with SmokeProof, a fork of MuPDF.
+SmokeProof's packages install **mutool** under the name **sptool**, and this
+manual applies to it unchanged: read **sptool** wherever it says **mutool**.
 
 **-L** *language*
-: (BiPDF) Write in this language: `ja` for Japanese, `en` for English. The
+: (SmokeProof) Write in this language: `ja` for Japanese, `en` for English. The
 option stands before the command, because some commands have an option
 **-L** of their own. Without it the commands write in Japanese in a Japanese
 environment and in English everywhere else, by the rule that
-[**bipdf-gl**(1)](mupdf-gl.md) describes for its own **-L** option. This
+[**smokeproof-gl**(1)](mupdf-gl.md) describes for its own **-L** option. This
 covers the list of commands, the usage texts, the messages of the commands
 and the reports meant for a person to read. Output that has a form of its own
 (XML, PDF objects, HTML, the text of a document) is the same in both
@@ -47,9 +47,9 @@ easier to use.
 [mutool show](/tools/mutool-show.md)
 : A tool for displaying the internal objects in a PDF file.
 
-[bitool inspect](/tools/mutool-inspect.md)
+[sptool inspect](/tools/mutool-inspect.md)
 : Look inside a PDF: its object structure, what its pages draw, its fonts and
-glyphs, and print checks. This command is part of BiPDF, not of MuPDF.
+glyphs, and print checks. This command is part of SmokeProof, not of MuPDF.
 
 [mutool grep](/tools/mutool-grep.md)
 : Search text content of documents.

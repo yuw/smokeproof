@@ -1,36 +1,36 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 /*
- * bitool inspect -- look inside a PDF: its object structure, what its pages
+ * sptool inspect -- look inside a PDF: its object structure, what its pages
  * draw, its fonts and glyphs, and whether it is fit for print.
  */
 
 #include "mupdf/fitz.h"
 #include "mupdf/pdf.h"
-#include "mupdf/bipdf-inspect.h"
+#include "mupdf/smokeproof-inspect.h"
 
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 /* What is written for a reader is in English or in Japanese: see
- * bipdf_choose_language. Names that belong to PDF stay as they are. */
-#define T(en, ja) (bipdf_is_japanese() ? ja : en)
+ * smokeproof_choose_language. Names that belong to PDF stay as they are. */
+#define T(en, ja) (smokeproof_is_japanese() ? ja : en)
 
 static fz_context *ctx;
 static pdf_document *doc;
@@ -39,9 +39,9 @@ static fz_output *out;
 static int
 usage(void)
 {
-	if (bipdf_is_japanese())
+	if (smokeproof_is_japanese())
 		fprintf(stderr,
-			"使い方：bitool inspect <サブコマンド> [オプション] file.pdf [引数]\n"
+			"使い方：sptool inspect <サブコマンド> [オプション] file.pdf [引数]\n"
 			"\n"
 			"\ttree [-d depth] file.pdf [object]\n"
 			"\t\tオブジェクトを，trailerまたは指定した番号からツリーで表示する\n"
@@ -76,7 +76,7 @@ usage(void)
 			);
 	else
 		fprintf(stderr,
-			"usage: bitool inspect <subcommand> [options] file.pdf [arguments]\n"
+			"usage: sptool inspect <subcommand> [options] file.pdf [arguments]\n"
 			"\n"
 			"\ttree [-d depth] file.pdf [object]\n"
 			"\t\tshow the objects as a tree, from the trailer or the given object number\n"
@@ -150,7 +150,7 @@ do_tree(int argc, char **argv, const char *password)
 			fz_throw(ctx, FZ_ERROR_ARGUMENT, T("no such object: %d", "そのオブジェクトはありません：%d"), num);
 		root = pdf_new_indirect(ctx, doc, num, 0);
 		fz_try(ctx)
-			bipdf_print_tree(ctx, out, doc, root, max_depth);
+			smokeproof_print_tree(ctx, out, doc, root, max_depth);
 		fz_always(ctx)
 			pdf_drop_obj(ctx, root);
 		fz_catch(ctx)
@@ -159,7 +159,7 @@ do_tree(int argc, char **argv, const char *password)
 	else
 	{
 		fz_write_string(ctx, out, "trailer:\n");
-		bipdf_print_tree(ctx, out, doc, pdf_trailer(ctx, doc), max_depth);
+		smokeproof_print_tree(ctx, out, doc, pdf_trailer(ctx, doc), max_depth);
 	}
 
 	return 0;
@@ -172,9 +172,9 @@ static int ignore_case = 0;
 static void
 print_match(fz_context *ctx_, void *arg, int where, int page, int num, int line, const char *excerpt)
 {
-	if (where == BIPDF_IN_OBJECT)
+	if (where == SMOKEPROOF_IN_OBJECT)
 		fz_write_printf(ctx, out, T("object %d: %s\n", "オブジェクト%d：%s\n"), num, excerpt);
-	else if (where == BIPDF_IN_PAGE)
+	else if (where == SMOKEPROOF_IN_PAGE)
 		fz_write_printf(ctx, out, T("page %d, stream %d, line %d: %s\n", "%dページ，ストリーム%d，%d行：%s\n"), page, num, line, excerpt);
 	else
 		fz_write_printf(ctx, out, T("form, stream %d, line %d: %s\n", "フォーム，ストリーム%d，%d行：%s\n"), num, line, excerpt);
@@ -188,8 +188,8 @@ do_search(int argc, char **argv, const char *password)
 	if (argc < 2)
 		return usage();
 	open_document(argv[0], password);
-	found = bipdf_search(ctx, doc, argv[1], ignore_case, print_match, NULL);
-	if (bipdf_is_japanese())
+	found = smokeproof_search(ctx, doc, argv[1], ignore_case, print_match, NULL);
+	if (smokeproof_is_japanese())
 		fz_write_printf(ctx, out, "%d件\n", found);
 	else
 		fz_write_printf(ctx, out, "%d match%s\n", found, found == 1 ? "" : "es");
@@ -218,9 +218,9 @@ print_stream(pdf_obj *ref)
 }
 
 static void
-print_item(const bipdf_item_list *list, int i, int verbose)
+print_item(const smokeproof_item_list *list, int i, int verbose)
 {
-	const bipdf_item *it = &list->items[i];
+	const smokeproof_item *it = &list->items[i];
 	fz_buffer *buf = fz_new_buffer(ctx, 256);
 
 	fz_try(ctx)
@@ -228,14 +228,14 @@ print_item(const bipdf_item_list *list, int i, int verbose)
 		if (verbose)
 		{
 			fz_write_printf(ctx, out, "#%d\n", i);
-			bipdf_format_item_details(ctx, buf, it);
+			smokeproof_format_item_details(ctx, buf, it);
 		}
 		else
 		{
 			fz_write_printf(ctx, out, "#%d ", i);
 			indent(it->depth);
-			bipdf_format_item(ctx, buf, it);
-			if (bipdf_item_paints(it) && !fz_is_empty_rect(it->bbox))
+			smokeproof_format_item(ctx, buf, it);
+			if (smokeproof_item_paints(it) && !fz_is_empty_rect(it->bbox))
 				fz_append_printf(ctx, buf, "  @ %g %g %g %g", it->bbox.x0, it->bbox.y0, it->bbox.x1, it->bbox.y1);
 			fz_append_string(ctx, buf, "\n");
 		}
@@ -251,7 +251,7 @@ static int
 do_commands(int argc, char **argv, const char *password, const char *at, int verbose, int stream)
 {
 	pdf_page *page = NULL;
-	bipdf_item_list *list = NULL;
+	smokeproof_item_list *list = NULL;
 	int number, i;
 
 	if (argc < 2)
@@ -267,7 +267,7 @@ do_commands(int argc, char **argv, const char *password, const char *at, int ver
 	fz_try(ctx)
 	{
 		page = pdf_load_page(ctx, doc, number - 1);
-		list = bipdf_inspect_page(ctx, page);
+		list = smokeproof_inspect_page(ctx, page);
 
 		if (at)
 		{
@@ -282,8 +282,8 @@ do_commands(int argc, char **argv, const char *password, const char *at, int ver
 			}
 			fz_try(ctx)
 			{
-				n = bipdf_hit_items(list, p, hits, list->len);
-				if (bipdf_is_japanese())
+				n = smokeproof_hit_items(list, p, hits, list->len);
+				if (smokeproof_is_japanese())
 					fz_write_printf(ctx, out, "%d件の要素（%g, %g）\n", n, p.x, p.y);
 				else
 					fz_write_printf(ctx, out, "%d element%s at %g, %g\n", n, n == 1 ? "" : "s", p.x, p.y);
@@ -315,7 +315,7 @@ do_commands(int argc, char **argv, const char *password, const char *at, int ver
 	}
 	fz_always(ctx)
 	{
-		bipdf_drop_item_list(ctx, list);
+		smokeproof_drop_item_list(ctx, list);
 		fz_drop_page(ctx, (fz_page *)page);
 	}
 	fz_catch(ctx)
@@ -403,12 +403,12 @@ gather_fonts(pdf_obj *res, int depth)
 }
 
 static void
-gather_glyphs(const bipdf_item_list *list)
+gather_glyphs(const smokeproof_item_list *list)
 {
 	int i, k;
 	for (i = 0; i < list->len; i++)
 	{
-		const bipdf_item *it = &list->items[i];
+		const smokeproof_item *it = &list->items[i];
 		if (!it->font)
 			continue;
 		for (k = 0; k < it->nglyphs; k++)
@@ -565,19 +565,19 @@ static void
 fonts_on_page(int number)
 {
 	pdf_page *page = pdf_load_page(ctx, doc, number - 1);
-	bipdf_item_list *list = NULL;
+	smokeproof_item_list *list = NULL;
 
 	fz_var(list);
 
 	fz_try(ctx)
 	{
 		gather_fonts(pdf_page_resources(ctx, page), 0);
-		list = bipdf_inspect_page(ctx, page);
+		list = smokeproof_inspect_page(ctx, page);
 		gather_glyphs(list);
 	}
 	fz_always(ctx)
 	{
-		bipdf_drop_item_list(ctx, list);
+		smokeproof_drop_item_list(ctx, list);
 		fz_drop_page(ctx, (fz_page *)page);
 	}
 	fz_catch(ctx)
@@ -885,7 +885,7 @@ static void
 check_page(int number)
 {
 	pdf_page *page = pdf_load_page(ctx, doc, number - 1);
-	bipdf_item_list *list = NULL;
+	smokeproof_item_list *list = NULL;
 	int n;
 
 	fz_var(list);
@@ -893,9 +893,9 @@ check_page(int number)
 	fz_try(ctx)
 	{
 		fz_write_printf(ctx, out, T("=== page %d ===\n", "=== %dページ ===\n"), number);
-		list = bipdf_inspect_page(ctx, page);
-		n = bipdf_print_checks(ctx, out, page, list, min_ppi);
-		if (bipdf_is_japanese())
+		list = smokeproof_inspect_page(ctx, page);
+		n = smokeproof_print_checks(ctx, out, page, list, min_ppi);
+		if (smokeproof_is_japanese())
 			fz_write_printf(ctx, out, "確認が必要な点：%d件（!の印）\n\n", n);
 		else
 			fz_write_printf(ctx, out, "%d finding%s to look at (marked with !)\n\n", n, n == 1 ? "" : "s");
@@ -903,7 +903,7 @@ check_page(int number)
 	}
 	fz_always(ctx)
 	{
-		bipdf_drop_item_list(ctx, list);
+		smokeproof_drop_item_list(ctx, list);
 		fz_drop_page(ctx, (fz_page *)page);
 	}
 	fz_catch(ctx)
@@ -917,7 +917,7 @@ do_check(int argc, char **argv, const char *password)
 		return usage();
 	open_document(argv[0], password);
 	each_page(argc - 1, argv + 1, check_page);
-	if (bipdf_is_japanese())
+	if (smokeproof_is_japanese())
 		fz_write_printf(ctx, out, "合計：%d件\n", total_findings);
 	else
 		fz_write_printf(ctx, out, "total: %d finding%s\n", total_findings, total_findings == 1 ? "" : "s");
@@ -953,7 +953,7 @@ int pdfinspect_main(int argc, char **argv)
 		case 'o': svgname = fz_optarg; break;
 		case 'r': min_ppi = fz_atof(fz_optarg); break;
 		case 'L':
-			if (!bipdf_choose_language(fz_optarg))
+			if (!smokeproof_choose_language(fz_optarg))
 			{
 				fprintf(stderr, "unknown language: %s (use ja or en)\n", fz_optarg);
 				return usage();

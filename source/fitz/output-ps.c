@@ -45,7 +45,7 @@ fz_write_ps_file_header(fz_context *ctx, fz_output *out)
 		"%%!PS-Adobe-3.0\n"
 		//"%%%%BoundingBox: 0 0 612 792\n"
 		//"%%%%HiResBoundingBox: 0 0 612 792\n"
-		"%%%%Creator: BiPDF (a fork of MuPDF)\n"
+		"%%%%Creator: SmokeProof (a fork of MuPDF)\n"
 		"%%%%LanguageLevel: 2\n"
 		"%%%%CreationDate: D:20160318101706Z00'00'\n"
 		"%%%%DocumentData: Binary\n"

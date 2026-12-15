@@ -1,24 +1,24 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 
-/* English line, Japanese line. Read by bitool-lang.c; kept in no particular order. */
-{ "usage: bitool [-L language] <command> [options]",
-  "使い方：bitool [-L 言語] <コマンド> [オプション]" },
+/* English line, Japanese line. Read by sptool-lang.c; kept in no particular order. */
+{ "usage: sptool [-L language] <command> [options]",
+  "使い方：sptool [-L 言語] <コマンド> [オプション]" },
 { "\t-L -\tlanguage of what the commands write: ja or en (default: Japanese in a Japanese environment, else English)",
   "\t-L -\tコマンドの出力の言語．jaまたはen（既定：日本語環境では日本語，それ以外では英語）" },
 { "run javascript",
@@ -60,7 +60,7 @@
 { "trace device calls",
   "デバイスの呼び出しをたどる" },
 { "usage: mudraw [options] file [pages]",
-  "使い方：bitool draw [オプション] ファイル [ページ]" },
+  "使い方：sptool draw [オプション] ファイル [ページ]" },
 { "\t-p -\tpassword",
   "\t-p -\tパスワード" },
 { "\t-o -\toutput file name (%%d for page number)",
@@ -180,7 +180,7 @@
 { "\tpages\tcomma separated list of page numbers and ranges",
   "\tpages\tページ番号と範囲をコンマで区切って並べたもの" },
 { "Usage: mutool convert [options] file [pages]",
-  "使い方：bitool convert [オプション] ファイル [ページ]" },
+  "使い方：sptool convert [オプション] ファイル [ページ]" },
 { "\t\t\traster: cbz, png, pnm, pgm, ppm, pam, pbm, pkm.",
   "\t\t\tラスター：cbz, png, pnm, pgm, ppm, pam, pbm, pkm" },
 { "\t\t\tprint-raster: pcl, pclm, ps, pwg.",
@@ -376,7 +376,7 @@
 { "\tresolution: Resolution to use when rasterizing elements.",
   "\tresolution: 要素をラスター化するときの解像度" },
 { "usage: mutool clean [options] input.pdf [output.pdf] [pages]",
-  "使い方：bitool clean [オプション] input.pdf [output.pdf] [ページ]" },
+  "使い方：sptool clean [オプション] input.pdf [output.pdf] [ページ]" },
 { "\t-g\tgarbage collect unused objects",
   "\t-g\t使われていないオブジェクトを取り除く" },
 { "\t-gg\tin addition to -g compact xref table",
@@ -442,7 +442,7 @@
 { "\t--structure=keep|drop\tKeep or drop the structure tree",
   "\t--structure=keep|drop\t構造ツリーを残す，または捨てる" },
 { "usage: mutool merge [-o output.pdf] [-O options] input.pdf [pages] [input2.pdf] [pages2] ...",
-  "使い方：bitool merge [-o output.pdf] [-O オプション] input.pdf [ページ] [input2.pdf] [ページ2] ..." },
+  "使い方：sptool merge [-o output.pdf] [-O オプション] input.pdf [ページ] [input2.pdf] [ページ2] ..." },
 { "\t-o -\tname of PDF file to create",
   "\t-o -\t作るPDFファイルの名前" },
 { "\t-O -\tcomma separated list of output options",
@@ -450,7 +450,7 @@
 { "\tinput.pdf\tname of input file from which to copy pages",
   "\tinput.pdf\tページを取り出す入力ファイルの名前" },
 { "usage: mutool extract [options] file.pdf [object numbers]",
-  "使い方：bitool extract [オプション] file.pdf [オブジェクト番号]" },
+  "使い方：sptool extract [オプション] file.pdf [オブジェクト番号]" },
 { "\t-p\tpassword",
   "\t-p\tパスワード" },
 { "\t-r\tconvert images to rgb",
@@ -460,7 +460,7 @@
 { "\t-N\tdo not use ICC color conversions",
   "\t-N\tICCによる色変換を使わない" },
 { "usage: mutool info [options] file.pdf [pages]",
-  "使い方：bitool info [オプション] file.pdf [ページ]" },
+  "使い方：sptool info [オプション] file.pdf [ページ]" },
 { "\t-p -\tpassword for decryption",
   "\t-p -\t復号のためのパスワード" },
 { "\t-F\tlist fonts",
@@ -478,9 +478,9 @@
 { "\t-Z\tlist ZUGFeRD info",
   "\t-Z\tZUGFeRDの情報を表示する" },
 { "usage: mutool pages [options] file.pdf [pages]",
-  "使い方：bitool pages [オプション] file.pdf [ページ]" },
+  "使い方：sptool pages [オプション] file.pdf [ページ]" },
 { "usage: mutool show [options] file.pdf ( trailer | xref | pages | grep | outline | js | form | <path> ) *",
-  "使い方：bitool show [オプション] file.pdf ( trailer | xref | pages | grep | outline | js | form | <パス> ) *" },
+  "使い方：sptool show [オプション] file.pdf ( trailer | xref | pages | grep | outline | js | form | <パス> ) *" },
 { "\t-o -\toutput file",
   "\t-o -\t出力ファイル" },
 { "\t-e\tleave stream contents in their original form",
@@ -502,7 +502,7 @@
 { "\t\tarray index numbers, dictionary property names, or '*'.",
   "\t\t辞書のプロパティ名，'*'のいずれかとする．" },
 { "usage: mugrep [options] pattern input.pdf [ input2.pdf ... ]",
-  "使い方：bitool grep [オプション] パターン input.pdf [ input2.pdf ... ]" },
+  "使い方：sptool grep [オプション] パターン input.pdf [ input2.pdf ... ]" },
 { "\t-p -\tpassword for encrypted PDF files",
   "\t-p -\t暗号化されたPDFファイルのパスワード" },
 { "\t-F\tpattern is a fixed string",
@@ -548,7 +548,7 @@
 { "\tkeep-hyphens: preserve hyphens, avoiding joining lines",
   "\tkeep-hyphens: ハイフンを残し，行をつなげない" },
 { "usage: mutool poster [options] input.pdf [output.pdf]",
-  "使い方：bitool poster [オプション] input.pdf [output.pdf]" },
+  "使い方：sptool poster [オプション] input.pdf [output.pdf]" },
 { "\t-m -\tmargin (overlap) between pages (pts, or %%)",
   "\t-m -\tページどうしの余白（重なり）（ポイント，または%%）" },
 { "\t-x -\tx decimation factor",
@@ -558,7 +558,7 @@
 { "\t-r\tsplit right-to-left",
   "\t-r\t右から左へ分割する" },
 { "usage: mutool trim [options] <input filename>",
-  "使い方：bitool trim [オプション] <入力ファイル名>" },
+  "使い方：sptool trim [オプション] <入力ファイル名>" },
 { "\t-b -\tWhich box to trim to (MediaBox(default), CropBox, BleedBox, TrimBox, ArtBox)",
   "\t-b -\t切り落としに使うボックス（MediaBox（既定），CropBox，BleedBox，TrimBox，ArtBox）" },
 { "\t-f\tFallback to mediabox if specified box not available",
@@ -572,13 +572,13 @@
 { "\t-o -\tOutput file",
   "\t-o -\t出力ファイル" },
 { "usage: mutool recolor [options] <input filename>",
-  "使い方：bitool recolor [オプション] <入力ファイル名>" },
+  "使い方：sptool recolor [オプション] <入力ファイル名>" },
 { "\t-c -\tOutput colorspace (gray(default), rgb, cmyk)",
   "\t-c -\t出力の色空間（gray（既定），rgb，cmyk）" },
 { "\t-r\tRemove OutputIntent(s)",
   "\t-r\tOutputIntentを取り除く" },
 { "usage: mutool bake [options] input.pdf [output.pdf]",
-  "使い方：bitool bake [オプション] input.pdf [output.pdf]" },
+  "使い方：sptool bake [オプション] input.pdf [output.pdf]" },
 { "\t-A\tkeep annotations",
   "\t-A\t注釈を残す" },
 { "\t-F\tkeep forms",
@@ -586,7 +586,7 @@
 { "\t-u -\tset PDF usage mode: View or Print",
   "\t-u -\tPDFの用途を設定する：ViewまたはPrint" },
 { "usage: mutool create [-o output.pdf] [-O options] page.txt [page2.txt ...]",
-  "使い方：bitool create [-o output.pdf] [-O オプション] page.txt [page2.txt ...]" },
+  "使い方：sptool create [-o output.pdf] [-O オプション] page.txt [page2.txt ...]" },
 { "\tpage.txt\tcontent stream with annotations for creating resources",
   "\tpage.txt\tリソースを作るための注記をつけたコンテンツストリーム" },
 { "Content stream special commands:",
@@ -594,7 +594,7 @@
 { "\t\tFilename is either a file or a base 14 font name",
   "\t\tFilenameは，ファイルか，基本14フォントの名前" },
 { "usage: mutool sign [options] input.pdf [signature object numbers]",
-  "使い方：bitool sign [オプション] input.pdf [署名のオブジェクト番号]" },
+  "使い方：sptool sign [オプション] input.pdf [署名のオブジェクト番号]" },
 { "\t-v \tverify signature",
   "\t-v \t署名を検証する" },
 { "\t-c \tclear signatures",
@@ -606,11 +606,11 @@
 { "\t-o -\toutput file name",
   "\t-o -\t出力ファイル名" },
 { "usage: mutool trace [options] file [pages]",
-  "使い方：bitool trace [オプション] ファイル [ページ]" },
+  "使い方：sptool trace [オプション] ファイル [ページ]" },
 { "\t-d\tuse display list",
   "\t-d\tディスプレイリストを使う" },
 { "usage: mutool audit [options] input.pdf [input2.pdf ...]",
-  "使い方：bitool audit [オプション] input.pdf [input2.pdf ...]" },
+  "使い方：sptool audit [オプション] input.pdf [input2.pdf ...]" },
 { "\tmedia_class=<string>: set the media_class field",
   "\tmedia_class=<string>: media_classフィールドを設定する" },
 { "\tmedia_color=<string>: set the media_color field",

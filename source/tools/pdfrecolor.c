@@ -23,7 +23,7 @@
 /* PDF recoloring tool. */
 
 #include "mupdf/fitz.h"
-#include "bitool-lang.h"
+#include "sptool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdio.h>
@@ -34,10 +34,10 @@
 static int
 usage(void)
 {
-	fprintf(stderr, bitool_tr("usage: mutool recolor [options] <input filename>\n"));
-	fprintf(stderr, bitool_tr("\t-c -\tOutput colorspace (gray(default), rgb, cmyk)\n"));
-	fprintf(stderr, bitool_tr("\t-o -\tOutput file\n"));
-	fprintf(stderr, bitool_tr("\t-r\tRemove OutputIntent(s)\n"));
+	fprintf(stderr, sptool_tr("usage: mutool recolor [options] <input filename>\n"));
+	fprintf(stderr, sptool_tr("\t-c -\tOutput colorspace (gray(default), rgb, cmyk)\n"));
+	fprintf(stderr, sptool_tr("\t-o -\tOutput file\n"));
+	fprintf(stderr, sptool_tr("\t-r\tRemove OutputIntent(s)\n"));
 	return 1;
 }
 
@@ -81,7 +81,7 @@ int pdfrecolor_main(int argc, char **argv)
 		ropts.num_comp = 4;
 	else
 	{
-		fprintf(stderr, bitool_tr("Unknown colorspace\n"));
+		fprintf(stderr, sptool_tr("Unknown colorspace\n"));
 		return usage();
 	}
 
@@ -106,7 +106,7 @@ int pdfrecolor_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_DEFAULT);
 	if (!ctx)
 	{
-		fprintf(stderr, bitool_tr("Could not create global context.\n"));
+		fprintf(stderr, sptool_tr("Could not create global context.\n"));
 		return EXIT_FAILURE;
 	}
 

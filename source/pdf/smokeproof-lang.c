@@ -1,29 +1,29 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 /*
-	The language BiPDF speaks to its user in: Japanese where the user's
+	The language SmokeProof speaks to its user in: Japanese where the user's
 	environment is Japanese, English everywhere else, unless the program
-	was told which to use. The viewer and "bitool inspect" share this.
+	was told which to use. The viewer and "sptool inspect" share this.
 */
 
 #include "mupdf/fitz.h"
 #include "mupdf/pdf.h"
-#include "mupdf/bipdf-inspect.h"
+#include "mupdf/smokeproof-inspect.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -62,7 +62,7 @@ static const char *env_language(const char *name)
 	LANG comes last, because on macOS it is often unset, or set for other
 	reasons than the language the user reads.
 */
-int bipdf_environment_is_japanese(void)
+int smokeproof_environment_is_japanese(void)
 {
 	const char *s;
 
@@ -103,29 +103,29 @@ int bipdf_environment_is_japanese(void)
 #endif
 }
 
-int bipdf_choose_language(const char *name)
+int smokeproof_choose_language(const char *name)
 {
 	if (name && is_japanese(name))
 		lang_ja = 1;
 	else if (name && (!strcmp(name, "en") || !strncmp(name, "en_", 3) || !strncmp(name, "en-", 3)))
 		lang_ja = 0;
 	else if (!name || !strcmp(name, "auto"))
-		lang_ja = bipdf_environment_is_japanese();
+		lang_ja = smokeproof_environment_is_japanese();
 	else
 		return 0;
 	lang_chosen = 1;
 	return 1;
 }
 
-void bipdf_set_japanese(int on)
+void smokeproof_set_japanese(int on)
 {
 	lang_ja = on;
 	lang_chosen = 1;
 }
 
-int bipdf_is_japanese(void)
+int smokeproof_is_japanese(void)
 {
 	if (!lang_chosen)
-		bipdf_choose_language(NULL);
+		smokeproof_choose_language(NULL);
 	return lang_ja;
 }

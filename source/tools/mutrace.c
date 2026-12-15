@@ -21,7 +21,7 @@
 // CA 94129, USA, for further information.
 
 #include "mupdf/fitz.h"
-#include "bitool-lang.h"
+#include "sptool-lang.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -30,7 +30,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		bitool_tr("usage: mutool trace [options] file [pages]\n"
+		sptool_tr("usage: mutool trace [options] file [pages]\n"
 		"\t-p -\tpassword\n"
 		"\n"
 		"\t-b -\tuse named page box (MediaBox, CropBox, BleedBox, TrimBox, or ArtBox)\n"
@@ -137,7 +137,7 @@ int mutrace_main(int argc, char **argv)
 			page_box = fz_box_type_from_string(fz_optarg);
 			if (page_box == FZ_UNKNOWN_BOX)
 			{
-				fprintf(stderr, bitool_tr("Invalid box type: %s\n"), fz_optarg);
+				fprintf(stderr, sptool_tr("Invalid box type: %s\n"), fz_optarg);
 				return 1;
 			}
 			break;
@@ -150,7 +150,7 @@ int mutrace_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, bitool_tr("cannot create mupdf context\n"));
+		fprintf(stderr, sptool_tr("cannot create mupdf context\n"));
 		return EXIT_FAILURE;
 	}
 
@@ -163,7 +163,7 @@ int mutrace_main(int argc, char **argv)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fprintf(stderr, bitool_tr("cannot initialize mupdf\n"));
+		fprintf(stderr, sptool_tr("cannot initialize mupdf\n"));
 		fz_drop_context(ctx);
 		return EXIT_FAILURE;
 	}
@@ -177,7 +177,7 @@ int mutrace_main(int argc, char **argv)
 			doc = fz_open_document(ctx, argv[i]);
 			if (fz_needs_password(ctx, doc))
 				if (!fz_authenticate_password(ctx, doc, password))
-					fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), argv[i]);
+					fz_throw(ctx, FZ_ERROR_ARGUMENT, sptool_tr("cannot authenticate password: %s"), argv[i]);
 			fz_style_document(ctx, doc, layout_publisher_css, layout_user_css_data);
 			fz_layout_document(ctx, doc, layout_w, layout_h, layout_em);
 			printf("<document filename=\"%s\">\n", argv[i]);
@@ -194,7 +194,7 @@ int mutrace_main(int argc, char **argv)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fprintf(stderr, bitool_tr("cannot run document\n"));
+		fprintf(stderr, sptool_tr("cannot run document\n"));
 		fz_drop_document(ctx, doc);
 		fz_free(ctx, layout_user_css_data);
 		fz_drop_context(ctx);

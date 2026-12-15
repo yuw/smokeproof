@@ -1,42 +1,45 @@
-# BiPDF
+# SmokeProof
 
-BiPDFは，PDFビューアーとコマンドラインツールの一式である．
+SmokeProofは，PDFビューアーとコマンドラインツールの一式である．
 [MuPDF](https://mupdf.com/)のフォークである．
+
+SmokeProofは，バージョン0.2.7まではBiPDFという名前だった．当時のコマンド`bipdf`と`bitool`は，
+いまは`smokeproof`と`sptool`である．`BIPDF_`で始まっていた環境変数は，`SMOKEPROOF_`で始まる．
 
 An English version is in [README.md](README.md).
 
-BiPDFは，MuPDFの開発元であるArtifex Software, Inc.と提携しておらず，同社の承認を
+SmokeProofは，MuPDFの開発元であるArtifex Software, Inc.と提携しておらず，同社の承認を
 受けたものでもない．MuPDF自身のREADMEは，このリポジトリに[`README.MuPDF`](README.MuPDF)として
 元のまま残してある．
 
 ## MuPDFとの違い
 
-BiPDFはMuPDFにほぼそのまま追従している．いまのところ，違いは次の点である．
-改変の完全な一覧は，日付と対象のファイルとともに[`CHANGES.BiPDF`](CHANGES.BiPDF)に
+SmokeProofはMuPDFにほぼそのまま追従している．いまのところ，違いは次の点である．
+改変の完全な一覧は，日付と対象のファイルとともに[`CHANGES.SmokeProof`](CHANGES.SmokeProof)に
 ある．
 
 - **FreeType 2.15.0で文字が巨大に描かれない．** FreeType 2.15.0は，一部の変換行列
   （たとえば45°の回転に反転を合わせたもの）を誤って退化した行列とみなし，単位行列に
   置き換える．このFreeTypeにリンクしたMuPDFは，該当する文字を変換しないまま，つまり
-  巨大で回転もしない形で描く．BiPDFはグリフの輪郭を自前で変換するので，この判定の
+  巨大で回転もしない形で描く．SmokeProofはグリフの輪郭を自前で変換するので，この判定の
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
-- **書き出すファイルがBiPDFを名乗る．** BiPDFが書き出したPDFの`Producer`は
-  `BiPDF 0.2.7 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+- **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
+  `SmokeProof 0.3.0 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
 
-BiPDFは，[PDF Analyzer](https://github.com/doraTeX/PDFAnalyzer)にならって，PDFの成り立ちを
+SmokeProofは，[PDF Analyzer](https://github.com/doraTeX/PDFAnalyzer)にならって，PDFの成り立ちを
 調べる機能を持つ．
 
 ```sh
-bitool inspect commands -a 160,170 document.pdf 3   # ある位置に描かれているもの
-bitool inspect check document.pdf                   # 印刷用チェック
-bitool inspect fonts -g document.pdf                # フォントと使われたグリフ
-bitool inspect glyph -o glyph.svg document.pdf 19 985   # グリフの輪郭
-bitool inspect tree document.pdf                    # オブジェクトの構造
-bitool inspect search document.pdf TrimBox          # オブジェクトの中の文字列を探す
+sptool inspect commands -a 160,170 document.pdf 3   # ある位置に描かれているもの
+sptool inspect check document.pdf                   # 印刷用チェック
+sptool inspect fonts -g document.pdf                # フォントと使われたグリフ
+sptool inspect glyph -o glyph.svg document.pdf 19 985   # グリフの輪郭
+sptool inspect tree document.pdf                    # オブジェクトの構造
+sptool inspect search document.pdf TrimBox          # オブジェクトの中の文字列を探す
 ```
 
 ビューアーでは，`D`キーで解析パネルを開く．ウィンドウがパネルの幅だけ右に広がるので，
@@ -50,7 +53,7 @@ bitool inspect search document.pdf TrimBox          # オブジェクトの中�
 - **Search the document**：オブジェクトとコンテンツストリームから文字列を探す．見つかった
   箇所を選ぶと，そのオブジェクトを表示するか，該当のページへ移ってその行を表示する．
 
-詳しくは`man bitool-inspect`を参照．
+詳しくは`man sptool-inspect`を参照．
 
 ## 表示と出力の言語
 
@@ -58,20 +61,20 @@ bitool inspect search document.pdf TrimBox          # オブジェクトの中�
 起動時に`-L`を付ける．
 
 ```sh
-bipdf-gl -L en document.pdf    # 英語
-bipdf-gl -L ja document.pdf    # 日本語
+smokeproof-gl -L en document.pdf    # 英語
+smokeproof-gl -L ja document.pdf    # 日本語
 ```
 
 `-L`の指定は環境より優先される．指定がないときは，まず`LC_ALL`と`LC_MESSAGES`，次に
 システムの設定（macOSでは優先する言語の先頭），最後に`LANG`を見る．
 
-`bitool`の出力も同じ決まりに従う．対象は，コマンドの一覧，使い方の説明，メッセージ，
+`sptool`の出力も同じ決まりに従う．対象は，コマンドの一覧，使い方の説明，メッセージ，
 人が読むための報告（`info`，`sign`，`inspect`など）である．コマンドによっては`-L`を別の
 意味で使うので，言語の指定はコマンドの前に置く．
 
 ```sh
-bitool -L en info document.pdf    # 英語
-bitool -L ja draw                 # drawの使い方を日本語で
+sptool -L en info document.pdf    # 英語
+sptool -L ja draw                 # drawの使い方を日本語で
 ```
 
 出力をスクリプトで読むときは，実行する環境に左右されないよう`-L en`を付けるとよい．
@@ -83,25 +86,25 @@ bitool -L ja draw                 # drawの使い方を日本語で
 
 | コマンド | 説明 |
 |---|---|
-| `bipdf` | ビューアー（`bipdf-gl`と同じプログラム） |
-| `bipdf-gl` | ビューアー（MuPDFの`mupdf-gl`） |
-| `bitool` | コマンドラインツール（MuPDFの`mutool`） |
+| `smokeproof` | ビューアー（`smokeproof-gl`と同じプログラム） |
+| `smokeproof-gl` | ビューアー（MuPDFの`mupdf-gl`） |
+| `sptool` | コマンドラインツール（MuPDFの`mutool`） |
 
 使い方は，対応するMuPDFのコマンドと同じである．
 
 ```sh
-bipdf document.pdf
-bitool draw -r 300 -o page-%d.png document.pdf
+smokeproof document.pdf
+sptool draw -r 300 -o page-%d.png document.pdf
 ```
 
-manページも同じ名前で引ける（`man bipdf`，`man bitool`，`man bitool-draw`）．
+manページも同じ名前で引ける（`man smokeproof`，`man sptool`，`man sptool-draw`）．
 使い方の表示とmanページの大半は，いまも`mutool`や`mupdf-gl`と書いている．
-そこは`bitool`や`bipdf-gl`と読み替える．
+そこは`sptool`や`smokeproof-gl`と読み替える．
 
-## bitoolの早見
+## sptoolの早見
 
-書式は`bitool <コマンド> [オプション] ファイル ...`である．コマンドを引数なしで実行すると
-オプションの一覧が出る．詳しくは`man bitool-<コマンド>`を参照．ページの指定は`1,3,5-9`や
+書式は`sptool <コマンド> [オプション] ファイル ...`である．コマンドを引数なしで実行すると
+オプションの一覧が出る．詳しくは`man sptool-<コマンド>`を参照．ページの指定は`1,3,5-9`や
 `2-N`（`N`は最後のページ）のように書く．
 
 | コマンド | 内容 |
@@ -119,7 +122,7 @@ manページも同じ名前で引ける（`man bipdf`，`man bitool`，`man bito
 | `info` | ページが使うフォント，画像などのリソースを列挙する |
 | `pages` | ページのボックスと回転を表示する |
 | `show` | PDFのオブジェクトとストリームを表示する |
-| `inspect` | PDFの中身を調べる（BiPDF）．上の「PDFの中身を調べる」を参照 |
+| `inspect` | PDFの中身を調べる（SmokeProof）．上の「PDFの中身を調べる」を参照 |
 | `grep` | 文書の文字を検索する |
 | `sign` | 電子署名の検証，消去，署名 |
 | `audit` | PDFのバイトが何に使われているかを，HTMLで報告する |
@@ -128,33 +131,33 @@ manページも同じ名前で引ける（`man bipdf`，`man bitool`，`man bito
 
 ```sh
 # ページを画像やテキストにする
-bitool draw -r 300 -o page-%d.png document.pdf        # 全ページを300dpiで
-bitool draw -r 300 -o page-%d.png document.pdf 1-2    # 1，2ページだけ
-bitool draw -o page3.svg document.pdf 3               # 1ページをSVGに
-bitool draw -F txt -o text.txt document.pdf           # テキスト
+sptool draw -r 300 -o page-%d.png document.pdf        # 全ページを300dpiで
+sptool draw -r 300 -o page-%d.png document.pdf 1-2    # 1，2ページだけ
+sptool draw -o page3.svg document.pdf 3               # 1ページをSVGに
+sptool draw -F txt -o text.txt document.pdf           # テキスト
 
 # 書き直す
-bitool clean -gggg -z document.pdf small.pdf          # 不要なものを除いて圧縮
-bitool clean -d document.pdf readable.pdf             # 展開する（エディターで読むため）
-bitool clean document.pdf part.pdf 2-3                # 2，3ページだけ残す
-bitool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdfのあとにb.pdfの1〜3ページ
-bitool trim -b TrimBox -o trimmed.pdf document.pdf    # TrimBoxで切り落とす
-bitool recolor -c gray -o gray.pdf document.pdf       # グレースケールに
+sptool clean -gggg -z document.pdf small.pdf          # 不要なものを除いて圧縮
+sptool clean -d document.pdf readable.pdf             # 展開する（エディターで読むため）
+sptool clean document.pdf part.pdf 2-3                # 2，3ページだけ残す
+sptool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdfのあとにb.pdfの1〜3ページ
+sptool trim -b TrimBox -o trimmed.pdf document.pdf    # TrimBoxで切り落とす
+sptool recolor -c gray -o gray.pdf document.pdf       # グレースケールに
 
 # 調べる
-bitool info -F document.pdf                           # フォント
-bitool pages document.pdf                             # ページボックス
-bitool show document.pdf trailer                      # trailer
-bitool show document.pdf pages/1                      # 1ページのオブジェクト
-bitool show -b document.pdf 14                        # オブジェクト14のストリーム（展開して）
-bitool grep -n pattern document.pdf                   # 文字の検索（ページ番号つき）
-bitool extract document.pdf                           # フォントと画像を，いまのフォルダーに
+sptool info -F document.pdf                           # フォント
+sptool pages document.pdf                             # ページボックス
+sptool show document.pdf trailer                      # trailer
+sptool show document.pdf pages/1                      # 1ページのオブジェクト
+sptool show -b document.pdf 14                        # オブジェクト14のストリーム（展開して）
+sptool grep -n pattern document.pdf                   # 文字の検索（ページ番号つき）
+sptool extract document.pdf                           # フォントと画像を，いまのフォルダーに
 ```
 
 ## ビューアー
 
 ```sh
-bipdf [オプション] 文書 [ページ]
+smokeproof [オプション] 文書 [ページ]
 ```
 
 文書を指定せずに起動すると，ファイルを選ぶ画面になる．
@@ -177,7 +180,7 @@ bipdf [オプション] 文書 [ページ]
 | `-W`，`-H`，`-S`，`-U`，`-X` | 電子書籍のレイアウト．ページの幅，高さ，文字サイズ，ユーザーのスタイルシート，文書のスタイルを使わない |
 | `-R options` | ページの文章を，電子書籍のように流し込み直して表示する．文字の抽出のオプションを指定する（例：`-R dehyphenate,preserve-images`） |
 | `--external-access` | 文書が，自分のあるディレクトリのファイルを外部リソースとして読むことを許す |
-| `-T file` | ビューアーで文書に加えた変更を，JavaScriptのスクリプトとしてこのファイルに記録する（`bitool run`用） |
+| `-T file` | ビューアーで文書に加えた変更を，JavaScriptのスクリプトとしてこのファイルに記録する（`sptool run`用） |
 | `-v` | バージョンを表示して終了する |
 
 **ページボックス．**`B`を押すと，ページボックスをページ全体の上に線で表示する．ページを
@@ -188,7 +191,7 @@ MediaBoxは黒である．ほかのボックスとぴったり重なるボック
 ウィンドウはその分だけ右に広がる．大きさが規格のものであれば，その名前も示す（`A4`，`ISO B5`，
 `JIS B5`，`ISO C5`．横置きには「（横）」を付ける）．A列はISOとJISで同じだが，B列は異なる
 （ISO B5は176×250mm，JIS B5は182×257mm）ので，B列の名前には必ずどちらかを付ける．
-`bitool inspect check`の出力でも，同じように名前を示す．
+`sptool inspect check`の出力でも，同じように名前を示す．
 
 **書体．**画面の文字は，和文をサンセリフ，欧文を等幅フォントで表示する．どちらもシステムの
 フォントを使う．macOSではヒラギノ角ゴシックとMenlo，WindowsではYu Gothicまたはメイリオと
@@ -208,7 +211,7 @@ Consolas，それ以外ではNoto Sans CJKとDejaVu Sans Monoである．見つ�
 押すために英字入力へ切り替える必要はない．
 
 **高解像度の画面．**Retinaディスプレイを持つMacでは，ページと画面の文字を，ディスプレイの
-解像度そのままで描画する．環境変数`BIPDF_NO_HIDPI=1`を設定すると，この動作を止められる．
+解像度そのままで描画する．環境変数`SMOKEPROOF_NO_HIDPI=1`を設定すると，この動作を止められる．
 
 **マウス．**左ボタンは，リンクをたどる，フォームに入力する，注釈を選ぶ．中ボタン
 （ホイールのボタン）は，ページをつかんで動かす．右ボタンは，文字を選び，ボタンを離したときに
@@ -245,7 +248,7 @@ Shiftでは矩形の範囲を選ぶ．ホイールはスクロールで，Contro
 | `F1` | ヘルプ |
 | `i` | 文書の情報 |
 | `o` | 目次 |
-| `D` | 解析パネル（BiPDF） |
+| `D` | 解析パネル（SmokeProof） |
 | `a`，`R` | 注釈の編集，墨消しの編集 |
 | `u` | 取り消しの履歴 |
 | `Y` | レイヤー |
@@ -285,47 +288,47 @@ macOSでは，キーはまず入力メソッドに渡る．入力メソッドが
 | 変数 | 意味 |
 |---|---|
 | `LC_ALL`，`LC_MESSAGES`，`LANG` | `-L`を指定しないときの言語（上の「表示と出力の言語」を参照） |
-| `BIPDF_NO_HIDPI=1` | Retinaディスプレイの解像度そのままでの描画をしない |
-| `BIPDF_NO_IME=1` | 入力メソッドを使わない．キーはビューアーにだけ渡る |
-| `BIPDF_KEEP_STDERR=1` | 標準エラー出力に手を加えない（`docs/tools/mupdf-gl.md`を参照） |
-| `BIPDF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
+| `SMOKEPROOF_NO_HIDPI=1` | Retinaディスプレイの解像度そのままでの描画をしない |
+| `SMOKEPROOF_NO_IME=1` | 入力メソッドを使わない．キーはビューアーにだけ渡る |
+| `SMOKEPROOF_KEEP_STDERR=1` | 標準エラー出力に手を加えない（`docs/tools/mupdf-gl.md`を参照） |
+| `SMOKEPROOF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
 | `MUPDF_HISTORY` | 最後に読んでいた位置を保存するファイル |
 | `BROWSER` | 文書の外へ出るリンクを開くプログラム |
 
 ## バージョン
 
-BiPDFは，基にしているMuPDFのバージョンとは別に，独自のバージョン番号を持つ．
+SmokeProofは，基にしているMuPDFのバージョンとは別に，独自のバージョン番号を持つ．
 ツールは両方を表示する．
 
 ```text
-$ bitool -v
-bitool version 0.2.7 (a fork of mutool from MuPDF 1.29.0)
+$ sptool -v
+sptool version 0.3.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
-BiPDFのバージョンは[`include/mupdf/bipdf.h`](include/mupdf/bipdf.h)で定義している．
-`include/mupdf/fitz/version.h`の`FZ_VERSION`は，BiPDFが基にしているMuPDFのリリースの
+SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．
+`include/mupdf/fitz/version.h`の`FZ_VERSION`は，SmokeProofが基にしているMuPDFのリリースの
 バージョンのままである．
 
 ## Homebrewでのインストール
 
 ```sh
-brew tap yuw/bipdf
-brew trust yuw/bipdf
-brew install yuw/bipdf/bipdf
+brew tap yuw/smokeproof
+brew trust yuw/smokeproof
+brew install yuw/smokeproof/smokeproof
 ```
 
 アップデートは次のとおりである．
 
 ```sh
 brew update
-brew upgrade bipdf
+brew upgrade smokeproof
 ```
 
-BiPDFは，Homebrewの`mupdf`と並べてインストールできる．両者に同じ名前のコマンドはない．
-ライブラリとヘッダーはHomebrewのprefixへリンクしない．`$(brew --prefix bipdf)/libexec`に
+SmokeProofは，Homebrewの`mupdf`と並べてインストールできる．両者に同じ名前のコマンドはない．
+ライブラリとヘッダーはHomebrewのprefixへリンクしない．`$(brew --prefix smokeproof)/libexec`に
 ある．
 
-タップは<https://github.com/yuw/homebrew-bipdf>にある．
+タップは<https://github.com/yuw/homebrew-smokeproof>にある．
 
 ## ソースからのビルド
 
@@ -334,8 +337,8 @@ BiPDFは，Homebrewの`mupdf`と並べてインストールできる．両者に
 必要がある．
 
 ```sh
-git clone https://github.com/yuw/bipdf.git
-cd bipdf
+git clone https://github.com/yuw/smokeproof.git
+cd smokeproof
 git -c url.https://github.com/ArtifexSoftware/.insteadOf=https://github.com/yuw/ submodule update --init --depth 1
 ```
 
@@ -346,7 +349,7 @@ make build=release USE_SYSTEM_GLUT=yes apps
 ```
 
 これで`build/release/mutool`と`build/release/mupdf-gl`ができる．ソースからのビルドでは
-ファイル名はMuPDFのままで，`bitool`と`bipdf-gl`の名前でインストールするのは
+ファイル名はMuPDFのままで，`sptool`と`smokeproof-gl`の名前でインストールするのは
 Homebrewのパッケージだけである．
 
 ほかのプラットフォームやビルドのオプションは，MuPDFのビルド手順を参照すること．
@@ -354,12 +357,12 @@ Homebrewのパッケージだけである．
 
 ## 説明書
 
-BiPDF独自の説明書はまだない．MuPDFの説明書がそのまま当てはまる．
+SmokeProof独自の説明書はまだない．MuPDFの説明書がそのまま当てはまる．
 <https://mupdf.readthedocs.io/en/latest/>
 
 ## ライセンス
 
-BiPDFは，MuPDFと同じく，GNU Affero General Public Licenseのバージョン3，または
+SmokeProofは，MuPDFと同じく，GNU Affero General Public Licenseのバージョン3，または
 （利用者の選択により）それ以降のバージョンのもとで配布する．全文は[`COPYING`](COPYING)に
 ある．
 
@@ -369,12 +372,12 @@ MuPDF is Copyright (c) 2006-2026 Artifex Software, Inc.
 特定の目的への適合性についての黙示の保証もない．詳しくはGNU Affero General Public
 Licenseを参照すること．この節は要約であり，法的に効力を持つのは`COPYING`である．
 
-ArtifexはMuPDFを商用ライセンスでも提供している．それはBiPDFには及ばない．
+ArtifexはMuPDFを商用ライセンスでも提供している．それはSmokeProofには及ばない．
 
 ## 不具合の報告
 
-BiPDFの不具合は<https://github.com/yuw/bipdf>へ報告する．特定のファイルで起きる
+SmokeProofの不具合は<https://github.com/yuw/smokeproof>へ報告する．特定のファイルで起きる
 問題のときは，そのファイルを添付する．
 
-BiPDFの不具合を，MuPDFの開発者へ報告しないこと．同じ問題がMuPDFそのものでも起きる
+SmokeProofの不具合を，MuPDFの開発者へ報告しないこと．同じ問題がMuPDFそのものでも起きる
 ときは，[`README.MuPDF`](README.MuPDF)にある方法でMuPDFへ報告できる．

@@ -21,8 +21,8 @@
 // CA 94129, USA, for further information.
 
 #include "gl-app.h"
-#include "mupdf/bipdf.h"
-#include "mupdf/bipdf-inspect.h"
+#include "mupdf/smokeproof.h"
+#include "mupdf/smokeproof-inspect.h"
 
 #include <limits.h>
 #include <string.h>
@@ -264,13 +264,13 @@ static int showlayers = 0;
 static int showlinks = 0;
 static int showsearch = 0;
 static int showcoord = 0;
-/* BiPDF: the page at its actual size: 10 cm of the page is 10 cm of the
+/* SmokeProof: the page at its actual size: 10 cm of the page is 10 cm of the
  * screen, as far as the screen knows its own size. */
 static int actualsize = 0;
 static float actual_ppi = 0; /* the resolution it was last set to */
 static float actual_before = 0; /* the resolution to go back to */
 static float screen_ppi_given = 0; /* -D: measured by the user */
-static int showboxes = 0; /* BiPDF: outline the page boxes: 0 none, 1 all, 2 to 6 one of them */
+static int showboxes = 0; /* SmokeProof: outline the page boxes: 0 none, 1 all, 2 to 6 one of them */
 #define SHOWBOXES_MODES 7
 static int boxes_w = 22; /* width of the panel that names them; to be scaled by lineheight */
 static int boxes_grown = 0; /* how much wider the window is for that panel */
@@ -724,7 +724,7 @@ static void help_dialog(void)
 	static int scroll;
 	ui_dialog_begin(ui.gridsize*20, ui.gridsize*40);
 	ui_layout(T, X, W, ui.padsize, ui.padsize);
-	ui_label("BiPDF %s (a fork of MuPDF %s)", BIPDF_VERSION, FZ_VERSION);
+	ui_label("SmokeProof %s (a fork of MuPDF %s)", SMOKEPROOF_VERSION, FZ_VERSION);
 	ui_spacer();
 	ui_layout(B, NONE, S, ui.padsize, ui.padsize);
 	if (ui_button("Okay") || ui.key == KEY_ENTER || ui.key == KEY_ESCAPE)
@@ -891,7 +891,7 @@ static int document_shown_as_dirty = 0;
 void update_title(void)
 {
 	char buf[256];
-	const char *title = "BiPDF";
+	const char *title = "SmokeProof";
 	char *extra = "";
 	size_t n;
 
@@ -907,19 +907,19 @@ void update_title(void)
 	if (n > 50)
 	{
 		if (nc == 1)
-			sprintf(buf, "...%s%s - %d/%d - BiPDF", title + n - 50, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
+			sprintf(buf, "...%s%s - %d/%d - SmokeProof", title + n - 50, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
 		else
-			sprintf(buf, "...%s%s - %d/%d - %d/%d - BiPDF", title + n - 50, extra,
+			sprintf(buf, "...%s%s - %d/%d - %d/%d - SmokeProof", title + n - 50, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
 	}
 	else
 	{
 		if (nc == 1)
-			sprintf(buf, "%s%s - %d/%d - BiPDF", title, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
+			sprintf(buf, "%s%s - %d/%d - SmokeProof", title, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
 		else
 
-			sprintf(buf, "%s%s - %d/%d - %d/%d - BiPDF", title, extra,
+			sprintf(buf, "%s%s - %d/%d - %d/%d - SmokeProof", title, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
 	}
@@ -1705,7 +1705,7 @@ static void do_search_hits(void)
 	glDisable(GL_BLEND);
 }
 
-/* BiPDF: the window to go back to from fullscreen. At file scope, so that
+/* SmokeProof: the window to go back to from fullscreen. At file scope, so that
  * what changes the size of the window while it is fullscreen (the panel of
  * the page boxes) can change this instead. */
 static int win_x = 0, win_y = 0;
@@ -1843,9 +1843,9 @@ reload_or_start_journalling(void)
 static void alert_box(const char *fmt, const char *str)
 {
 #ifdef _WIN32
-	MessageBoxA(NULL, str, "BiPDF Alert", MB_ICONERROR);
+	MessageBoxA(NULL, str, "SmokeProof Alert", MB_ICONERROR);
 #else
-	fprintf(stderr, "BiPDF Alert: %s\n", str);
+	fprintf(stderr, "SmokeProof Alert: %s\n", str);
 #endif
 }
 
@@ -2133,7 +2133,7 @@ void toggle_annotate(int mode)
 }
 
 /*
-	BiPDF: the inspection panel.
+	SmokeProof: the inspection panel.
 
 	With the panel open, a click on the page lists what is drawn at that
 	point, topmost first; choosing an entry shows everything known about it
@@ -2151,7 +2151,7 @@ static int inspect_glyph_show = 0; /* the panel shows a glyph, not the details *
 
 static void inspect_report(int which);
 
-static bipdf_item_list *inspect_list = NULL;
+static smokeproof_item_list *inspect_list = NULL;
 static fz_location inspect_loc = { -1, -1 };
 static int inspect_hits[INSPECT_MAX_HITS];
 static int inspect_nhits = 0;
@@ -2172,7 +2172,7 @@ static void inspect_set_text(const char *text)
 
 static void inspect_clear(void)
 {
-	bipdf_drop_item_list(ctx, inspect_list);
+	smokeproof_drop_item_list(ctx, inspect_list);
 	inspect_list = NULL;
 	inspect_loc = fz_make_location(-1, -1);
 	inspect_nhits = 0;
@@ -2181,7 +2181,7 @@ static void inspect_clear(void)
 }
 
 /* The items of the current page, or NULL if it cannot be inspected. */
-static bipdf_item_list *inspect_items(void)
+static smokeproof_item_list *inspect_items(void)
 {
 	if (!pdf || !page)
 		return NULL;
@@ -2191,7 +2191,7 @@ static bipdf_item_list *inspect_items(void)
 	inspect_clear();
 	fz_try(ctx)
 	{
-		inspect_list = bipdf_inspect_page(ctx, page);
+		inspect_list = smokeproof_inspect_page(ctx, page);
 		inspect_loc = currentpage;
 	}
 	fz_catch(ctx)
@@ -2294,7 +2294,7 @@ static void toggle_inspect(void)
 
 static void inspect_select(int index)
 {
-	bipdf_item_list *list = inspect_items();
+	smokeproof_item_list *list = inspect_items();
 	fz_buffer *buf = NULL;
 
 	fz_var(buf);
@@ -2306,7 +2306,7 @@ static void inspect_select(int index)
 	{
 		buf = fz_new_buffer(ctx, 512);
 		fz_append_printf(ctx, buf, ui_tr("#%d of %d\n"), index, list->len);
-		bipdf_format_item_details(ctx, buf, &list->items[index]);
+		smokeproof_format_item_details(ctx, buf, &list->items[index]);
 		inspect_set_text(fz_string_from_buffer(ctx, buf));
 	}
 	fz_always(ctx)
@@ -2318,7 +2318,7 @@ static void inspect_select(int index)
 /* Show one of the reports about the page: 0 print checks, 1 fonts. */
 static void inspect_report(int which)
 {
-	bipdf_item_list *list = inspect_items();
+	smokeproof_item_list *list = inspect_items();
 	fz_buffer *buf = NULL;
 	fz_output *out = NULL;
 
@@ -2334,14 +2334,14 @@ static void inspect_report(int which)
 		out = fz_new_output_with_buffer(ctx, buf);
 		if (which == 0)
 		{
-			int n = bipdf_print_checks(ctx, out, page, list, 300);
+			int n = smokeproof_print_checks(ctx, out, page, list, 300);
 			if (ui_language_is_japanese())
 				fz_write_printf(ctx, out, "確認が必要な点：%d件（!の印）\n", n);
 			else
 				fz_write_printf(ctx, out, "%d finding%s to look at (marked with !)\n", n, n == 1 ? "" : "s");
 		}
 		else
-			bipdf_print_page_fonts(ctx, out, page, list);
+			smokeproof_print_page_fonts(ctx, out, page, list);
 		fz_close_output(ctx, out);
 		inspect_set_text(fz_string_from_buffer(ctx, buf));
 	}
@@ -2358,7 +2358,7 @@ static void inspect_report(int which)
 static void do_inspect_canvas(fz_irect canvas_area)
 {
 	static int inspect_id;
-	bipdf_item_list *list = inspect_items();
+	smokeproof_item_list *list = inspect_items();
 
 	if (!list)
 		return;
@@ -2370,7 +2370,7 @@ static void do_inspect_canvas(fz_irect canvas_area)
 			ui.active = &inspect_id;
 			inspect_point = fz_transform_point_xy(ui.x, ui.y, view_page_inv_ctm);
 			inspect_has_point = 1;
-			inspect_nhits = bipdf_hit_items(list, inspect_point, inspect_hits, INSPECT_MAX_HITS);
+			inspect_nhits = smokeproof_hit_items(list, inspect_point, inspect_hits, INSPECT_MAX_HITS);
 			if (inspect_nhits > 0)
 				inspect_select(inspect_hits[0]);
 			else
@@ -2625,9 +2625,9 @@ static void inspect_add_match(fz_context *ctx_, void *arg, int where, int pageno
 	m->page = pageno;
 	m->num = num;
 	m->line = line;
-	if (where == BIPDF_IN_OBJECT)
+	if (where == SMOKEPROOF_IN_OBJECT)
 		fz_snprintf(m->label, sizeof m->label, ui_tr("object %d: %s"), num, excerpt);
-	else if (where == BIPDF_IN_PAGE)
+	else if (where == SMOKEPROOF_IN_PAGE)
 		fz_snprintf(m->label, sizeof m->label, ui_tr("page %d, line %d: %s"), pageno, line, excerpt);
 	else
 		fz_snprintf(m->label, sizeof m->label, ui_tr("form %d, line %d: %s"), num, line, excerpt);
@@ -2641,7 +2641,7 @@ static void inspect_run_search(void)
 			inspect_matches = fz_malloc_array(ctx, INSPECT_MAX_MATCHES, struct inspect_match);
 		inspect_match_len = 0;
 		inspect_match_sel = -1;
-		inspect_match_total = bipdf_search(ctx, pdf, inspect_search_input.text, inspect_search_nocase, inspect_add_match, NULL);
+		inspect_match_total = smokeproof_search(ctx, pdf, inspect_search_input.text, inspect_search_nocase, inspect_add_match, NULL);
 		inspect_set_text("Choose a match: one in an object shows the object, one in a page goes to the page.");
 	}
 	fz_catch(ctx)
@@ -2866,7 +2866,7 @@ static void do_inspect_glyph(void)
 		fz_report_error(ctx);
 }
 
-static void inspect_open_glyph(const bipdf_item *it, int k)
+static void inspect_open_glyph(const smokeproof_item *it, int k)
 {
 	fz_drop_font(ctx, inspect_glyph_font);
 	inspect_glyph_font = fz_keep_font(ctx, it->font);
@@ -2925,10 +2925,10 @@ static void inspect_set_mode(int mode)
 	}
 }
 
-static void do_inspect_elements(bipdf_item_list *list)
+static void do_inspect_elements(smokeproof_item_list *list)
 {
 	static struct list hit_list, glyph_list;
-	const bipdf_item *sel = NULL;
+	const smokeproof_item *sel = NULL;
 	int i;
 
 	if (inspect_has_point && inspect_nhits == 1)
@@ -2952,7 +2952,7 @@ static void do_inspect_elements(bipdf_item_list *list)
 		{
 			buf = fz_new_buffer(ctx, 256);
 			fz_append_printf(ctx, buf, "#%d ", index);
-			bipdf_format_item(ctx, buf, &list->items[index]);
+			smokeproof_format_item(ctx, buf, &list->items[index]);
 			fz_strlcpy(label, fz_string_from_buffer(ctx, buf), sizeof label);
 		}
 		fz_always(ctx)
@@ -3072,7 +3072,7 @@ static void do_inspect_search(void)
 		fz_var(ref);
 
 		inspect_match_sel = chosen;
-		if (m->where == BIPDF_IN_PAGE && m->page - 1 != currentpage.page)
+		if (m->where == SMOKEPROOF_IN_PAGE && m->page - 1 != currentpage.page)
 		{
 			/* The panel is drawn after the page of this frame has been
 			 * settled: go there at the start of the next one. */
@@ -3093,7 +3093,7 @@ static void do_inspect_search(void)
 
 static void do_inspect_panel(void)
 {
-	bipdf_item_list *list = inspect_items();
+	smokeproof_item_list *list = inspect_items();
 	int choice;
 
 	ui_layout(T, X, NW, ui.padsize, ui.padsize);
@@ -3128,7 +3128,7 @@ static void set_zoom(float z, int cx, int cy)
 	currentzoom = z;
 }
 
-/* BiPDF: the resolution at which the page is as large as on paper. */
+/* SmokeProof: the resolution at which the page is as large as on paper. */
 static float actual_size_ppi(void)
 {
 	float ppi = screen_ppi_given > 0 ? screen_ppi_given : ui_screen_ppi();
@@ -3372,8 +3372,8 @@ static void console_init(void)
 	ui_readline_init(&console_readline, NULL);
 
 	console_buffer = fz_new_buffer(ctx, 0);
-	fz_append_printf(ctx, console_buffer, "Welcome to BiPDF %s (a fork of MuPDF %s) with MuJS %d.%d.%d",
-		BIPDF_VERSION, FZ_VERSION,
+	fz_append_printf(ctx, console_buffer, "Welcome to SmokeProof %s (a fork of MuPDF %s) with MuJS %d.%d.%d",
+		SMOKEPROOF_VERSION, FZ_VERSION,
 		JS_VERSION_MAJOR, JS_VERSION_MINOR, JS_VERSION_PATCH);
 
 	warning_callback = fz_warning_callback(ctx, &warning_user);
@@ -3557,7 +3557,7 @@ static void do_app(void)
 			break;
 
 		case 'B':
-			/* BiPDF: none, all, then one box at a time. To show
+			/* SmokeProof: none, all, then one box at a time. To show
 			 * every box, the whole page is drawn. */
 			{
 				fz_box_type was = currentbox;
@@ -3742,7 +3742,7 @@ static fz_buffer *format_info_text()
 	fz_buffer *out = fz_new_buffer(ctx, 4096);
 	pdf_document *pdoc = pdf_specifics(ctx, doc);
 	sigs_list list = { 0, 0, NULL };
-	char buf[1024]; /* BiPDF: room for the Japanese text, three bytes a character */
+	char buf[1024]; /* SmokeProof: room for the Japanese text, three bytes a character */
 
 	if (pdoc)
 	{
@@ -3936,7 +3936,7 @@ static void do_coord_tooltip(void)
 }
 
 /*
-	BiPDF: the page boxes as outlines.
+	SmokeProof: the page boxes as outlines.
 
 	The page is not cut down to a box. All of it is shown, to the edge of
 	its MediaBox, and the boxes are drawn over it as lines, each in its own
@@ -4092,7 +4092,7 @@ static void do_boxes_panel(void)
 		if (page_box_is_set(i, &raw))
 		{
 			char paper[40];
-			const char *name = bipdf_paper_size_name(raw.x1 - raw.x0, raw.y1 - raw.y0, paper, sizeof paper);
+			const char *name = smokeproof_paper_size_name(raw.x1 - raw.x0, raw.y1 - raw.y0, paper, sizeof paper);
 			if (name)
 				ui_label("%.1f x %.1f mm  %s",
 					fabsf(raw.x1 - raw.x0) * 25.4f / 72, fabsf(raw.y1 - raw.y0) * 25.4f / 72, name);
@@ -4506,7 +4506,7 @@ void run_main_loop(void)
 	ui_end();
 }
 
-/* BiPDF: the window has moved to a screen that is finer or coarser by this
+/* SmokeProof: the window has moved to a screen that is finer or coarser by this
  * factor. Every size kept in pixels follows, and so does the resolution of
  * the page, so that everything stays as large as it was. */
 void ui_density_changed(float factor)
@@ -4546,7 +4546,7 @@ void ui_density_changed(float factor)
 
 static void usage(const char *argv0)
 {
-	fprintf(stderr, "bipdf-gl version %s\n", BIPDF_VERSION_TEXT("mupdf-gl"));
+	fprintf(stderr, "smokeproof-gl version %s\n", SMOKEPROOF_VERSION_TEXT("mupdf-gl"));
 	fprintf(stderr, "usage: %s [options] document [page]\n", argv0);
 	fprintf(stderr, "\t-p -\tpassword\n");
 	fprintf(stderr, "\t-r -\tresolution\n");
@@ -4575,7 +4575,7 @@ static void usage(const char *argv0)
 
 static void version(void)
 {
-	fprintf(stderr, "bipdf-gl version %s\n", BIPDF_VERSION_TEXT("mupdf-gl"));
+	fprintf(stderr, "smokeproof-gl version %s\n", SMOKEPROOF_VERSION_TEXT("mupdf-gl"));
 	exit(1);
 }
 
@@ -4744,7 +4744,7 @@ int main(int argc, char **argv)
 
 	ui_init_dpi(scale);
 
-	/* BiPDF: in pixels, like every size here; so after ui_init_dpi, which
+	/* SmokeProof: in pixels, like every size here; so after ui_init_dpi, which
 	 * finds out how many pixels a point of the screen is. */
 	screen_w = ui_glut_get(GLUT_SCREEN_WIDTH) - (int)(SCREEN_FURNITURE_W * ui_pixels_per_point);
 	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
@@ -4752,7 +4752,7 @@ int main(int argc, char **argv)
 	oldzoom = currentzoom = currentzoom * ui.scale;
 	if (actualsize)
 	{
-		/* BiPDF: -P. The main screen is what is known before the window. */
+		/* SmokeProof: -P. The main screen is what is known before the window. */
 		float ppi = actual_size_ppi();
 		actual_before = currentzoom;
 		if (ppi > 0)
@@ -4845,7 +4845,7 @@ int main(int argc, char **argv)
 				page_tex.h = area.y1 - area.y0;
 			}
 
-			ui_init(page_tex.w, page_tex.h, "BiPDF: Loading...");
+			ui_init(page_tex.w, page_tex.h, "SmokeProof: Loading...");
 			ui_input_init(&search_input, "");
 		}
 		fz_catch(ctx)
@@ -4870,7 +4870,7 @@ int main(int argc, char **argv)
 #ifdef _WIN32
 		win_install();
 #endif
-		ui_init(ui.gridsize * 26, ui.gridsize * 26, "BiPDF: Open document");
+		ui_init(ui.gridsize * 26, ui.gridsize * 26, "SmokeProof: Open document");
 		ui_input_init(&search_input, "");
 		ui_init_open_file(".", document_filter);
 		ui.dialog = do_open_document_dialog;

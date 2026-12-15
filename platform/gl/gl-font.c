@@ -82,7 +82,7 @@ static fz_font *g_font = NULL;
 static fz_font *g_cjk_font = NULL;
 
 /*
-	BiPDF: the fonts of the interface. Latin text is set in a monospaced
+	SmokeProof: the fonts of the interface. Latin text is set in a monospaced
 	font and Japanese in a sans serif, both taken from the system, the
 	first of each list that is there. Without one, the fonts that are
 	built in do: a Courier for Latin, and for Japanese whatever the
@@ -183,7 +183,7 @@ void ui_init_fonts(void)
 	}
 }
 
-/* BiPDF: the glyphs in the cache were made for another size. */
+/* SmokeProof: the glyphs in the cache were made for another size. */
 void ui_clear_font_cache(void)
 {
 	clear_font_cache();
@@ -342,7 +342,7 @@ static float ui_draw_glyph(fz_font *font, float size, int gid, float x, float y)
 	return fz_advance_glyph(ctx, font, gid, 0) * size;
 }
 
-/* BiPDF: find a glyph for a character of the interface.
+/* SmokeProof: find a glyph for a character of the interface.
  *
  * A character whose script is "common", such as the prolonged sound mark
  * U+30FC or the ideographic full stop, names no script to pick a fallback
@@ -481,7 +481,7 @@ float ui_measure_string_part(const char *s, const char *e)
 	return w;
 }
 
-/* BiPDF: Japanese text has no spaces to break lines at. A line may also end
+/* SmokeProof: Japanese text has no spaces to break lines at. A line may also end
  * between two characters when one of them is a CJK character, except where
  * that would put a character that must not begin a line (closing brackets,
  * punctuation, small kana, the prolonged sound mark) at the start of the

@@ -25,7 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
-#include "bitool-lang.h"
+#include "sptool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdlib.h>
@@ -35,7 +35,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		bitool_tr("usage: mutool bake [options] input.pdf [output.pdf]\n"
+		sptool_tr("usage: mutool bake [options] input.pdf [output.pdf]\n"
 		"\t-A\tkeep annotations\n"
 		"\t-F\tkeep forms\n"
 		"\t-O -\tcomma separated list of output options\n"
@@ -88,7 +88,7 @@ int pdfbake_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, bitool_tr("error: Cannot initialize MuPDF context.\n"));
+		fprintf(stderr, sptool_tr("error: Cannot initialize MuPDF context.\n"));
 		exit(1);
 	}
 

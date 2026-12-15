@@ -1,33 +1,33 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
-#ifndef BIPDF_INSPECT_H
-#define BIPDF_INSPECT_H
+#ifndef SMOKEPROOF_INSPECT_H
+#define SMOKEPROOF_INSPECT_H
 
 #include "mupdf/fitz.h"
 #include "mupdf/pdf.h"
 
 /*
-	BiPDF's inspection of what a page draws.
+	SmokeProof's inspection of what a page draws.
 
 	A page is run once through an inspection device, which records every
 	drawing element in an item list. The list of drawing commands, the
 	look-up of the elements under a point, the print checks and the table
-	of glyphs used are all derived from that list. Both "bitool inspect"
+	of glyphs used are all derived from that list. Both "sptool inspect"
 	and the viewer use it.
 
 	Coordinates are those of the matrix the page was run with. Run the
@@ -37,28 +37,28 @@
 
 enum
 {
-	BIPDF_FILL_PATH,
-	BIPDF_STROKE_PATH,
-	BIPDF_CLIP_PATH,
-	BIPDF_CLIP_STROKE_PATH,
-	BIPDF_FILL_TEXT,
-	BIPDF_STROKE_TEXT,
-	BIPDF_CLIP_TEXT,
-	BIPDF_CLIP_STROKE_TEXT,
-	BIPDF_IGNORE_TEXT,
-	BIPDF_FILL_SHADE,
-	BIPDF_FILL_IMAGE,
-	BIPDF_FILL_IMAGE_MASK,
-	BIPDF_CLIP_IMAGE_MASK,
-	BIPDF_POP_CLIP,
-	BIPDF_BEGIN_MASK,
-	BIPDF_END_MASK,
-	BIPDF_BEGIN_GROUP,
-	BIPDF_END_GROUP,
-	BIPDF_BEGIN_TILE,
-	BIPDF_END_TILE,
-	BIPDF_BEGIN_LAYER,
-	BIPDF_END_LAYER,
+	SMOKEPROOF_FILL_PATH,
+	SMOKEPROOF_STROKE_PATH,
+	SMOKEPROOF_CLIP_PATH,
+	SMOKEPROOF_CLIP_STROKE_PATH,
+	SMOKEPROOF_FILL_TEXT,
+	SMOKEPROOF_STROKE_TEXT,
+	SMOKEPROOF_CLIP_TEXT,
+	SMOKEPROOF_CLIP_STROKE_TEXT,
+	SMOKEPROOF_IGNORE_TEXT,
+	SMOKEPROOF_FILL_SHADE,
+	SMOKEPROOF_FILL_IMAGE,
+	SMOKEPROOF_FILL_IMAGE_MASK,
+	SMOKEPROOF_CLIP_IMAGE_MASK,
+	SMOKEPROOF_POP_CLIP,
+	SMOKEPROOF_BEGIN_MASK,
+	SMOKEPROOF_END_MASK,
+	SMOKEPROOF_BEGIN_GROUP,
+	SMOKEPROOF_END_GROUP,
+	SMOKEPROOF_BEGIN_TILE,
+	SMOKEPROOF_END_TILE,
+	SMOKEPROOF_BEGIN_LAYER,
+	SMOKEPROOF_END_LAYER,
 };
 
 typedef struct
@@ -101,39 +101,39 @@ typedef struct
 
 	/* Layers. */
 	char *name;
-} bipdf_item;
+} smokeproof_item;
 
 typedef struct
 {
 	int len, cap;
-	bipdf_item *items;
-} bipdf_item_list;
+	smokeproof_item *items;
+} smokeproof_item_list;
 
-bipdf_item_list *bipdf_new_item_list(fz_context *ctx);
-void bipdf_drop_item_list(fz_context *ctx, bipdf_item_list *list);
+smokeproof_item_list *smokeproof_new_item_list(fz_context *ctx);
+void smokeproof_drop_item_list(fz_context *ctx, smokeproof_item_list *list);
 
 /* A device that appends everything drawn to it to the list. */
-fz_device *bipdf_new_inspect_device(fz_context *ctx, bipdf_item_list *list);
+fz_device *smokeproof_new_inspect_device(fz_context *ctx, smokeproof_item_list *list);
 
 /* Run the contents of a page (without annotations) in points. */
-bipdf_item_list *bipdf_inspect_page(fz_context *ctx, pdf_page *page);
+smokeproof_item_list *smokeproof_inspect_page(fz_context *ctx, pdf_page *page);
 
-const char *bipdf_item_kind_name(int kind);
+const char *smokeproof_item_kind_name(int kind);
 
 /* Does the item put ink (or a clip made of it) on the page? */
-int bipdf_item_paints(const bipdf_item *item);
+int smokeproof_item_paints(const smokeproof_item *item);
 
 /* One line that describes the item. */
-void bipdf_format_item(fz_context *ctx, fz_buffer *buf, const bipdf_item *item);
+void smokeproof_format_item(fz_context *ctx, fz_buffer *buf, const smokeproof_item *item);
 
 /* Several lines with everything known about the item. */
-void bipdf_format_item_details(fz_context *ctx, fz_buffer *buf, const bipdf_item *item);
+void smokeproof_format_item_details(fz_context *ctx, fz_buffer *buf, const smokeproof_item *item);
 
 /*
 	The painting items whose bounding box holds the point, topmost first.
 	Returns how many were stored in hits.
 */
-int bipdf_hit_items(const bipdf_item_list *list, fz_point p, int *hits, int max);
+int smokeproof_hit_items(const smokeproof_item_list *list, fz_point p, int *hits, int max);
 
 /*
 	Print checks for one page: page boxes, color spaces, effective image
@@ -144,21 +144,21 @@ int bipdf_hit_items(const bipdf_item_list *list, fz_point p, int *hits, int max)
 	one bit per pixel are held to twice that. Returns the number of
 	findings that deserve attention.
 */
-int bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list, float min_ppi);
+int smokeproof_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const smokeproof_item_list *list, float min_ppi);
 
 /*
 	Show an object as a tree, following references max_depth levels down.
 	Objects already shown are not shown again. obj may be a reference or,
 	like the trailer, a dictionary held directly.
 */
-void bipdf_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *obj, int max_depth);
+void smokeproof_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_obj *obj, int max_depth);
 
 /*
 	List the fonts in the resources of a page: type, font program, encoding,
 	character collection, ToUnicode, and how many glyphs the page draws with
 	each. list may be NULL.
 */
-void bipdf_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list);
+void smokeproof_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const smokeproof_item_list *list);
 
 /*
 	The name of a paper size, for a width and a height in points: "A4",
@@ -172,15 +172,15 @@ void bipdf_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, con
 	Writes the name into buf and returns it, or returns NULL when the size
 	is none of these.
 */
-const char *bipdf_paper_size_name(float w, float h, char *buf, size_t size);
+const char *smokeproof_paper_size_name(float w, float h, char *buf, size_t size);
 
 /*
 	The language of what is written for a reader: the details of an item,
-	the print checks, the list of fonts, and the output of "bitool
+	the print checks, the list of fonts, and the output of "sptool
 	inspect". This is one setting for the whole program, not one for each
 	context.
 
-	bipdf_choose_language takes "ja", "en", or "auto" (the same as NULL):
+	smokeproof_choose_language takes "ja", "en", or "auto" (the same as NULL):
 	Japanese if the environment is Japanese, English if not. It returns 0
 	for a name it does not know. Until a language is chosen, the
 	environment decides.
@@ -190,27 +190,27 @@ const char *bipdf_paper_size_name(float w, float h, char *buf, size_t size);
 	system is Japanese (macOS) or the language of the user interface is
 	(Windows); and failing those, when LANG names Japanese.
 */
-int bipdf_choose_language(const char *name);
-void bipdf_set_japanese(int on);
-int bipdf_is_japanese(void);
-int bipdf_environment_is_japanese(void);
+int smokeproof_choose_language(const char *name);
+void smokeproof_set_japanese(int on);
+int smokeproof_is_japanese(void);
+int smokeproof_environment_is_japanese(void);
 
 /*
 	Find text in the objects of a document and in the content streams of
 	its pages and form XObjects.
 
-	where says what the match is in: BIPDF_IN_OBJECT (num is the object;
-	page and line are 0), BIPDF_IN_PAGE (page is the page number from 1,
+	where says what the match is in: SMOKEPROOF_IN_OBJECT (num is the object;
+	page and line are 0), SMOKEPROOF_IN_PAGE (page is the page number from 1,
 	num the stream object, line the line in the decoded stream) or
-	BIPDF_IN_FORM (num is the form XObject, line the line in its stream).
+	SMOKEPROOF_IN_FORM (num is the form XObject, line the line in its stream).
 	excerpt is the text around the match, on one line.
 
 	Returns the number of matches.
 */
-enum { BIPDF_IN_OBJECT, BIPDF_IN_PAGE, BIPDF_IN_FORM };
+enum { SMOKEPROOF_IN_OBJECT, SMOKEPROOF_IN_PAGE, SMOKEPROOF_IN_FORM };
 
-typedef void (bipdf_match_fn)(fz_context *ctx, void *arg, int where, int page, int num, int line, const char *excerpt);
+typedef void (smokeproof_match_fn)(fz_context *ctx, void *arg, int where, int page, int num, int line, const char *excerpt);
 
-int bipdf_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_case, bipdf_match_fn *fn, void *arg);
+int smokeproof_search(fz_context *ctx, pdf_document *doc, const char *text, int ignore_case, smokeproof_match_fn *fn, void *arg);
 
 #endif

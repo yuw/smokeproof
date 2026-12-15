@@ -1,19 +1,19 @@
 // Copyright (C) 2026 yuw
 //
-// This file is part of BiPDF, a modified version of MuPDF.
+// This file is part of SmokeProof, a modified version of MuPDF.
 //
-// BiPDF is free software: you can redistribute it and/or modify it under the
+// SmokeProof is free software: you can redistribute it and/or modify it under the
 // terms of the GNU Affero General Public License as published by the Free
 // Software Foundation, either version 3 of the License, or (at your option)
 // any later version.
 //
-// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// SmokeProof is distributed in the hope that it will be useful, but WITHOUT ANY
 // WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 // FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
 // details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+// along with SmokeProof. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
 
 /*
 	The language of the viewer's interface: Japanese where the user's
@@ -36,7 +36,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "mupdf/bipdf-inspect.h"
+#include "mupdf/smokeproof-inspect.h"
 
 struct pair { const char *en, *ja; };
 
@@ -64,7 +64,7 @@ static struct pair table[] = {
 
 	/* The main window */
 	{ "Do you want to open this external link?", "この外部リンクを開きますか？" },
-	{ "BiPDF %s (a fork of MuPDF %s)", "BiPDF %s（MuPDF %sのフォーク）" },
+	{ "SmokeProof %s (a fork of MuPDF %s)", "SmokeProof %s（MuPDF %sのフォーク）" },
 	{ "%C The document has unsaved changes. Are you sure you want to quit?",
 		"%C 文書に保存していない変更があります．終了しますか？" },
 	{ "%C The document has unsaved changes. Are you sure you want to reload?",
@@ -517,17 +517,17 @@ static int cmp_pair(const void *a, const void *b)
 	return strcmp(((const struct pair *)a)->en, ((const struct pair *)b)->en);
 }
 
-/* Which language: see bipdf_choose_language, which the viewer shares with
- * "bitool inspect". */
+/* Which language: see smokeproof_choose_language, which the viewer shares with
+ * "sptool inspect". */
 
 int ui_set_language(const char *name)
 {
-	return bipdf_choose_language(name);
+	return smokeproof_choose_language(name);
 }
 
 int ui_language_is_japanese(void)
 {
-	return bipdf_is_japanese();
+	return smokeproof_is_japanese();
 }
 
 const char *ui_tr(const char *text)
@@ -550,7 +550,7 @@ const char *ui_tr(const char *text)
 		return found->ja;
 
 	/* To find text that has no translation yet. */
-	if (getenv("BIPDF_LANG_DEBUG"))
+	if (getenv("SMOKEPROOF_LANG_DEBUG"))
 	{
 		static const char *seen[256];
 		static int nseen = 0;

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>BiPDF</string>
+	<string>SmokeProof</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.yuw.bipdf</string>
+	<string>io.github.yuw.smokeproof</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>NSHighResolutionCapable</key>
