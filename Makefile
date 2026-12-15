@@ -619,7 +619,7 @@ install-docs: man docs
 	install -d $(DESTDIR)$(mandir)/man1
 	install -m 644 build/man/*.1 $(DESTDIR)$(mandir)/man1
 	install -d $(DESTDIR)$(docdir)
-	install -m 644 README CHANGES $(DESTDIR)$(docdir)
+	install -m 644 README.md README.ja.md README.MuPDF CHANGES CHANGES.BiPDF $(DESTDIR)$(docdir)
 	install -m 644 $(wildcard COPYING LICENSE) $(DESTDIR)$(docdir)
 	cp -prf build/docs/* $(DESTDIR)$(docdir)
 

@@ -1,0 +1,65 @@
+BiPDF is a modified version of MuPDF.
+
+MuPDF is Copyright (C) 2004-2026 Artifex Software, Inc. and is distributed
+under the GNU Affero General Public License, version 3 or (at your option) any
+later version. BiPDF is distributed under the same license; see COPYING.
+
+This file lists the modifications BiPDF has made to MuPDF and when they were
+made, as required by section 5(a) of the license. The exact changes, file by
+file, are in the history of the git repository:
+
+	https://github.com/yuw/bipdf
+
+BiPDF was forked from MuPDF at commit b0ce73675 ("scripts/wrap/cpp.py: fix
+ref-counting for fz_scale_pixmap()"), a development version of MuPDF 1.29.0.
+Everything not listed below is unmodified MuPDF.
+
+MuPDF's own change log is in CHANGES.
+
+
+List of changes in BiPDF 0.1.0
+
+2026-12-15
+
+	* Glyphs are transformed by BiPDF itself instead of by FT_Set_Transform.
+	FreeType 2.15.0 wrongly rejects some valid matrices there (such as a 45
+	degree rotation combined with a flip) and replaces them with the
+	identity, which made MuPDF draw the affected glyphs huge and unrotated.
+
+		source/fitz/font.c
+
+	* BiPDF has its own version number, kept apart from FZ_VERSION.
+
+		include/mupdf/bipdf.h (new file)
+
+	* The tools identify themselves as BiPDF and as a fork of MuPDF: the
+	version and usage texts of mutool ("bitool"), mutool draw and mupdf-gl
+	("bipdf-gl"), and the help dialog and console greeting of mupdf-gl.
+
+		source/tools/mutool.c
+		source/tools/mudraw.c
+		platform/gl/gl-main.c
+
+	* Files written by BiPDF name BiPDF, not MuPDF, as the software that
+	wrote them: the Producer and the leading comment of PDF files, and the
+	Creator of PostScript files.
+
+		source/pdf/pdf-write.c
+		source/pdf/pdf-xref.c
+		source/fitz/output-ps.c
+
+	* The manual pages of mutool and mupdf-gl say that they are shipped
+	with BiPDF, and under which names its packages install the programs.
+
+		docs/tools/mutool.md
+		docs/tools/mupdf-gl.md
+
+	* MuPDF's README was renamed to README.MuPDF, without changing its
+	contents. README.md and README.ja.md are BiPDF's own. The Makefile
+	installs these files, and this one, as the documentation.
+
+		README.MuPDF (renamed from README)
+		README.md (new file)
+		README.ja.md (new file)
+		CHANGES.BiPDF (new file)
+		Makefile
