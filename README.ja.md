@@ -22,7 +22,7 @@ BiPDFはMuPDFにほぼそのまま追従している．いまのところ，違�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがBiPDFを名乗る．** BiPDFが書き出したPDFの`Producer`は
-  `BiPDF 0.1.2 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `BiPDF 0.1.3 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## コマンド
@@ -51,7 +51,7 @@ BiPDFは，基にしているMuPDFのバージョンとは別に，独自のバ�
 
 ```text
 $ bitool -v
-bitool version 0.1.2 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.1.3 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDFのバージョンは[`include/mupdf/bipdf.h`](include/mupdf/bipdf.h)で定義している．

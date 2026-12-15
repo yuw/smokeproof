@@ -17,6 +17,19 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.1.3
+
+2026-12-15
+
+	* Stroked text in FreeType fonts is stroked with MuPDF's own path
+	stroker and no longer with FreeType's FT_Stroker. Where the stroke is
+	wider than a counter of a glyph (a thick outline around a small ring,
+	such as the handakuten of a kana), FT_Stroker left a hole in the
+	middle of the stroke, which Adobe Acrobat paints.
+
+		source/fitz/draw-glyph.c
+
+
 List of changes in BiPDF 0.1.2
 
 2026-12-15

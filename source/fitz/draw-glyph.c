@@ -246,13 +246,20 @@ fz_render_stroked_glyph(fz_context *ctx, fz_font *font, int gid, fz_matrix *trm,
 {
 	if (fz_font_ft_face(ctx, font))
 	{
-		fz_matrix subpix_trm;
-		unsigned char qe, qf;
+		/*
+			BiPDF: do not stroke FreeType glyphs with FT_Stroker.
 
-		if (stroke->dash_len > 0)
-			return NULL;
-		(void)fz_subpixel_adjust(ctx, trm, &subpix_trm, &qe, &qf);
-		return fz_render_ft_stroked_glyph(ctx, font, gid, subpix_trm, ctm, stroke, aa);
+			Where the stroke is wider than a counter of the glyph (a thick
+			outline around a small ring, such as a handakuten), the inner
+			border FT_Stroker makes turns inside out and leaves a hole in
+			the middle of the stroke, where a stroke must paint everything
+			within half a line width of the outline.
+
+			Returning NULL makes the callers stroke the glyph's outline
+			with our own path stroker instead, as they already do for
+			dashed strokes.
+		*/
+		return NULL;
 	}
 	return fz_render_glyph(ctx, font, gid, trm, model, scissor, 1, aa);
 }
