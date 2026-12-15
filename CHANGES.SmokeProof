@@ -21,6 +21,16 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.1
+
+2026-12-15
+
+	* The README says in Japanese, under its title, what SmokeProof is.
+	No change to the programs.
+
+		README.md
+
+
 List of changes in SmokeProof 0.3.0
 
 2026-12-15
