@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.2 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.3 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -185,12 +185,20 @@ ArtBox red and MediaBox black. A box that lies exactly on another is dashed, so
 that both colors show, and a box the page does not set has no line. A panel to
 the right of the page names the boxes shown, with their sizes in millimeters
 and their coordinates; the window grows wider to make room for it, so that the
-panel does not cover the page.
+panel does not cover the page. A size that is a standard one is named: `A4`,
+`ISO B5`, `JIS B5`, `ISO C5`, with `(landscape)` for one lying on its side. The
+A series is the same in ISO and JIS; the B series is not (ISO B5 is 176 × 250 mm,
+JIS B5 is 182 × 257 mm), so its name always says which. `bitool inspect check`
+names the sizes in the same way.
 
 **Fonts.** The interface sets Japanese in a sans serif and Latin text in a
 monospaced font, both taken from the system: Hiragino Sans and Menlo on macOS,
 Yu Gothic or Meiryo and Consolas on Windows, Noto Sans CJK and DejaVu Sans Mono
 elsewhere. Where one is not installed, a built-in font takes its place.
+
+**High resolution screens.** On a Mac with a Retina screen the viewer draws the
+page and its interface at the full resolution of the screen. Set
+`BIPDF_NO_HIDPI=1` in the environment to turn this off.
 
 **Mouse.** The left button follows links, fills forms and selects annotations.
 The middle button (the wheel button) drags the page. The right button selects a
@@ -251,7 +259,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.2 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.3 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

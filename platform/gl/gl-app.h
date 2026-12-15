@@ -150,6 +150,20 @@ const char *ui_get_clipboard(void);
 void ui_init_fonts(void);
 void ui_finish_fonts(void);
 
+/* BiPDF: gl-hidpi.c, high resolution screens. The viewer draws in pixels;
+ * these convert to and from the points that GLUT speaks in. */
+extern float ui_pixels_per_point;
+extern float ui_density;
+float ui_screen_density(void);
+void ui_enable_hidpi(void);
+void ui_hidpi_surface_changed(void);
+int ui_measure_hidpi(int glut_w, int glut_h, float *density, float *pixels_per_point);
+int ui_glut_get(int what);
+void ui_reshape_window(int w, int h);
+void ui_position_window(int x, int y);
+void ui_density_changed(float factor); /* in gl-main.c */
+void ui_clear_font_cache(void);
+
 void ui_draw_string(float x, float y, const char *str);
 void ui_draw_string_part(float x, float y, const char *s, const char *e);
 void ui_draw_character(float x, float y, int c);

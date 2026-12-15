@@ -1686,17 +1686,17 @@ static void toggle_fullscreen(void)
 {
 	if (!isfullscreen)
 	{
-		win_w = glutGet(GLUT_WINDOW_WIDTH);
-		win_h = glutGet(GLUT_WINDOW_HEIGHT);
-		win_x = glutGet(GLUT_WINDOW_X);
-		win_y = glutGet(GLUT_WINDOW_Y);
+		win_w = ui_glut_get(GLUT_WINDOW_WIDTH);
+		win_h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+		win_x = ui_glut_get(GLUT_WINDOW_X);
+		win_y = ui_glut_get(GLUT_WINDOW_Y);
 		glutFullScreen();
 		isfullscreen = 1;
 	}
 	else
 	{
-		glutPositionWindow(win_x, win_y);
-		glutReshapeWindow(win_w, win_h);
+		ui_position_window(win_x, win_y);
+		ui_reshape_window(win_w, win_h);
 		isfullscreen = 0;
 	}
 }
@@ -1723,7 +1723,7 @@ static void shrinkwrap(void)
 		h = screen_h;
 	if (isfullscreen)
 		toggle_fullscreen();
-	glutReshapeWindow(w, h);
+	ui_reshape_window(w, h);
 }
 
 static struct input input_password;
@@ -2205,11 +2205,11 @@ static void inspect_fit_window(void)
 	if (want == inspect_grown)
 		return;
 
-	x = glutGet(GLUT_WINDOW_X);
-	y = glutGet(GLUT_WINDOW_Y);
-	w = glutGet(GLUT_WINDOW_WIDTH);
-	h = glutGet(GLUT_WINDOW_HEIGHT);
-	full_w = glutGet(GLUT_SCREEN_WIDTH);
+	x = ui_glut_get(GLUT_WINDOW_X);
+	y = ui_glut_get(GLUT_WINDOW_Y);
+	w = ui_glut_get(GLUT_WINDOW_WIDTH);
+	h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+	full_w = ui_glut_get(GLUT_SCREEN_WIDTH);
 
 	if (want > 0)
 	{
@@ -2224,16 +2224,16 @@ static void inspect_fit_window(void)
 		{
 			int move = fz_mini(over, fz_maxi(0, x));
 			inspect_moved += move;
-			glutPositionWindow(x - move, y);
+			ui_position_window(x - move, y);
 		}
 		inspect_grown += grow;
-		glutReshapeWindow(w + grow, h);
+		ui_reshape_window(w + grow, h);
 	}
 	else
 	{
-		glutReshapeWindow(fz_maxi(w - inspect_grown, 100), h);
+		ui_reshape_window(fz_maxi(w - inspect_grown, 100), h);
 		if (inspect_moved > 0)
-			glutPositionWindow(x + inspect_moved, y);
+			ui_position_window(x + inspect_moved, y);
 		inspect_grown = inspect_moved = 0;
 	}
 }
@@ -3440,7 +3440,7 @@ static void do_app(void)
 		case 'W': auto_zoom_w(); break;
 		case 'H': auto_zoom_h(); break;
 		case 'Z': auto_zoom(); break;
-		case 'z': set_zoom(number > 0 ? number : DEFRES, canvas_w/2, canvas_h/2); break;
+		case 'z': set_zoom((number > 0 ? number : DEFRES) * ui_density, canvas_w/2, canvas_h/2); break;
 		case '+': set_zoom(zoom_in(currentzoom), ui.x, ui.y); break;
 		case '-': set_zoom(zoom_out(currentzoom), ui.x, ui.y); break;
 		case '[': currentrotate -= 90; break;
@@ -3959,10 +3959,10 @@ static void boxes_changed(fz_box_type was)
 		return;
 	}
 
-	x = glutGet(GLUT_WINDOW_X);
-	y = glutGet(GLUT_WINDOW_Y);
-	w = glutGet(GLUT_WINDOW_WIDTH) + dw + want - boxes_grown;
-	h = glutGet(GLUT_WINDOW_HEIGHT) + dh;
+	x = ui_glut_get(GLUT_WINDOW_X);
+	y = ui_glut_get(GLUT_WINDOW_Y);
+	w = ui_glut_get(GLUT_WINDOW_WIDTH) + dw + want - boxes_grown;
+	h = ui_glut_get(GLUT_WINDOW_HEIGHT) + dh;
 	boxes_grown = want;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
@@ -3972,8 +3972,8 @@ static void boxes_changed(fz_box_type was)
 	/* Keep the right edge on the screen. */
 	over = screen_w > 0 ? x + w - screen_w : 0;
 	if (over > 0 && x > 0)
-		glutPositionWindow(x - fz_mini(over, x), y);
-	glutReshapeWindow(fz_maxi(w, 100), fz_maxi(h, 100));
+		ui_position_window(x - fz_mini(over, x), y);
+	ui_reshape_window(fz_maxi(w, 100), fz_maxi(h, 100));
 }
 
 /* The panel beside the page: what is shown. */
@@ -4008,8 +4008,14 @@ static void do_boxes_panel(void)
 
 		if (page_box_is_set(i, &raw))
 		{
-			ui_label("%.1f x %.1f mm",
-				fabsf(raw.x1 - raw.x0) * 25.4f / 72, fabsf(raw.y1 - raw.y0) * 25.4f / 72);
+			char paper[40];
+			const char *name = bipdf_paper_size_name(raw.x1 - raw.x0, raw.y1 - raw.y0, paper, sizeof paper);
+			if (name)
+				ui_label("%.1f x %.1f mm  %s",
+					fabsf(raw.x1 - raw.x0) * 25.4f / 72, fabsf(raw.y1 - raw.y0) * 25.4f / 72, name);
+			else
+				ui_label("%.1f x %.1f mm",
+					fabsf(raw.x1 - raw.x0) * 25.4f / 72, fabsf(raw.y1 - raw.y0) * 25.4f / 72);
 			ui_label("[%g %g %g %g]", raw.x0, raw.y0, raw.x1, raw.y1);
 		}
 		else
@@ -4415,6 +4421,32 @@ void run_main_loop(void)
 	ui_end();
 }
 
+/* BiPDF: the window has moved to a screen that is finer or coarser by this
+ * factor. Every size kept in pixels follows, and so does the resolution of
+ * the page, so that everything stays as large as it was. */
+void ui_density_changed(float factor)
+{
+	annotate_w = (int)(annotate_w * factor);
+	inspect_w = (int)(inspect_w * factor);
+	boxes_w = (int)(boxes_w * factor);
+	outline_w = (int)(outline_w * factor);
+#if FZ_ENABLE_JS
+	console_h = (int)(console_h * factor);
+#endif
+	inspect_grown = (int)(inspect_grown * factor);
+	inspect_moved = (int)(inspect_moved * factor);
+	boxes_grown = (int)(boxes_grown * factor);
+	win_x = (int)(win_x * factor);
+	win_y = (int)(win_y * factor);
+	win_w = (int)(win_w * factor);
+	win_h = (int)(win_h * factor);
+	scroll_x = (int)(scroll_x * factor);
+	scroll_y = (int)(scroll_y * factor);
+	screen_w = ui_glut_get(GLUT_SCREEN_WIDTH) - (int)(SCREEN_FURNITURE_W * ui_pixels_per_point);
+	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
+	currentzoom = fz_clamp(currentzoom * factor, MINRES, MAXRES);
+}
+
 static void usage(const char *argv0)
 {
 	fprintf(stderr, "bipdf-gl version %s\n", BIPDF_VERSION_TEXT("mupdf-gl"));
@@ -4609,10 +4641,12 @@ int main(int argc, char **argv)
 		}
 	}
 
-	screen_w = glutGet(GLUT_SCREEN_WIDTH) - SCREEN_FURNITURE_W;
-	screen_h = glutGet(GLUT_SCREEN_HEIGHT) - SCREEN_FURNITURE_H;
-
 	ui_init_dpi(scale);
+
+	/* BiPDF: in pixels, like every size here; so after ui_init_dpi, which
+	 * finds out how many pixels a point of the screen is. */
+	screen_w = ui_glut_get(GLUT_SCREEN_WIDTH) - (int)(SCREEN_FURNITURE_W * ui_pixels_per_point);
+	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
 
 	oldzoom = currentzoom = currentzoom * ui.scale;
 

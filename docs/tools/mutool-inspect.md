@@ -67,7 +67,10 @@ of the glyph ids that **fonts -g** reports.
 **check**
 : Print checks for each page: the page boxes and the bleed, the color spaces in
 use, the effective resolution of the images, transparency, overprint,
-hairlines, fonts that are not embedded and glyphs that are missing. Findings
+hairlines, fonts that are not embedded and glyphs that are missing. A page box
+of a standard size is named after its numbers: `A4`, `ISO B5`, `JIS B5`,
+`ISO C5`, with `(landscape)` for one lying on its side. The B series differs
+between ISO 216 and JIS P 0138, so its name always says which. Findings
 that deserve attention are marked with an exclamation mark and counted.
 
   These checks are hints, not a guarantee: they do not look at printer's marks

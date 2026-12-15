@@ -183,6 +183,12 @@ void ui_init_fonts(void)
 	}
 }
 
+/* BiPDF: the glyphs in the cache were made for another size. */
+void ui_clear_font_cache(void)
+{
+	clear_font_cache();
+}
+
 void ui_finish_fonts(void)
 {
 	clear_font_cache();

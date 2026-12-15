@@ -329,8 +329,8 @@ static void on_keyboard(unsigned char key, int x, int y)
 	else if (key == 127)
 		key = 8;
 #endif
-	ui.x = x;
-	ui.y = y;
+	ui.x = (int)(x * ui_pixels_per_point);
+	ui.y = (int)(y * ui_pixels_per_point);
 	ui.key = key;
 	ui.mod = glutGetModifiers();
 	ui.plain = !(ui.mod & ~GLUT_ACTIVE_SHIFT);
@@ -341,8 +341,8 @@ static void on_keyboard(unsigned char key, int x, int y)
 
 static void on_special(int key, int x, int y)
 {
-	ui.x = x;
-	ui.y = y;
+	ui.x = (int)(x * ui_pixels_per_point);
+	ui.y = (int)(y * ui_pixels_per_point);
 	ui.key = 0;
 
 	switch (key)
@@ -383,6 +383,49 @@ static void on_special(int key, int x, int y)
 	}
 }
 
+/* BiPDF: for high resolution screens. See gl-hidpi.c. */
+static int glut_window_w = 0, glut_window_h = 0;
+static float base_scale = 1;
+static int hidpi_reported = 0;
+static int surface_checked = 0;
+
+static void ui_set_scale(void)
+{
+	ui.scale = base_scale * ui_density;
+	ui.fontsize = DEFAULT_UI_FONTSIZE * ui.scale;
+	ui.baseline = DEFAULT_UI_BASELINE * ui.scale;
+	ui.lineheight = DEFAULT_UI_LINEHEIGHT * ui.scale;
+	ui.gridsize = DEFAULT_UI_GRIDSIZE * ui.scale;
+	ui.padsize = 2 * ui.scale;
+}
+
+/* The window may have moved to a screen that is finer or coarser. */
+static void ui_update_hidpi(void)
+{
+	float density, ppp;
+	if (!ui_measure_hidpi(glut_window_w, glut_window_h, &density, &ppp))
+		return;
+	if (getenv("BIPDF_HIDPI_DEBUG") && (ppp != ui_pixels_per_point || density != ui_density || !hidpi_reported))
+	{
+		fprintf(stderr, "hidpi: window %d x %d points, density %g, %g pixels per point\n", glut_window_w, glut_window_h, density, ppp);
+		hidpi_reported = 1;
+	}
+	if (ppp != ui_pixels_per_point || !surface_checked)
+	{
+		ui_hidpi_surface_changed();
+		surface_checked = 1;
+	}
+	ui_pixels_per_point = ppp;
+	if (density != ui_density)
+	{
+		float factor = density / ui_density;
+		ui_density = density;
+		ui_set_scale();
+		ui_clear_font_cache();
+		ui_density_changed(factor);
+	}
+}
+
 static void on_wheel(int wheel, int direction, int x, int y)
 {
 	ui.scroll_x = wheel == 1 ? direction : 0;
@@ -395,6 +438,8 @@ static void on_wheel(int wheel, int direction, int x, int y)
 
 static void on_mouse(int button, int action, int x, int y)
 {
+	x = (int)(x * ui_pixels_per_point);
+	y = (int)(y * ui_pixels_per_point);
 	ui.x = x;
 	ui.y = y;
 	if (action == GLUT_DOWN)
@@ -438,6 +483,8 @@ static void on_mouse(int button, int action, int x, int y)
 
 static void on_motion(int x, int y)
 {
+	x = (int)(x * ui_pixels_per_point);
+	y = (int)(y * ui_pixels_per_point);
 	ui.x = x;
 	ui.y = y;
 	ui_invalidate();
@@ -445,6 +492,8 @@ static void on_motion(int x, int y)
 
 static void on_passive_motion(int x, int y)
 {
+	x = (int)(x * ui_pixels_per_point);
+	y = (int)(y * ui_pixels_per_point);
 	ui.x = x;
 	ui.y = y;
 	ui_invalidate();
@@ -452,8 +501,13 @@ static void on_passive_motion(int x, int y)
 
 static void on_reshape(int w, int h)
 {
-	ui.window_w = w;
-	ui.window_h = h;
+	/* BiPDF: GLUT says the size in points; the interface is laid out in
+	 * pixels. The screen under the window may have changed too. */
+	glut_window_w = w;
+	glut_window_h = h;
+	ui_update_hidpi();
+	ui.window_w = (int)(w * ui_pixels_per_point + 0.5f);
+	ui.window_h = (int)(h * ui_pixels_per_point + 0.5f);
 }
 
 static void on_display(void)
@@ -499,6 +553,11 @@ void ui_init_dpi(float override_scale)
 {
 	ui.scale = 1;
 
+	/* BiPDF: a high resolution screen. Until the window is there and can
+	 * be measured, the main screen is what is known. */
+	ui_density = ui_screen_density();
+	ui_pixels_per_point = ui_density;
+
 	if (override_scale)
 	{
 		ui.scale = override_scale;
@@ -518,11 +577,8 @@ void ui_init_dpi(float override_scale)
 		}
 	}
 
-	ui.fontsize = DEFAULT_UI_FONTSIZE * ui.scale;
-	ui.baseline = DEFAULT_UI_BASELINE * ui.scale;
-	ui.lineheight = DEFAULT_UI_LINEHEIGHT * ui.scale;
-	ui.gridsize = DEFAULT_UI_GRIDSIZE * ui.scale;
-	ui.padsize = 2 * ui.scale;
+	base_scale = ui.scale;
+	ui_set_scale();
 }
 
 void ui_init(int w, int h, const char *title)
@@ -534,8 +590,9 @@ void ui_init(int w, int h, const char *title)
 	glutInitErrorFunc(on_error);
 	glutInitWarningFunc(on_warning);
 	glutInitDisplayMode(GLUT_RGBA | GLUT_DOUBLE);
-	glutInitWindowSize(w, h);
+	glutInitWindowSize((int)(w / ui_pixels_per_point + 0.5f), (int)(h / ui_pixels_per_point + 0.5f));
 	glutCreateWindow(title);
+	ui_enable_hidpi();
 
 	glutTimerFunc(500, on_timer, 0);
 	glutReshapeFunc(on_reshape);
@@ -601,6 +658,15 @@ void ui_begin(void)
 	ui.cursor = GLUT_CURSOR_INHERIT;
 
 	ui.overlay = 0;
+
+	/* BiPDF: a window dragged to another screen is not reshaped, but may
+	 * have more or fewer pixels now. */
+	if (glut_window_w > 0)
+	{
+		ui_update_hidpi();
+		ui.window_w = (int)(glut_window_w * ui_pixels_per_point + 0.5f);
+		ui.window_h = (int)(glut_window_h * ui_pixels_per_point + 0.5f);
+	}
 
 	glViewport(0, 0, ui.window_w, ui.window_h);
 	glClear(GL_COLOR_BUFFER_BIT);

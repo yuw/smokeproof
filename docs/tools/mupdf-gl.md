@@ -104,6 +104,15 @@ To open a specific file, in inverted color mode, on page 10:
 
 	mupdf-gl -I mupdf_explored.pdf 10
 
+## High Resolution Screens
+
+On macOS the viewer (BiPDF) draws at the full resolution of a Retina screen:
+the page and the text of the interface are rendered with two pixels to the
+point, not rendered at one and stretched. A window dragged to a screen of
+another resolution follows it. Set `BIPDF_NO_HIDPI=1` in the environment to
+get the old behavior, and `BIPDF_HIDPI_DEBUG=1` to have the viewer say on
+standard error what it found.
+
 ## Mouse Bindings
 
 The middle mouse button (scroll wheel button) pans the document view.
@@ -125,7 +134,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | F	| Highlight form fields.	|
 | a	| Show annotation editor.	|
 | D	| Show the inspection panel (BiPDF). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
-| B	| Outline the page boxes (BiPDF): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them; the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
+| B	| Outline the page boxes (BiPDF): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
 | r	| Reload document.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|

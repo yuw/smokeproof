@@ -161,6 +161,20 @@ void bipdf_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_ob
 void bipdf_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list);
 
 /*
+	The name of a paper size, for a width and a height in points: "A4",
+	"ISO B5", "JIS B5", "ISO C5", and "A4 (landscape)" for one that lies
+	on its side. The A series is the same in ISO 216 and in JIS P 0138 and
+	has the bare name; the B series differs (ISO B5 is 176 x 250 mm, JIS
+	B5 is 182 x 257 mm) and always says which it is. The C series is ISO
+	269. A size matches when both sides are within 0.6 mm, which allows
+	for sizes rounded to whole points.
+
+	Writes the name into buf and returns it, or returns NULL when the size
+	is none of these.
+*/
+const char *bipdf_paper_size_name(float w, float h, char *buf, size_t size);
+
+/*
 	The language of what is written for a reader: the details of an item,
 	the print checks, the list of fonts, and the output of "bitool
 	inspect". This is one setting for the whole program, not one for each

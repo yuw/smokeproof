@@ -17,6 +17,41 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.3
+
+2026-12-15
+
+	* A page box of a standard size is named, in the panel of page boxes
+	of the viewer and in "bitool inspect check": A0 to A10 (ISO 216 and
+	JIS P 0138, which agree), ISO B0 to B10, JIS B0 to B10, which do
+	not, and ISO C0 to C10 (ISO 269), with a note for a size that lies
+	on its side. Both sides must be within 0.6 mm.
+
+		include/mupdf/bipdf-inspect.h
+		source/pdf/bipdf-inspect.c
+		platform/gl/gl-main.c
+		docs/tools/mupdf-gl.md
+		docs/tools/mutool-inspect.md
+
+	* On macOS the viewer draws at the full resolution of a Retina
+	screen. It was taken for a program that knows nothing of such
+	screens, given one pixel per point and stretched. An Info.plist
+	linked into the executable says that it does know, the OpenGL
+	surface is asked to have the best resolution, and the viewer lays
+	out in pixels and converts where GLUT speaks in points: the sizes
+	and places of windows and the place of the mouse. The size of the
+	interface and the resolution of the page follow the screen.
+
+		platform/gl/gl-hidpi.c (new)
+		platform/gl/Info.plist (new)
+		platform/gl/gl-app.h
+		platform/gl/gl-ui.c
+		platform/gl/gl-font.c
+		platform/gl/gl-main.c
+		Makerules
+		docs/tools/mupdf-gl.md
+
+
 List of changes in BiPDF 0.2.2
 
 2026-12-15

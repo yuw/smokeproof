@@ -880,6 +880,38 @@ check_embedding(fz_context *ctx, fz_output *out, pdf_obj *res, visited_objs *v, 
 	return found;
 }
 
+/* Paper sizes, in mm, from size 0 down to size 10. */
+static const struct { const char *prefix; short size[11][2]; } paper_series[] = {
+	/* ISO 216 and JIS P 0138: the same. */
+	{ "A", { {841,1189}, {594,841}, {420,594}, {297,420}, {210,297}, {148,210}, {105,148}, {74,105}, {52,74}, {37,52}, {26,37} } },
+	/* ISO 216 */
+	{ "ISO B", { {1000,1414}, {707,1000}, {500,707}, {353,500}, {250,353}, {176,250}, {125,176}, {88,125}, {62,88}, {44,62}, {31,44} } },
+	/* JIS P 0138 */
+	{ "JIS B", { {1030,1456}, {728,1030}, {515,728}, {364,515}, {257,364}, {182,257}, {128,182}, {91,128}, {64,91}, {45,64}, {32,45} } },
+	/* ISO 269 */
+	{ "ISO C", { {917,1297}, {648,917}, {458,648}, {324,458}, {229,324}, {162,229}, {114,162}, {81,114}, {57,81}, {40,57}, {28,40} } },
+};
+
+const char *bipdf_paper_size_name(float w, float h, char *buf, size_t size)
+{
+	const float tolerance = 0.6f;
+	float wmm = fz_abs(w) * 25.4f / 72;
+	float hmm = fz_abs(h) * 25.4f / 72;
+	int landscape = wmm > hmm;
+	float lo = landscape ? hmm : wmm;
+	float hi = landscape ? wmm : hmm;
+	int s, n;
+
+	for (s = 0; s < (int)nelem(paper_series); s++)
+		for (n = 0; n <= 10; n++)
+			if (fz_abs(lo - paper_series[s].size[n][0]) <= tolerance && fz_abs(hi - paper_series[s].size[n][1]) <= tolerance)
+			{
+				fz_snprintf(buf, size, landscape ? T("%s%d (landscape)", "%s%d（横）") : "%s%d", paper_series[s].prefix, n);
+				return buf;
+			}
+	return NULL;
+}
+
 static const char *box_names[] = { "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox" };
 static const fz_box_type box_types[] = { FZ_MEDIA_BOX, FZ_CROP_BOX, FZ_BLEED_BOX, FZ_TRIM_BOX, FZ_ART_BOX };
 
@@ -915,10 +947,13 @@ bipdf_print_checks(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_
 		{
 			fz_rect r = pdf_bound_page(ctx, page, box_types[i]);
 			pdf_obj *obj = pdf_dict_gets(ctx, page->obj, box_names[i]);
+			char paper[40];
+			const char *name = bipdf_paper_size_name(r.x1 - r.x0, r.y1 - r.y0, paper, sizeof paper);
 			/* fz_write_printf cannot left justify, so pad the name by hand. */
-			fz_write_printf(ctx, out, T("  %s%s %8.2f x %8.2f  at %7.2f, %7.2f%s\n", "  %s%s %8.2f x %8.2f  位置 %7.2f, %7.2f%s\n"), box_names[i],
+			fz_write_printf(ctx, out, T("  %s%s %8.2f x %8.2f  at %7.2f, %7.2f%s%s%s\n", "  %s%s %8.2f x %8.2f  位置 %7.2f, %7.2f%s%s%s\n"), box_names[i],
 				&"        "[fz_mini(8, (int)strlen(box_names[i]))],
 				MM(r.x1 - r.x0), MM(r.y1 - r.y0), MM(r.x0), MM(r.y0),
+				name ? "  " : "", name ? name : "",
 				obj ? "" : (i == 0 ? T("  (inherited)", "  （継承）") : T("  (default)", "  （既定値）")));
 		}
 		if (!pdf_dict_get(ctx, page->obj, PDF_NAME(TrimBox)))

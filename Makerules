@@ -224,7 +224,11 @@ endif
 ifeq ($(OS),Darwin)
   HAVE_GLUT := yes
   SYS_GLUT_CFLAGS := -Wno-deprecated-declarations
-  SYS_GLUT_LIBS := -framework GLUT -framework OpenGL
+  # BiPDF: the viewer is a bare executable, not an application bundle, and
+  # macOS takes such a program to know nothing of high resolution screens:
+  # it hands it one pixel per point and stretches what it draws. The
+  # property list embedded here says otherwise (NSHighResolutionCapable).
+  SYS_GLUT_LIBS := -framework GLUT -framework OpenGL -Wl,-sectcreate,__TEXT,__info_plist,platform/gl/Info.plist
   # BiPDF asks the system for the preferred languages (source/pdf/bipdf-lang.c).
   LDFLAGS += -framework CoreFoundation
   CC = xcrun cc
