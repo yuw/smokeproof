@@ -28,6 +28,10 @@
 #include <stdio.h>
 #include <string.h>
 
+/* What is written for a reader is in English or in Japanese: see
+ * bipdf_choose_language. Names that belong to PDF stay as they are. */
+#define T(en, ja) (bipdf_is_japanese() ? ja : en)
+
 static fz_context *ctx;
 static pdf_document *doc;
 static fz_output *out;
@@ -35,39 +39,76 @@ static fz_output *out;
 static int
 usage(void)
 {
-	fprintf(stderr,
-		"usage: bitool inspect <subcommand> [options] file.pdf [arguments]\n"
-		"\n"
-		"\ttree [-d depth] file.pdf [object]\n"
-		"\t\tshow the objects as a tree, from the trailer or the given object number\n"
-		"\t\t-d\thow many levels of references to follow (default 3)\n"
-		"\n"
-		"\tsearch [-i] file.pdf text\n"
-		"\t\tfind text in the objects and in the content streams of pages and forms\n"
-		"\t\t-i\tignore case\n"
-		"\n"
-		"\tcommands [-a x,y] [-v] [-s] file.pdf page\n"
-		"\t\tlist what the page draws, in drawing order\n"
-		"\t\t-a\tonly the elements at this point, topmost first\n"
-		"\t\t\t(points, from the top left corner of the page)\n"
-		"\t\t-v\tshow everything known about each element\n"
-		"\t\t-s\talso show the content stream of the page\n"
-		"\n"
-		"\tfonts [-g] file.pdf [pages]\n"
-		"\t\tlist the fonts the pages use\n"
-		"\t\t-g\talso list the glyphs used, with their CIDs and Unicode values\n"
-		"\n"
-		"\tglyph [-o outline.svg] file.pdf font-object glyph-id\n"
-		"\t\tshow the outline of a glyph and its control points\n"
-		"\t\t-o\talso draw them to an SVG file\n"
-		"\n"
-		"\tcheck [-r ppi] file.pdf [pages]\n"
-		"\t\tprint checks: page boxes, color spaces, image resolution,\n"
-		"\t\ttransparency, overprint, hairlines, fonts and missing glyphs\n"
-		"\t\t-r\tresolution below which an image is reported (default 300)\n"
-		"\n"
-		"\t-p password is accepted by every subcommand.\n"
-		);
+	if (bipdf_is_japanese())
+		fprintf(stderr,
+			"使い方：bitool inspect <サブコマンド> [オプション] file.pdf [引数]\n"
+			"\n"
+			"\ttree [-d depth] file.pdf [object]\n"
+			"\t\tオブジェクトを，trailerまたは指定した番号からツリーで表示する\n"
+			"\t\t-d\t参照をたどる深さ（既定値は3）\n"
+			"\n"
+			"\tsearch [-i] file.pdf text\n"
+			"\t\tオブジェクトと，ページやフォームのコンテンツストリームから文字列を探す\n"
+			"\t\t-i\t大文字と小文字を区別しない\n"
+			"\n"
+			"\tcommands [-a x,y] [-v] [-s] file.pdf page\n"
+			"\t\tページが描くものを，描画の順に列挙する\n"
+			"\t\t-a\tこの位置にある要素だけを，上にあるものから順に\n"
+			"\t\t\t（単位はポイント，原点はページの左上）\n"
+			"\t\t-v\t要素ごとに，わかっていることをすべて表示する\n"
+			"\t\t-s\tページのコンテンツストリームも表示する\n"
+			"\n"
+			"\tfonts [-g] file.pdf [pages]\n"
+			"\t\tページが使うフォントを列挙する\n"
+			"\t\t-g\t使われたグリフも，CIDとUnicodeの値とともに列挙する\n"
+			"\n"
+			"\tglyph [-o outline.svg] file.pdf font-object glyph-id\n"
+			"\t\tグリフの輪郭と制御点を表示する\n"
+			"\t\t-o\tSVGファイルにも描く\n"
+			"\n"
+			"\tcheck [-r ppi] file.pdf [pages]\n"
+			"\t\t印刷用チェック：ページボックス，色空間，画像の解像度，\n"
+			"\t\t透明，オーバープリント，極細線，フォント，グリフの欠損\n"
+			"\t\t-r\tこれ未満の解像度の画像を報告する（既定値は300）\n"
+			"\n"
+			"\t-p password と -L language（jaまたはen）は，どのサブコマンドでも使える．\n"
+			"\t-Lがなければ，日本語環境では日本語，それ以外では英語で出力する．\n"
+			);
+	else
+		fprintf(stderr,
+			"usage: bitool inspect <subcommand> [options] file.pdf [arguments]\n"
+			"\n"
+			"\ttree [-d depth] file.pdf [object]\n"
+			"\t\tshow the objects as a tree, from the trailer or the given object number\n"
+			"\t\t-d\thow many levels of references to follow (default 3)\n"
+			"\n"
+			"\tsearch [-i] file.pdf text\n"
+			"\t\tfind text in the objects and in the content streams of pages and forms\n"
+			"\t\t-i\tignore case\n"
+			"\n"
+			"\tcommands [-a x,y] [-v] [-s] file.pdf page\n"
+			"\t\tlist what the page draws, in drawing order\n"
+			"\t\t-a\tonly the elements at this point, topmost first\n"
+			"\t\t\t(points, from the top left corner of the page)\n"
+			"\t\t-v\tshow everything known about each element\n"
+			"\t\t-s\talso show the content stream of the page\n"
+			"\n"
+			"\tfonts [-g] file.pdf [pages]\n"
+			"\t\tlist the fonts the pages use\n"
+			"\t\t-g\talso list the glyphs used, with their CIDs and Unicode values\n"
+			"\n"
+			"\tglyph [-o outline.svg] file.pdf font-object glyph-id\n"
+			"\t\tshow the outline of a glyph and its control points\n"
+			"\t\t-o\talso draw them to an SVG file\n"
+			"\n"
+			"\tcheck [-r ppi] file.pdf [pages]\n"
+			"\t\tprint checks: page boxes, color spaces, image resolution,\n"
+			"\t\ttransparency, overprint, hairlines, fonts and missing glyphs\n"
+			"\t\t-r\tresolution below which an image is reported (default 300)\n"
+			"\n"
+			"\t-p password and -L language (ja or en) are accepted by every subcommand.\n"
+			"\tWithout -L the output is in Japanese in a Japanese environment, else in English.\n"
+			);
 	return 1;
 }
 
@@ -76,7 +117,7 @@ open_document(const char *filename, const char *password)
 {
 	doc = pdf_open_document(ctx, filename);
 	if (pdf_needs_password(ctx, doc) && !pdf_authenticate_password(ctx, doc, password))
-		fz_throw(ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", filename);
+		fz_throw(ctx, FZ_ERROR_ARGUMENT, T("cannot authenticate password: %s", "パスワードが違います：%s"), filename);
 }
 
 /* tree */
@@ -106,7 +147,7 @@ do_tree(int argc, char **argv, const char *password)
 	if (num > 0)
 	{
 		if (num >= pdf_xref_len(ctx, doc))
-			fz_throw(ctx, FZ_ERROR_ARGUMENT, "no such object: %d", num);
+			fz_throw(ctx, FZ_ERROR_ARGUMENT, T("no such object: %d", "そのオブジェクトはありません：%d"), num);
 		root = pdf_new_indirect(ctx, doc, num, 0);
 		fz_try(ctx)
 			bipdf_print_tree(ctx, out, doc, root, max_depth);
@@ -132,11 +173,11 @@ static void
 print_match(fz_context *ctx_, void *arg, int where, int page, int num, int line, const char *excerpt)
 {
 	if (where == BIPDF_IN_OBJECT)
-		fz_write_printf(ctx, out, "object %d: %s\n", num, excerpt);
+		fz_write_printf(ctx, out, T("object %d: %s\n", "オブジェクト%d：%s\n"), num, excerpt);
 	else if (where == BIPDF_IN_PAGE)
-		fz_write_printf(ctx, out, "page %d, stream %d, line %d: %s\n", page, num, line, excerpt);
+		fz_write_printf(ctx, out, T("page %d, stream %d, line %d: %s\n", "%dページ，ストリーム%d，%d行：%s\n"), page, num, line, excerpt);
 	else
-		fz_write_printf(ctx, out, "form, stream %d, line %d: %s\n", num, line, excerpt);
+		fz_write_printf(ctx, out, T("form, stream %d, line %d: %s\n", "フォーム，ストリーム%d，%d行：%s\n"), num, line, excerpt);
 }
 
 static int
@@ -148,7 +189,10 @@ do_search(int argc, char **argv, const char *password)
 		return usage();
 	open_document(argv[0], password);
 	found = bipdf_search(ctx, doc, argv[1], ignore_case, print_match, NULL);
-	fz_write_printf(ctx, out, "%d match%s\n", found, found == 1 ? "" : "es");
+	if (bipdf_is_japanese())
+		fz_write_printf(ctx, out, "%d件\n", found);
+	else
+		fz_write_printf(ctx, out, "%d match%s\n", found, found == 1 ? "" : "es");
 	return 0;
 }
 
@@ -162,7 +206,7 @@ print_stream(pdf_obj *ref)
 	{
 		unsigned char *data;
 		size_t len = fz_buffer_storage(ctx, buf, &data);
-		fz_write_printf(ctx, out, "--- content stream %d ---\n", pdf_to_num(ctx, ref));
+		fz_write_printf(ctx, out, T("--- content stream %d ---\n", "--- コンテンツストリーム%d ---\n"), pdf_to_num(ctx, ref));
 		fz_write_data(ctx, out, data, len);
 		if (len > 0 && data[len - 1] != '\n')
 			fz_write_string(ctx, out, "\n");
@@ -215,7 +259,7 @@ do_commands(int argc, char **argv, const char *password, const char *at, int ver
 	open_document(argv[0], password);
 	number = atoi(argv[1]);
 	if (number < 1 || number > pdf_count_pages(ctx, doc))
-		fz_throw(ctx, FZ_ERROR_ARGUMENT, "no such page: %s", argv[1]);
+		fz_throw(ctx, FZ_ERROR_ARGUMENT, T("no such page: %s", "そのページはありません：%s"), argv[1]);
 
 	fz_var(page);
 	fz_var(list);
@@ -234,12 +278,15 @@ do_commands(int argc, char **argv, const char *password, const char *at, int ver
 			if (sscanf(at, "%g,%g", &p.x, &p.y) != 2)
 			{
 				fz_free(ctx, hits);
-				fz_throw(ctx, FZ_ERROR_ARGUMENT, "expected x,y: %s", at);
+				fz_throw(ctx, FZ_ERROR_ARGUMENT, T("expected x,y: %s", "x,yの形で指定してください：%s"), at);
 			}
 			fz_try(ctx)
 			{
 				n = bipdf_hit_items(list, p, hits, list->len);
-				fz_write_printf(ctx, out, "%d element%s at %g, %g\n", n, n == 1 ? "" : "s", p.x, p.y);
+				if (bipdf_is_japanese())
+					fz_write_printf(ctx, out, "%d件の要素（%g, %g）\n", n, p.x, p.y);
+				else
+					fz_write_printf(ctx, out, "%d element%s at %g, %g\n", n, n == 1 ? "" : "s", p.x, p.y);
 				for (i = 0; i < n; i++)
 					print_item(list, hits[i], verbose);
 			}
@@ -414,47 +461,47 @@ print_font_object(int num, int show_glyphs)
 		const char *embedded;
 
 		if (pdf_dict_get(ctx, fd, PDF_NAME(FontFile)))
-			embedded = "embedded (Type 1)";
+			embedded = T("embedded (Type 1)", "埋め込み（Type 1）");
 		else if (pdf_dict_get(ctx, fd, PDF_NAME(FontFile2)))
-			embedded = "embedded (TrueType)";
+			embedded = T("embedded (TrueType)", "埋め込み（TrueType）");
 		else if (pdf_dict_get(ctx, fd, PDF_NAME(FontFile3)))
-			embedded = "embedded";
+			embedded = T("embedded", "埋め込み");
 		else if (pdf_name_eq(ctx, subtype, PDF_NAME(Type3)))
-			embedded = "Type 3 procedures";
+			embedded = T("Type 3 procedures", "Type 3の手続き");
 		else
-			embedded = "NOT EMBEDDED";
+			embedded = T("NOT EMBEDDED", "埋め込まれていません");
 
-		fz_write_printf(ctx, out, "font object %d: %s\n", num, basefont ? pdf_to_name(ctx, basefont) : "(no name)");
-		fz_write_printf(ctx, out, "  type: %s", pdf_to_name(ctx, subtype));
+		fz_write_printf(ctx, out, T("font object %d: %s\n", "フォントのオブジェクト%d：%s\n"), num, basefont ? pdf_to_name(ctx, basefont) : T("(no name)", "（名前なし）"));
+		fz_write_printf(ctx, out, T("  type: %s", "  種類：%s"), pdf_to_name(ctx, subtype));
 		if (descendant)
 			fz_write_printf(ctx, out, " / %s", pdf_to_name(ctx, pdf_dict_get(ctx, descendant, PDF_NAME(Subtype))));
 		fz_write_string(ctx, out, "\n");
 
-		fz_write_printf(ctx, out, "  font program: %s", embedded);
+		fz_write_printf(ctx, out, T("  font program: %s", "  フォントプログラム：%s"), embedded);
 		if (pdf_dict_get(ctx, fd, PDF_NAME(FontFile3)))
-			fz_write_printf(ctx, out, " (%s)", pdf_to_name(ctx, pdf_dict_get(ctx, pdf_dict_get(ctx, fd, PDF_NAME(FontFile3)), PDF_NAME(Subtype))));
+			fz_write_printf(ctx, out, T(" (%s)", "（%s）"), pdf_to_name(ctx, pdf_dict_get(ctx, pdf_dict_get(ctx, fd, PDF_NAME(FontFile3)), PDF_NAME(Subtype))));
 		fz_write_string(ctx, out, "\n");
 
 		if (pdf_is_name(ctx, encoding))
-			fz_write_printf(ctx, out, "  encoding: %s\n", pdf_to_name(ctx, encoding));
+			fz_write_printf(ctx, out, T("  encoding: %s\n", "  エンコーディング：%s\n"), pdf_to_name(ctx, encoding));
 		else if (pdf_is_stream(ctx, encoding))
-			fz_write_printf(ctx, out, "  encoding: embedded CMap %s\n", pdf_to_name(ctx, pdf_dict_gets(ctx, encoding, "CMapName")));
+			fz_write_printf(ctx, out, T("  encoding: embedded CMap %s\n", "  エンコーディング：埋め込みのCMap %s\n"), pdf_to_name(ctx, pdf_dict_gets(ctx, encoding, "CMapName")));
 		else if (pdf_is_dict(ctx, encoding))
-			fz_write_printf(ctx, out, "  encoding: %s with differences\n",
-				pdf_dict_get(ctx, encoding, PDF_NAME(BaseEncoding)) ? pdf_to_name(ctx, pdf_dict_get(ctx, encoding, PDF_NAME(BaseEncoding))) : "built-in");
+			fz_write_printf(ctx, out, T("  encoding: %s with differences\n", "  エンコーディング：%s（差分あり）\n"),
+				pdf_dict_get(ctx, encoding, PDF_NAME(BaseEncoding)) ? pdf_to_name(ctx, pdf_dict_get(ctx, encoding, PDF_NAME(BaseEncoding))) : T("built-in", "フォントに内蔵"));
 		else
-			fz_write_string(ctx, out, "  encoding: built-in\n");
+			fz_write_string(ctx, out, T("  encoding: built-in\n", "  エンコーディング：フォントに内蔵\n"));
 
 		if (descendant)
 		{
 			pdf_obj *info = pdf_dict_get(ctx, descendant, PDF_NAME(CIDSystemInfo));
-			fz_write_printf(ctx, out, "  character collection: %s-%s-%d\n",
+			fz_write_printf(ctx, out, T("  character collection: %s-%s-%d\n", "  文字コレクション：%s-%s-%d\n"),
 				pdf_to_text_string(ctx, pdf_dict_get(ctx, info, PDF_NAME(Registry))),
 				pdf_to_text_string(ctx, pdf_dict_get(ctx, info, PDF_NAME(Ordering))),
 				pdf_dict_get_int(ctx, info, PDF_NAME(Supplement)));
 		}
 
-		fz_write_printf(ctx, out, "  ToUnicode: %s\n", pdf_dict_get(ctx, ref, PDF_NAME(ToUnicode)) ? "yes" : "no");
+		fz_write_printf(ctx, out, T("  ToUnicode: %s\n", "  ToUnicode：%s\n"), pdf_dict_get(ctx, ref, PDF_NAME(ToUnicode)) ? T("yes", "あり") : T("no", "なし"));
 
 		/* Which of the fonts the pages drew with is this one? Loaded fonts are
 		 * cached by their object, so loading it again gives the same font. */
@@ -473,9 +520,9 @@ print_font_object(int num, int show_glyphs)
 				if (i == 0 || cmp_glyph_use(&glyphs[i - 1], &glyphs[i]))
 					distinct++;
 			}
-			fz_write_printf(ctx, out, "  glyphs drawn: %d (%d distinct)", used, distinct);
+			fz_write_printf(ctx, out, T("  glyphs drawn: %d (%d distinct)", "  描かれたグリフ：%d（%d種類）"), used, distinct);
 			if (missing)
-				fz_write_printf(ctx, out, ", %d MISSING (.notdef)", missing);
+				fz_write_printf(ctx, out, T(", %d MISSING (.notdef)", "，欠損%d（.notdef）"), missing);
 			fz_write_string(ctx, out, "\n");
 
 			if (show_glyphs)
@@ -495,7 +542,7 @@ print_font_object(int num, int show_glyphs)
 					if (glyphs[i].ucs >= 0)
 						fz_write_printf(ctx, out, "  U+%04X %s", glyphs[i].ucs, utf);
 					else
-						fz_write_string(ctx, out, "  (no Unicode value)");
+						fz_write_string(ctx, out, T("  (no Unicode value)", "  （Unicodeの値なし）"));
 					fz_write_printf(ctx, out, "  x%d\n", count);
 					count = 0;
 				}
@@ -510,7 +557,7 @@ print_font_object(int num, int show_glyphs)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fz_warn(ctx, "cannot examine font object %d", num);
+		fz_warn(ctx, T("cannot examine font object %d", "フォントのオブジェクト%dを調べられません"), num);
 	}
 }
 
@@ -582,7 +629,7 @@ do_fonts(int argc, char **argv, const char *password, int show_glyphs)
 	if (glyph_len > 0)
 		qsort(glyphs, glyph_len, sizeof *glyphs, cmp_glyph_use);
 	if (font_len == 0)
-		fz_write_string(ctx, out, "no fonts\n");
+		fz_write_string(ctx, out, T("no fonts\n", "フォントなし\n"));
 	for (i = 0; i < font_len; i++)
 		print_font_object(font_objs[i], show_glyphs);
 
@@ -747,7 +794,7 @@ do_glyph(int argc, char **argv, const char *password, const char *svgname)
 	num = atoi(argv[1]);
 	gid = atoi(argv[2]);
 	if (num <= 0 || num >= pdf_xref_len(ctx, doc))
-		fz_throw(ctx, FZ_ERROR_ARGUMENT, "no such object: %s", argv[1]);
+		fz_throw(ctx, FZ_ERROR_ARGUMENT, T("no such object: %s", "そのオブジェクトはありません：%s"), argv[1]);
 
 	fz_var(ref);
 	fz_var(desc);
@@ -761,28 +808,28 @@ do_glyph(int argc, char **argv, const char *password, const char *svgname)
 
 		ref = pdf_new_indirect(ctx, doc, num, 0);
 		if (!pdf_name_eq(ctx, pdf_dict_get(ctx, ref, PDF_NAME(Type)), PDF_NAME(Font)))
-			fz_throw(ctx, FZ_ERROR_ARGUMENT, "object %d is not a font", num);
+			fz_throw(ctx, FZ_ERROR_ARGUMENT, T("object %d is not a font", "オブジェクト%dはフォントではありません"), num);
 		if (pdf_name_eq(ctx, pdf_dict_get(ctx, ref, PDF_NAME(Subtype)), PDF_NAME(Type3)))
-			fz_throw(ctx, FZ_ERROR_ARGUMENT, "the glyphs of a Type 3 font are content streams, not outlines");
+			fz_throw(ctx, FZ_ERROR_ARGUMENT, T("the glyphs of a Type 3 font are content streams, not outlines", "Type 3フォントのグリフはコンテンツストリームで，輪郭ではありません"));
 
 		desc = pdf_load_font(ctx, doc, NULL, ref);
 		path = fz_outline_glyph(ctx, desc->font, gid, fz_identity);
 		if (!path)
-			fz_throw(ctx, FZ_ERROR_ARGUMENT, "glyph %d has no outline", gid);
+			fz_throw(ctx, FZ_ERROR_ARGUMENT, T("glyph %d has no outline", "グリフ%dには輪郭がありません"), gid);
 
 		bbox = fz_bound_path(ctx, path, NULL, fz_identity);
 		adv = fz_advance_glyph(ctx, desc->font, gid, 0);
 		fz_get_glyph_name(ctx, desc->font, gid, name, sizeof name);
 
-		fz_write_printf(ctx, out, "font: %s (object %d)\n", fz_font_name(ctx, desc->font), num);
-		fz_write_printf(ctx, out, "glyph: %d", gid);
+		fz_write_printf(ctx, out, T("font: %s (object %d)\n", "フォント：%s（オブジェクト%d）\n"), fz_font_name(ctx, desc->font), num);
+		fz_write_printf(ctx, out, T("glyph: %d", "グリフ：%d"), gid);
 		if (name[0])
-			fz_write_printf(ctx, out, " (%s)", name);
+			fz_write_printf(ctx, out, T(" (%s)", "（%s）"), name);
 		fz_write_string(ctx, out, "\n");
-		fz_write_printf(ctx, out, "units: 1000 to the em\n");
-		fz_write_printf(ctx, out, "advance: %g\n", U(adv));
-		fz_write_printf(ctx, out, "ink bounds: %g %g %g %g\n", U(bbox.x0), U(bbox.y0), U(bbox.x1), U(bbox.y1));
-		fz_write_string(ctx, out, "outline:\n");
+		fz_write_printf(ctx, out, T("units: 1000 to the em\n", "単位：1emを1000とする\n"));
+		fz_write_printf(ctx, out, T("advance: %g\n", "送り幅：%g\n"), U(adv));
+		fz_write_printf(ctx, out, T("ink bounds: %g %g %g %g\n", "インク境界：%g %g %g %g\n"), U(bbox.x0), U(bbox.y0), U(bbox.x1), U(bbox.y1));
+		fz_write_string(ctx, out, T("outline:\n", "輪郭：\n"));
 
 		if (svgname)
 		{
@@ -845,10 +892,13 @@ check_page(int number)
 
 	fz_try(ctx)
 	{
-		fz_write_printf(ctx, out, "=== page %d ===\n", number);
+		fz_write_printf(ctx, out, T("=== page %d ===\n", "=== %dページ ===\n"), number);
 		list = bipdf_inspect_page(ctx, page);
 		n = bipdf_print_checks(ctx, out, page, list, min_ppi);
-		fz_write_printf(ctx, out, "%d finding%s to look at (marked with !)\n\n", n, n == 1 ? "" : "s");
+		if (bipdf_is_japanese())
+			fz_write_printf(ctx, out, "確認が必要な点：%d件（!の印）\n\n", n);
+		else
+			fz_write_printf(ctx, out, "%d finding%s to look at (marked with !)\n\n", n, n == 1 ? "" : "s");
 		total_findings += n;
 	}
 	fz_always(ctx)
@@ -867,7 +917,10 @@ do_check(int argc, char **argv, const char *password)
 		return usage();
 	open_document(argv[0], password);
 	each_page(argc - 1, argv + 1, check_page);
-	fz_write_printf(ctx, out, "total: %d finding%s\n", total_findings, total_findings == 1 ? "" : "s");
+	if (bipdf_is_japanese())
+		fz_write_printf(ctx, out, "合計：%d件\n", total_findings);
+	else
+		fz_write_printf(ctx, out, "total: %d finding%s\n", total_findings, total_findings == 1 ? "" : "s");
 	return 0;
 }
 
@@ -886,7 +939,7 @@ int pdfinspect_main(int argc, char **argv)
 	argc--;
 	argv++;
 
-	while ((c = fz_getopt(argc, argv, "p:d:ia:vsgo:r:")) != -1)
+	while ((c = fz_getopt(argc, argv, "p:d:ia:vsgo:r:L:")) != -1)
 	{
 		switch (c)
 		{
@@ -899,6 +952,13 @@ int pdfinspect_main(int argc, char **argv)
 		case 'g': show_glyphs = 1; break;
 		case 'o': svgname = fz_optarg; break;
 		case 'r': min_ppi = fz_atof(fz_optarg); break;
+		case 'L':
+			if (!bipdf_choose_language(fz_optarg))
+			{
+				fprintf(stderr, "unknown language: %s (use ja or en)\n", fz_optarg);
+				return usage();
+			}
+			break;
 		default: return usage();
 		}
 	}

@@ -19,26 +19,16 @@
 #include "mupdf/pdf.h"
 #include "mupdf/bipdf-inspect.h"
 
-/*
-	The language of the reports made for a reader: English, or Japanese
-	when bipdf_set_japanese has asked for it. The one-line description of
-	an item and the tree of objects stay as they are: they are made of
-	names that belong to PDF.
-*/
+/* The reports made for a reader are in English or in Japanese: see
+ * bipdf_choose_language. The one-line description of an item and the tree of
+ * objects stay as they are: they are made of names that belong to PDF. */
 
-static int lang_ja = 0;
-
-void bipdf_set_japanese(int on)
-{
-	lang_ja = on;
-}
-
-#define T(en, ja) (lang_ja ? ja : en)
+#define T(en, ja) (bipdf_is_japanese() ? ja : en)
 
 /* The plural ending of an English noun; Japanese has none. */
 static const char *plural(int n)
 {
-	return (lang_ja || n == 1) ? "" : "s";
+	return (bipdf_is_japanese() || n == 1) ? "" : "s";
 }
 
 #include <string.h>

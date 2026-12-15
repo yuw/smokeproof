@@ -22,7 +22,7 @@ BiPDFはMuPDFにほぼそのまま追従している．いまのところ，違�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがBiPDFを名乗る．** BiPDFが書き出したPDFの`Producer`は
-  `BiPDF 0.2.0 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `BiPDF 0.2.1 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -52,7 +52,7 @@ bitool inspect search document.pdf TrimBox          # オブジェクトの中�
 
 詳しくは`man bitool-inspect`を参照．
 
-## ビューアーの表示言語
+## 表示と出力の言語
 
 ビューアーの画面は，日本語環境では日本語，それ以外では英語になる．自分で選ぶときは，
 起動時に`-L`を付ける．
@@ -63,8 +63,11 @@ bipdf-gl -L ja document.pdf    # 日本語
 ```
 
 `-L`の指定は環境より優先される．指定がないときは，まず`LC_ALL`と`LC_MESSAGES`，次に
-システムの設定（macOSでは優先する言語の先頭），最後に`LANG`を見る．`bitool`の出力は
-つねに英語である．
+システムの設定（macOSでは優先する言語の先頭），最後に`LANG`を見る．
+
+`bitool inspect`の出力も同じ決まりに従い，同じオプションを受け付ける
+（`bitool inspect check -L en document.pdf`）．出力をスクリプトで読むときは，実行する環境に
+左右されないよう`-L en`を付けるとよい．`bitool`のほかのコマンドの出力は英語である．
 
 ## コマンド
 
@@ -85,6 +88,133 @@ manページも同じ名前で引ける（`man bipdf`，`man bitool`，`man bito
 使い方の表示とmanページの大半は，いまも`mutool`や`mupdf-gl`と書いている．
 そこは`bitool`や`bipdf-gl`と読み替える．
 
+## bitoolの早見
+
+書式は`bitool <コマンド> [オプション] ファイル ...`である．コマンドを引数なしで実行すると
+オプションの一覧が出る．詳しくは`man bitool-<コマンド>`を参照．ページの指定は`1,3,5-9`や
+`2-N`（`N`は最後のページ）のように書く．
+
+| コマンド | 内容 |
+|---|---|
+| `draw` | ページを画像（PNG，PNMなど），ベクター形式（SVG，PDF），テキストに変換する |
+| `convert` | 同じ変換を，簡単なオプションで行う |
+| `clean` | PDFを書き直す．修復，圧縮と展開，不要なオブジェクトの除去，暗号化と解除，ページの抜き出し |
+| `merge` | 複数のPDFのページをつないで，新しいPDFを作る |
+| `poster` | 大きなページをタイルに分割する |
+| `trim` | ページの内容を，指定したページボックスで切り落とす |
+| `recolor` | PDFをグレー，RGB，CMYKのいずれかに変換する |
+| `bake` | フォームと注釈を，通常のページ内容に焼き込む |
+| `create` | コンテンツストリームを書いたテキストファイルからPDFを作る |
+| `extract` | PDFからフォントと画像を取り出す |
+| `info` | ページが使うフォント，画像などのリソースを列挙する |
+| `pages` | ページのボックスと回転を表示する |
+| `show` | PDFのオブジェクトとストリームを表示する |
+| `inspect` | PDFの中身を調べる（BiPDF）．上の「PDFの中身を調べる」を参照 |
+| `grep` | 文書の文字を検索する |
+| `sign` | 電子署名の検証，消去，署名 |
+| `audit` | PDFのバイトが何に使われているかを，HTMLで報告する |
+| `trace` | ページの描画の呼び出しをXMLで出力する |
+| `run` | MuPDFのAPIを使うJavaScriptを実行する |
+
+```sh
+# ページを画像やテキストにする
+bitool draw -r 300 -o page-%d.png document.pdf        # 全ページを300dpiで
+bitool draw -r 300 -o page-%d.png document.pdf 1-2    # 1，2ページだけ
+bitool draw -o page3.svg document.pdf 3               # 1ページをSVGに
+bitool draw -F txt -o text.txt document.pdf           # テキスト
+
+# 書き直す
+bitool clean -gggg -z document.pdf small.pdf          # 不要なものを除いて圧縮
+bitool clean -d document.pdf readable.pdf             # 展開する（エディターで読むため）
+bitool clean document.pdf part.pdf 2-3                # 2，3ページだけ残す
+bitool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdfのあとにb.pdfの1〜3ページ
+bitool trim -b TrimBox -o trimmed.pdf document.pdf    # TrimBoxで切り落とす
+bitool recolor -c gray -o gray.pdf document.pdf       # グレースケールに
+
+# 調べる
+bitool info -F document.pdf                           # フォント
+bitool pages document.pdf                             # ページボックス
+bitool show document.pdf trailer                      # trailer
+bitool show document.pdf pages/1                      # 1ページのオブジェクト
+bitool show -b document.pdf 14                        # オブジェクト14のストリーム（展開して）
+bitool grep -n pattern document.pdf                   # 文字の検索（ページ番号つき）
+bitool extract document.pdf                           # フォントと画像を，いまのフォルダーに
+```
+
+## ビューアー
+
+```sh
+bipdf [オプション] 文書 [ページ]
+```
+
+文書を指定せずに起動すると，ファイルを選ぶ画面になる．
+
+| オプション | 意味 |
+|---|---|
+| `-p password` | 文書のパスワード |
+| `-r dpi` | 表示の解像度 |
+| `-b box` | 表示するページボックス．`MediaBox`，`CropBox`，`BleedBox`，`TrimBox`，`ArtBox` |
+| `-c profile` | ディスプレイのICCプロファイル |
+| `-A level` | アンチエイリアスの段階（0〜8） |
+| `-I` | 色を反転して起動する |
+| `-B color`，`-C color` | 色味をつけた表示の黒と白．16進で指定（既定値は`303030`と`FFFFF0`） |
+| `-f` | 全画面で起動する |
+| `-Y factor` | 画面の部品の拡大率 |
+| `-L language` | 画面の言語．`ja`または`en` |
+| `-J` | PDFフォームのJavaScriptを無効にする |
+| `-W`，`-H`，`-S`，`-U`，`-X` | 電子書籍のレイアウト．ページの幅，高さ，文字サイズ，ユーザーのスタイルシート，文書のスタイルを使わない |
+
+**マウス．**左ボタンは，リンクをたどる，フォームに入力する，注釈を選ぶ．中ボタン
+（ホイールのボタン）は，ページをつかんで動かす．右ボタンは，範囲を選んでその中の文字を
+クリップボードにコピーする．ホイールはスクロールで，Controlキーを押しながら回すと拡大・縮小になる．
+
+**キー．**`g`，`z`，`m`，`t`は，前に数を打つとそれが引数になる．`12g`は12ページへ移り，
+`150z`は150dpiで表示する．
+
+| キー | 動作 |
+|---|---|
+| **移動** | |
+| `space`，`b` | 1画面ぶん進む，戻る |
+| `.`またはPage Down，`,`またはPage Up | 次のページ，前のページ |
+| `g`，`G`，*n* `g` | 最初のページ，最後のページ，*n*ページ |
+| 矢印キー，`h` `j` `k` `l` | 少しずつスクロール |
+| `m`，`t`，`T` | いまの位置を覚える．覚えた位置を戻る，進む |
+| *n* `m`，*n* `t` | しおり*n*に保存する，しおり*n*へ移る |
+| **拡大と配置** | |
+| `+`，`-` | 拡大，縮小 |
+| `z`，*n* `z` | 拡大率を元に戻す．*n* dpiで表示する |
+| `W`，`H`，`Z` | 幅に合わせる，高さに合わせる，ページ全体を表示 |
+| `w` | ウィンドウをページの大きさに合わせる |
+| `f` | 全画面表示 |
+| `[`，`]` | 左に回転，右に回転 |
+| `B` | 表示するページボックスを切り替える（MediaBox，CropBoxなど） |
+| **検索** | |
+| `/`，`?` | 前方へ検索，後方へ検索 |
+| `n`，`N` | 次の一致，前の一致 |
+| **パネルと情報** | |
+| `F1` | ヘルプ |
+| `i` | 文書の情報 |
+| `o` | 目次 |
+| `D` | 解析パネル（BiPDF） |
+| `a`，`R` | 注釈の編集，墨消しの編集 |
+| `u` | 取り消しの履歴 |
+| `Y` | レイヤー |
+| `L`，`F` | リンクを強調，フォームのフィールドを強調 |
+| `x` | マウスの座標を表示 |
+| <code>&#96;</code>または`F12` | JavaScriptのコンソール |
+| **色** | |
+| `I` | 色の反転 |
+| `C` | 色味をつけた表示 |
+| `E` | ICCカラーマネジメント |
+| `e` | 特色のエミュレーション |
+| `A` | アンチエイリアス |
+| **ファイル** | |
+| `r` | 文書を読み込み直す |
+| `S` | 保存（PDFのみ） |
+| `q` | 終了 |
+| `<`，`>` | 電子書籍の文字を小さく，大きく |
+| `c` | 電子書籍で，文書のスタイルシートとユーザーのスタイルシートの有効・無効を順に切り替える |
+
 ## バージョン
 
 BiPDFは，基にしているMuPDFのバージョンとは別に，独自のバージョン番号を持つ．
@@ -92,7 +222,7 @@ BiPDFは，基にしているMuPDFのバージョンとは別に，独自のバ�
 
 ```text
 $ bitool -v
-bitool version 0.2.0 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.1 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDFのバージョンは[`include/mupdf/bipdf.h`](include/mupdf/bipdf.h)で定義している．

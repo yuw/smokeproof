@@ -161,11 +161,25 @@ void bipdf_print_tree(fz_context *ctx, fz_output *out, pdf_document *doc, pdf_ob
 void bipdf_print_page_fonts(fz_context *ctx, fz_output *out, pdf_page *page, const bipdf_item_list *list);
 
 /*
-	Write the details of an item, the print checks and the list of fonts in
-	Japanese (on) or in English (off, the default). This is one setting for
-	the whole program, not one for each context.
+	The language of what is written for a reader: the details of an item,
+	the print checks, the list of fonts, and the output of "bitool
+	inspect". This is one setting for the whole program, not one for each
+	context.
+
+	bipdf_choose_language takes "ja", "en", or "auto" (the same as NULL):
+	Japanese if the environment is Japanese, English if not. It returns 0
+	for a name it does not know. Until a language is chosen, the
+	environment decides.
+
+	The environment is Japanese when LC_ALL or LC_MESSAGES names Japanese;
+	when neither is set, when the first of the preferred languages of the
+	system is Japanese (macOS) or the language of the user interface is
+	(Windows); and failing those, when LANG names Japanese.
 */
+int bipdf_choose_language(const char *name);
 void bipdf_set_japanese(int on);
+int bipdf_is_japanese(void);
+int bipdf_environment_is_japanese(void);
 
 /*
 	Find text in the objects of a document and in the content streams of

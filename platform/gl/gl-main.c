@@ -3056,8 +3056,6 @@ static void do_inspect_panel(void)
 	bipdf_item_list *list = inspect_items();
 	int choice;
 
-	bipdf_set_japanese(ui_language_is_japanese());
-
 	ui_layout(T, X, NW, ui.padsize, ui.padsize);
 	ui_label("Inspect page %d", currentpage.page + 1);
 

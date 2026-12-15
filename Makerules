@@ -224,7 +224,9 @@ endif
 ifeq ($(OS),Darwin)
   HAVE_GLUT := yes
   SYS_GLUT_CFLAGS := -Wno-deprecated-declarations
-  SYS_GLUT_LIBS := -framework GLUT -framework OpenGL -framework CoreFoundation
+  SYS_GLUT_LIBS := -framework GLUT -framework OpenGL
+  # BiPDF asks the system for the preferred languages (source/pdf/bipdf-lang.c).
+  LDFLAGS += -framework CoreFoundation
   CC = xcrun cc
   AR = xcrun ar
   LD = xcrun ld

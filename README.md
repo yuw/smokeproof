@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -54,7 +54,7 @@ in its menu what to inspect:
 
 See `man bitool-inspect`.
 
-## Language of the viewer
+## Language
 
 The viewer's interface is in Japanese in a Japanese environment and in English
 everywhere else. To choose the language yourself, start it with `-L`:
@@ -66,7 +66,12 @@ bipdf-gl -L ja document.pdf    # Japanese
 
 The option wins over the environment. Without it, `LC_ALL` and `LC_MESSAGES`
 are asked first, then the system (on macOS, the first of the preferred
-languages), then `LANG`. `bitool` always writes in English.
+languages), then `LANG`.
+
+`bitool inspect` follows the same rule for what it writes, and takes the same
+option: `bitool inspect check -L en document.pdf`. A script that reads its
+output should pass `-L en`, so that the output does not depend on where the
+script runs. The other `bitool` commands write in English.
 
 ## Commands
 
@@ -87,6 +92,134 @@ The manual pages have the same names: `man bipdf`, `man bitool`,
 `man bitool-draw`. The usage texts and manual pages still say `mutool` and
 `mupdf-gl` in most places; read `bitool` and `bipdf-gl` there.
 
+## bitool at a glance
+
+`bitool <command> [options] file ...`. Run a command without arguments to see
+all of its options, or read `man bitool-<command>`. *pages* is a list such as
+`1,3,5-9` or `2-N` (`N` is the last page).
+
+| Command | What it does |
+|---|---|
+| `draw` | Render pages to images (PNG, PNM, …), to vector formats (SVG, PDF) or to text |
+| `convert` | The same conversion, with simpler options |
+| `clean` | Rewrite a PDF: repair, compress or decompress, remove unused objects, encrypt or decrypt, keep only some pages |
+| `merge` | Join pages of several PDFs into a new one |
+| `poster` | Split large pages into tiles |
+| `trim` | Cut the contents of pages down to a page box |
+| `recolor` | Convert a PDF to gray, RGB or CMYK |
+| `bake` | Turn forms and annotations into ordinary page contents |
+| `create` | Make a PDF from text files that hold content streams |
+| `extract` | Take the fonts and images out of a PDF |
+| `info` | List the fonts, images and other resources the pages use |
+| `pages` | Show the boxes and rotation of the pages |
+| `show` | Print objects and streams of a PDF |
+| `inspect` | Look inside a PDF (BiPDF): see “Looking inside a PDF” above |
+| `grep` | Search the text of documents |
+| `sign` | Verify, clear or make digital signatures |
+| `audit` | Report what the bytes of a PDF are used for, as HTML |
+| `trace` | Print the drawing calls of pages as XML |
+| `run` | Run a JavaScript script that uses the MuPDF API |
+
+```sh
+# Pages to images, and to text
+bitool draw -r 300 -o page-%d.png document.pdf        # every page at 300 dpi
+bitool draw -r 300 -o page-%d.png document.pdf 1-2    # pages 1 and 2 only
+bitool draw -o page3.svg document.pdf 3               # one page as SVG
+bitool draw -F txt -o text.txt document.pdf           # the text
+
+# Rewriting
+bitool clean -gggg -z document.pdf small.pdf          # remove what is unused, compress
+bitool clean -d document.pdf readable.pdf             # decompress, to read in an editor
+bitool clean document.pdf part.pdf 2-3                # keep pages 2 and 3
+bitool merge -o all.pdf a.pdf b.pdf 1-3               # a.pdf, then pages 1-3 of b.pdf
+bitool trim -b TrimBox -o trimmed.pdf document.pdf    # cut down to the TrimBox
+bitool recolor -c gray -o gray.pdf document.pdf       # to grayscale
+
+# Looking
+bitool info -F document.pdf                           # the fonts
+bitool pages document.pdf                             # the page boxes
+bitool show document.pdf trailer                      # the trailer
+bitool show document.pdf pages/1                      # the object of page 1
+bitool show -b document.pdf 14                        # the stream of object 14, decoded
+bitool grep -n pattern document.pdf                   # text, with page numbers
+bitool extract document.pdf                           # fonts and images, into this folder
+```
+
+## The viewer
+
+```sh
+bipdf [options] document [page]
+```
+
+Started without a document, it shows a file browser.
+
+| Option | Meaning |
+|---|---|
+| `-p password` | The password of the document |
+| `-r dpi` | Resolution to show the pages at |
+| `-b box` | Show this page box: `MediaBox`, `CropBox`, `BleedBox`, `TrimBox` or `ArtBox` |
+| `-c profile` | ICC profile of the display |
+| `-A level` | Anti-aliasing level (0 to 8) |
+| `-I` | Start with inverted colors |
+| `-B color`, `-C color` | Black and white of the tinted color mode, as hex (default `303030` and `FFFFF0`) |
+| `-f` | Start in fullscreen |
+| `-Y factor` | Scale of the interface |
+| `-L language` | Language of the interface: `ja` or `en` |
+| `-J` | Disable JavaScript in PDF forms |
+| `-W`, `-H`, `-S`, `-U`, `-X` | Layout of e-books: page width, page height, font size, user style sheet, no document styles |
+
+**Mouse.** The left button follows links, fills forms and selects annotations.
+The middle button (the wheel button) drags the page. The right button selects a
+region and copies its text to the clipboard. The wheel scrolls; with Control
+held down it zooms.
+
+**Keys.** A number typed before `g`, `z`, `m` or `t` is its argument: `12g`
+goes to page 12, `150z` shows the page at 150 dpi.
+
+| Key | Action |
+|---|---|
+| **Moving** | |
+| `space`, `b` | Forward and backward by one screenful |
+| `.` or Page Down, `,` or Page Up | Next and previous page |
+| `g`, `G`, *n* `g` | First page, last page, page *n* |
+| arrow keys, `h` `j` `k` `l` | Scroll a little |
+| `m`, `t`, `T` | Remember this place; go back and forward in the places remembered |
+| *n* `m`, *n* `t` | Set and go to bookmark *n* |
+| **Zoom and layout** | |
+| `+`, `-` | Zoom in and out |
+| `z`, *n* `z` | Reset the zoom; show at *n* dpi |
+| `W`, `H`, `Z` | Fit the width, the height, the whole page |
+| `w` | Make the window fit the page |
+| `f` | Fullscreen |
+| `[`, `]` | Rotate counter-clockwise and clockwise |
+| `B` | Change the page box shown (MediaBox, CropBox, …) |
+| **Search** | |
+| `/`, `?` | Search forward and backward |
+| `n`, `N` | Next and previous match |
+| **Panels and information** | |
+| `F1` | Help |
+| `i` | Information about the document |
+| `o` | Outline |
+| `D` | Inspection panel (BiPDF) |
+| `a`, `R` | Annotation editor, redaction editor |
+| `u` | Undo history |
+| `Y` | Layers |
+| `L`, `F` | Highlight links, form fields |
+| `x` | Show the coordinates of the mouse |
+| <code>&#96;</code> or `F12` | JavaScript console |
+| **Colors** | |
+| `I` | Inverted colors |
+| `C` | Tinted colors |
+| `E` | ICC color management |
+| `e` | Emulation of spot colors |
+| `A` | Anti-aliasing |
+| **Files** | |
+| `r` | Reload the document |
+| `S` | Save (PDF only) |
+| `q` | Quit |
+| `<`, `>` | Smaller and larger font, in e-books |
+| `c` | Turn the document's and the user's style sheets on and off in turn, in e-books |
+
 ## Version
 
 BiPDF has its own version number, independent of the version of MuPDF it is
@@ -94,7 +227,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.0 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.1 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

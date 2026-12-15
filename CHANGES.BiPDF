@@ -17,6 +17,33 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.1
+
+2026-12-15
+
+	* "bitool inspect" writes in Japanese in a Japanese environment and
+	in English everywhere else, like the viewer, and takes the same
+	option -L (ja or en). What decides the language moved from the
+	viewer into the library (bipdf_choose_language), so that both use
+	it; on macOS every program now links CoreFoundation for it, not only
+	the viewer.
+
+		source/pdf/bipdf-lang.c (new)
+		include/mupdf/bipdf-inspect.h
+		source/pdf/bipdf-inspect.c
+		source/tools/pdfinspect.c
+		platform/gl/gl-lang.c
+		platform/gl/gl-main.c
+		Makerules
+		docs/tools/mutool-inspect.md
+
+	* README.md and README.ja.md have a short manual of bitool and the
+	options, mouse bindings and keys of the viewer.
+
+		README.md
+		README.ja.md
+
+
 List of changes in BiPDF 0.2.0
 
 2026-12-15
