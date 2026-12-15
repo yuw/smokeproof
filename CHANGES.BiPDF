@@ -17,6 +17,31 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.5
+
+2026-12-15
+
+	* On macOS the text fields of the viewer take text from the input
+	method: Japanese can be typed and converted in the search field,
+	in forms and in annotations. The view that GLUT makes is taught to
+	be an NSTextInputClient, a key pressed while a text field has the
+	focus goes to the input method first, and the text being composed
+	is drawn underlined at the caret. Outside a text field the keys go
+	to GLUT as before. The warning that the viewer was built without
+	unicode input is gone on macOS, where it is no longer true.
+
+	* The line that macOS writes to the standard error of a program
+	started from a terminal when its window comes to the front ("error
+	messaging the mach port for IMKCFRunLoopWakeUpReliable") is taken
+	out of what the viewer writes in its first seconds.
+
+		platform/gl/gl-mac.c (new)
+		platform/gl/gl-app.h
+		platform/gl/gl-ui.c
+		platform/gl/gl-input.c
+		docs/tools/mupdf-gl.md
+
+
 List of changes in BiPDF 0.2.4
 
 2026-12-15

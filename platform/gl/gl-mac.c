@@ -1,0 +1,413 @@
+// Copyright (C) 2026 yuw
+//
+// This file is part of BiPDF, a modified version of MuPDF.
+//
+// BiPDF is free software: you can redistribute it and/or modify it under the
+// terms of the GNU Affero General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version.
+//
+// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+// details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+
+
+/*
+	Text input on macOS.
+
+	The system's GLUT hands the viewer one byte for each key, which is
+	enough for the commands of the viewer and not for writing: no accented
+	letters, and no Japanese, which is composed by an input method before
+	it is text at all. Here the view that GLUT made is taught to be a
+	client of the text input system (NSTextInputClient), and a key that is
+	pressed while a text field has the focus goes to the input method
+	first. What the input method makes of it comes back as text, which is
+	given to the viewer one character at a time, or as text still being
+	composed, which the text field shows underlined where the caret is.
+	Keys that the input method does not want, and plain ASCII, go on to
+	GLUT as before; so do all keys when no text field has the focus, so
+	that the commands of the viewer work whatever the input method is.
+
+	Also here: one line that macOS writes to standard error about every
+	program started from a terminal, when its window first comes to the
+	front ("error messaging the mach port for IMKCFRunLoopWakeUpReliable").
+	It says nothing about the viewer and cannot be prevented, so it is
+	taken out of what is written, and only it.
+
+	Written against the Objective-C runtime, in C, like the rest of the
+	viewer.
+*/
+
+#include "gl-app.h"
+
+#include <string.h>
+#include <stdlib.h>
+
+/* The text being composed, in UTF-8, and where the caret of the text field
+ * with the focus is, in pixels from the top left of the window. */
+char ui_ime_marked[512] = "";
+int ui_ime_x = 0, ui_ime_y = 0;
+
+#if defined(__APPLE__)
+
+#include <objc/runtime.h>
+#include <objc/message.h>
+#include <CoreGraphics/CoreGraphics.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <poll.h>
+#include <time.h>
+
+typedef struct { unsigned long location, length; } ns_range;
+#define NS_NOT_FOUND ((unsigned long)0x7fffffffffffffffL)
+
+static IMP original_key_down = NULL;
+static char inserted[1024];
+static int got_insert = 0;
+static int got_command = 0;
+
+static const char *string_of(id obj)
+{
+	if (!obj)
+		return "";
+	if (((BOOL (*)(id, SEL, Class))objc_msgSend)(obj, sel_registerName("isKindOfClass:"), objc_getClass("NSAttributedString")))
+		obj = ((id (*)(id, SEL))objc_msgSend)(obj, sel_registerName("string"));
+	return ((const char *(*)(id, SEL))objc_msgSend)(obj, sel_registerName("UTF8String"));
+}
+
+/* NSTextInputClient */
+
+static void ime_insert_text(id self, SEL _cmd, id text, ns_range replacement)
+{
+	const char *s = string_of(text);
+	fz_strlcpy(inserted, s ? s : "", sizeof inserted);
+	got_insert = 1;
+	ui_ime_marked[0] = 0;
+}
+
+static void ime_set_marked_text(id self, SEL _cmd, id text, ns_range selected, ns_range replacement)
+{
+	const char *s = string_of(text);
+	fz_strlcpy(ui_ime_marked, s ? s : "", sizeof ui_ime_marked);
+}
+
+static void ime_unmark_text(id self, SEL _cmd)
+{
+	ui_ime_marked[0] = 0;
+}
+
+static ns_range ime_selected_range(id self, SEL _cmd)
+{
+	ns_range r = { NS_NOT_FOUND, 0 };
+	return r;
+}
+
+static ns_range ime_marked_range(id self, SEL _cmd)
+{
+	ns_range r = { NS_NOT_FOUND, 0 };
+	if (ui_ime_marked[0])
+	{
+		r.location = 0;
+		r.length = fz_utflen(ui_ime_marked);
+	}
+	return r;
+}
+
+static BOOL ime_has_marked_text(id self, SEL _cmd)
+{
+	return ui_ime_marked[0] != 0;
+}
+
+static id ime_attributed_substring(id self, SEL _cmd, ns_range range, ns_range *actual)
+{
+	return NULL;
+}
+
+static id ime_valid_attributes(id self, SEL _cmd)
+{
+	return ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSArray"), sel_registerName("array"));
+}
+
+/* Where the candidates of the input method should appear: under the caret. */
+static CGRect ime_first_rect(id self, SEL _cmd, ns_range range, ns_range *actual)
+{
+	id window = ((id (*)(id, SEL))objc_msgSend)(self, sel_registerName("window"));
+	CGRect bounds, r;
+#if defined(__x86_64__) || defined(__i386__)
+	bounds = ((CGRect (*)(id, SEL))objc_msgSend_stret)(self, sel_registerName("bounds"));
+#else
+	bounds = ((CGRect (*)(id, SEL))objc_msgSend)(self, sel_registerName("bounds"));
+#endif
+	r.origin.x = ui_ime_x / ui_pixels_per_point;
+	r.origin.y = bounds.size.height - (ui_ime_y + ui.lineheight) / ui_pixels_per_point;
+	r.size.width = 1;
+	r.size.height = ui.lineheight / ui_pixels_per_point;
+	if (window)
+	{
+#if defined(__x86_64__) || defined(__i386__)
+		r = ((CGRect (*)(id, SEL, CGRect))objc_msgSend_stret)(window, sel_registerName("convertRectToScreen:"), r);
+#else
+		r = ((CGRect (*)(id, SEL, CGRect))objc_msgSend)(window, sel_registerName("convertRectToScreen:"), r);
+#endif
+	}
+	return r;
+}
+
+static unsigned long ime_character_index(id self, SEL _cmd, CGPoint point)
+{
+	return NS_NOT_FOUND;
+}
+
+/* A key that is not text: return, the arrows, delete. GLUT gets it. */
+static void ime_do_command(id self, SEL _cmd, SEL command)
+{
+	got_command = 1;
+}
+
+static void key_down(id self, SEL _cmd, id event)
+{
+	unsigned long flags = ((unsigned long (*)(id, SEL))objc_msgSend)(event, sel_registerName("modifierFlags"));
+	int command_or_control = (flags & ((1UL << 20) | (1UL << 18))) != 0;
+	int was_composing = ui_ime_marked[0] != 0;
+	id context;
+
+	/* The commands of the viewer, and its shortcuts, are not text. */
+	if ((!ui.focus && !was_composing) || command_or_control)
+	{
+		((void (*)(id, SEL, id))original_key_down)(self, _cmd, event);
+		return;
+	}
+
+	got_insert = got_command = 0;
+	context = ((id (*)(id, SEL))objc_msgSend)(self, sel_registerName("inputContext"));
+	if (!context || !((BOOL (*)(id, SEL, id))objc_msgSend)(context, sel_registerName("handleEvent:"), event))
+	{
+		((void (*)(id, SEL, id))original_key_down)(self, _cmd, event);
+		return;
+	}
+
+	if (got_insert)
+	{
+		const char *s = inserted;
+		int plain_ascii = !was_composing && s[0] != 0 && s[1] == 0 && (unsigned char)s[0] < 128;
+		if (plain_ascii)
+			((void (*)(id, SEL, id))original_key_down)(self, _cmd, event);
+		else
+		{
+			while (*s)
+			{
+				int c;
+				s += fz_chartorune(&c, s);
+				ui_unicode_key(c);
+			}
+		}
+	}
+	else if (got_command && !was_composing && !ui_ime_marked[0])
+		((void (*)(id, SEL, id))original_key_down)(self, _cmd, event);
+	else
+		ui_invalidate(); /* the composition changed */
+}
+
+void ui_mac_init_input(void)
+{
+	id app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+	id windows = app ? ((id (*)(id, SEL))objc_msgSend)(app, sel_registerName("windows")) : NULL;
+	unsigned long n = windows ? ((unsigned long (*)(id, SEL))objc_msgSend)(windows, sel_registerName("count")) : 0;
+	id window = n > 0 ? ((id (*)(id, SEL, unsigned long))objc_msgSend)(windows, sel_registerName("objectAtIndex:"), 0) : NULL;
+	id view = window ? ((id (*)(id, SEL))objc_msgSend)(window, sel_registerName("contentView")) : NULL;
+	Class cls = view ? object_getClass(view) : NULL;
+	Protocol *protocol = objc_getProtocol("NSTextInputClient");
+	Method method;
+	SEL key_down_sel = sel_registerName("keyDown:");
+
+	if (!cls || !protocol || original_key_down || getenv("BIPDF_NO_IME"))
+		return;
+	method = class_getInstanceMethod(cls, key_down_sel);
+	if (!method)
+		return;
+
+	class_addProtocol(cls, protocol);
+	class_addMethod(cls, sel_registerName("insertText:replacementRange:"), (IMP)ime_insert_text, "v@:@{_NSRange=QQ}");
+	class_addMethod(cls, sel_registerName("setMarkedText:selectedRange:replacementRange:"), (IMP)ime_set_marked_text, "v@:@{_NSRange=QQ}{_NSRange=QQ}");
+	class_addMethod(cls, sel_registerName("unmarkText"), (IMP)ime_unmark_text, "v@:");
+	class_addMethod(cls, sel_registerName("selectedRange"), (IMP)ime_selected_range, "{_NSRange=QQ}@:");
+	class_addMethod(cls, sel_registerName("markedRange"), (IMP)ime_marked_range, "{_NSRange=QQ}@:");
+	class_addMethod(cls, sel_registerName("hasMarkedText"), (IMP)ime_has_marked_text, "c@:");
+	class_addMethod(cls, sel_registerName("attributedSubstringForProposedRange:actualRange:"), (IMP)ime_attributed_substring, "@@:{_NSRange=QQ}^{_NSRange=QQ}");
+	class_addMethod(cls, sel_registerName("validAttributesForMarkedText"), (IMP)ime_valid_attributes, "@@:");
+	class_addMethod(cls, sel_registerName("firstRectForCharacterRange:actualRange:"), (IMP)ime_first_rect, "{CGRect={CGPoint=dd}{CGSize=dd}}@:{_NSRange=QQ}^{_NSRange=QQ}");
+	class_addMethod(cls, sel_registerName("characterIndexForPoint:"), (IMP)ime_character_index, "Q@:{CGPoint=dd}");
+	class_addMethod(cls, sel_registerName("doCommandBySelector:"), (IMP)ime_do_command, "v@::");
+
+	/* keyDown: of this class, not of the class it may inherit it from. */
+	original_key_down = method_getImplementation(method);
+	if (!class_addMethod(cls, key_down_sel, (IMP)key_down, method_getTypeEncoding(method)))
+		method_setImplementation(method, (IMP)key_down);
+}
+
+/* The composition is over when the text field loses the focus. */
+void ui_mac_discard_marked_text(void)
+{
+	id app, windows, window, view, context;
+	unsigned long n;
+	if (!ui_ime_marked[0] || !original_key_down)
+		return;
+	ui_ime_marked[0] = 0;
+	app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+	windows = ((id (*)(id, SEL))objc_msgSend)(app, sel_registerName("windows"));
+	n = ((unsigned long (*)(id, SEL))objc_msgSend)(windows, sel_registerName("count"));
+	window = n > 0 ? ((id (*)(id, SEL, unsigned long))objc_msgSend)(windows, sel_registerName("objectAtIndex:"), 0) : NULL;
+	view = window ? ((id (*)(id, SEL))objc_msgSend)(window, sel_registerName("contentView")) : NULL;
+	context = view ? ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("inputContext")) : NULL;
+	if (context)
+		((void (*)(id, SEL))objc_msgSend)(context, sel_registerName("discardMarkedText"));
+}
+
+/*
+	The line from macOS. Standard error goes through a pipe for the first
+	seconds of the program, and a thread passes on everything but that
+	line; then standard error is what it was.
+*/
+
+#define NOISE "IMKCFRunLoopWakeUpReliable"
+#define FILTER_SECONDS 8
+
+static int real_stderr = -1;
+static int pipe_read = -1;
+static pthread_t filter;
+static pthread_mutex_t filter_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void write_all(int fd, const char *p, size_t n)
+{
+	while (n > 0)
+	{
+		ssize_t k = write(fd, p, n);
+		if (k <= 0)
+			return;
+		p += k;
+		n -= k;
+	}
+}
+
+/* Pass on what was read, without the lines that have the noise in them. */
+static int pass_on(char *buf, size_t n)
+{
+	int dropped = 0;
+	char *p = buf, *end = buf + n;
+	while (p < end)
+	{
+		char *nl = memchr(p, '\n', end - p);
+		char *next = nl ? nl + 1 : end;
+		if (memmem(p, next - p, NOISE, strlen(NOISE)))
+			dropped = 1;
+		else
+			write_all(real_stderr, p, next - p);
+		p = next;
+	}
+	return dropped;
+}
+
+/* Standard error is itself again; what is still in the pipe is passed on. */
+static void end_filter(void)
+{
+	char buf[4096];
+	ssize_t n;
+	pthread_mutex_lock(&filter_lock);
+	if (real_stderr >= 0)
+	{
+		struct pollfd pfd;
+		dup2(real_stderr, 2); /* closes the writing end of the pipe */
+		pfd.fd = pipe_read;
+		pfd.events = POLLIN;
+		while (poll(&pfd, 1, 0) > 0 && (n = read(pipe_read, buf, sizeof buf)) > 0)
+			pass_on(buf, n);
+		close(pipe_read);
+		close(real_stderr);
+		real_stderr = pipe_read = -1;
+	}
+	pthread_mutex_unlock(&filter_lock);
+}
+
+static void *filter_main(void *arg)
+{
+	time_t start = time(NULL);
+	char buf[4096];
+	int done = 0;
+	while (!done)
+	{
+		struct pollfd pfd;
+		int fd, r;
+		pthread_mutex_lock(&filter_lock);
+		fd = pipe_read;
+		pthread_mutex_unlock(&filter_lock);
+		if (fd < 0)
+			break;
+		pfd.fd = fd;
+		pfd.events = POLLIN;
+		r = poll(&pfd, 1, 200);
+		if (r > 0)
+		{
+			pthread_mutex_lock(&filter_lock);
+			if (pipe_read >= 0)
+			{
+				ssize_t n = read(pipe_read, buf, sizeof buf);
+				if (n > 0 && pass_on(buf, n))
+					done = 1;
+				else if (n <= 0)
+					done = 1;
+			}
+			pthread_mutex_unlock(&filter_lock);
+		}
+		if (time(NULL) - start >= FILTER_SECONDS)
+			done = 1;
+	}
+	end_filter();
+	return NULL;
+}
+
+void ui_mac_filter_stderr(void)
+{
+	int fds[2];
+	if (real_stderr >= 0 || getenv("BIPDF_KEEP_STDERR"))
+		return;
+	fflush(stderr);
+	if (pipe(fds) < 0)
+		return;
+	real_stderr = dup(2);
+	if (real_stderr < 0)
+	{
+		close(fds[0]);
+		close(fds[1]);
+		return;
+	}
+	pipe_read = fds[0];
+	dup2(fds[1], 2);
+	close(fds[1]);
+	if (pthread_create(&filter, NULL, filter_main, NULL) != 0)
+	{
+		end_filter();
+		return;
+	}
+	pthread_detach(filter);
+	atexit(end_filter);
+}
+
+#else
+
+void ui_mac_init_input(void)
+{
+}
+
+void ui_mac_discard_marked_text(void)
+{
+}
+
+void ui_mac_filter_stderr(void)
+{
+}
+
+#endif

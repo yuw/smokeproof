@@ -339,6 +339,17 @@ static void on_keyboard(unsigned char key, int x, int y)
 	ui_invalidate(); // TODO: leave this to caller
 }
 
+/* BiPDF: a character from the input method (gl-mac.c). */
+void ui_unicode_key(int c)
+{
+	ui.key = c;
+	ui.mod = 0;
+	ui.plain = 1;
+	run_main_loop();
+	ui.key = ui.plain = 0;
+	ui_invalidate();
+}
+
 static void on_special(int key, int x, int y)
 {
 	ui.x = (int)(x * ui_pixels_per_point);
@@ -591,8 +602,10 @@ void ui_init(int w, int h, const char *title)
 	glutInitWarningFunc(on_warning);
 	glutInitDisplayMode(GLUT_RGBA | GLUT_DOUBLE);
 	glutInitWindowSize((int)(w / ui_pixels_per_point + 0.5f), (int)(h / ui_pixels_per_point + 0.5f));
+	ui_mac_filter_stderr();
 	glutCreateWindow(title);
 	ui_enable_hidpi();
+	ui_mac_init_input();
 
 	glutTimerFunc(500, on_timer, 0);
 	glutReshapeFunc(on_reshape);
@@ -600,12 +613,12 @@ void ui_init(int w, int h, const char *title)
 #if defined(FREEGLUT) && (GLUT_API_VERSION >= 6)
 	glutKeyboardExtFunc(on_keyboard);
 #else
-#ifdef __APPLE__
-	fz_warn(ctx, "This version of BiPDF has been built WITHOUT unicode input support!");
-#else
+#ifndef __APPLE__
+	/* BiPDF: on macOS the clipboard and the input of text are our own
+	 * (glutGetClipboard above, and gl-mac.c). */
 	fz_warn(ctx, "This version of BiPDF has been built WITHOUT clipboard or unicode input support!");
-#endif
 	fz_warn(ctx, "Please file a complaint with your friendly local distribution manager.");
+#endif
 	glutKeyboardFunc(on_keyboard);
 #endif
 	glutSpecialFunc(on_special);
@@ -708,7 +721,10 @@ void ui_end(void)
 	if (ui.active)
 	{
 		if (ui.active != ui.focus)
+		{
 			ui.focus = NULL;
+			ui_mac_discard_marked_text();
+		}
 		if (!ui.grab_down && !ui.grab_middle && !ui.grab_right)
 		{
 			ui.grab_down = ui.down;

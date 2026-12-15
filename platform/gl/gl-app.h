@@ -150,6 +150,14 @@ const char *ui_get_clipboard(void);
 void ui_init_fonts(void);
 void ui_finish_fonts(void);
 
+/* BiPDF: gl-mac.c, text input on macOS. */
+extern char ui_ime_marked[512];
+extern int ui_ime_x, ui_ime_y;
+void ui_mac_init_input(void);
+void ui_mac_discard_marked_text(void);
+void ui_mac_filter_stderr(void);
+void ui_unicode_key(int c); /* in gl-ui.c */
+
 /* BiPDF: gl-hidpi.c, high resolution screens. The viewer draws in pixels;
  * these convert to and from the points that GLUT speaks in. */
 extern float ui_pixels_per_point;

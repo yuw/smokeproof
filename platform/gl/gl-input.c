@@ -397,7 +397,7 @@ static int ui_input_key(struct input *input, int multiline)
 		if (ui.key >= 32 && ui.plain)
 		{
 			int cat = ucdn_get_general_category(ui.key);
-			if (ui.key == ' ' || (cat >= UCDN_GENERAL_CATEGORY_LL && cat < UCDN_GENERAL_CATEGORY_ZL))
+			if (ui.key == ' ' || ui.key == 0x3000 || (cat >= UCDN_GENERAL_CATEGORY_LL && cat < UCDN_GENERAL_CATEGORY_ZL))
 			{
 				char buf[9];
 				int n = fz_runetochar(buf, ui.key);
@@ -529,6 +529,23 @@ int ui_input(struct input *input, int width, int height)
 		{
 			glColorHex(UI_COLOR_TEXT_FG);
 			ui_draw_string_part(ax, ay, a, b);
+		}
+		/* BiPDF: the caret, for the input method, and the text it is
+		 * still composing, underlined over what follows the caret. */
+		if (ui.focus == input && input->q >= a && input->q <= b)
+		{
+			float cx = ax + ui_measure_string_part(a, input->q);
+			ui_ime_x = cx;
+			ui_ime_y = ay;
+			if (ui_ime_marked[0])
+			{
+				float w = ui_measure_string(ui_ime_marked);
+				glColorHex(UI_COLOR_TEXT_BG);
+				glRectf(cx, ay, cx + w + 1, ay + ui.lineheight);
+				glColorHex(UI_COLOR_TEXT_FG);
+				ui_draw_string(cx, ay, ui_ime_marked);
+				glRectf(cx, ay + ui.lineheight - fz_max(1, ui.scale), cx + w, ay + ui.lineheight);
+			}
 		}
 		ay += ui.lineheight;
 	}

@@ -25,10 +25,10 @@
 
 #include "mupdf/fitz/version.h"
 
-#define BIPDF_VERSION "0.2.4"
+#define BIPDF_VERSION "0.2.5"
 #define BIPDF_VERSION_MAJOR 0
 #define BIPDF_VERSION_MINOR 2
-#define BIPDF_VERSION_PATCH 4
+#define BIPDF_VERSION_PATCH 5
 
 /*
 	The text printed after "<tool> version " by the command-line tools,

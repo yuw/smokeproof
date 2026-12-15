@@ -112,6 +112,21 @@ To open a specific file, in inverted color mode, on page 10:
 
 	mupdf-gl -I mupdf_explored.pdf 10
 
+## Typing Text
+
+On macOS the text fields of the viewer (BiPDF) take text from the input method
+of the system, so that Japanese and other composed text can be typed into the
+search field, a form or an annotation; the text being composed is shown
+underlined at the caret. Outside a text field the keys are the commands of the
+viewer, whatever the input method is. Set `BIPDF_NO_IME=1` in the environment
+to have the keys go to GLUT alone, as before.
+
+When its window first comes to the front, macOS writes a line to the standard
+error of every program started from a terminal ("error messaging the mach port
+for IMKCFRunLoopWakeUpReliable"). The viewer takes that line, and nothing
+else, out of what is written in its first seconds. Set `BIPDF_KEEP_STDERR=1`
+to leave standard error alone.
+
 ## High Resolution Screens
 
 On macOS the viewer (BiPDF) draws at the full resolution of a Retina screen:

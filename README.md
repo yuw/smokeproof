@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.4 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.5 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -206,6 +206,12 @@ screen. Any other change of zoom ends the mode. What a screen reports can be
 off by a fraction of a percent; if you measure your screen, give the result
 with `-D` (pixels across the screen ÷ its width in inches).
 
+**Typing text.** On macOS the search field and the other text fields take text
+from the input method: Japanese can be typed and converted in place, and the
+text being composed is shown underlined at the caret. Outside a text field the
+keys are the commands of the viewer whatever the input method is, so there is
+no need to switch to the alphabet to press `B` or `P`.
+
 **High resolution screens.** On a Mac with a Retina screen the viewer draws the
 page and its interface at the full resolution of the screen. Set
 `BIPDF_NO_HIDPI=1` in the environment to turn this off.
@@ -270,7 +276,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.4 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.5 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in
