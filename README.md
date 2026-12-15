@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.5 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.6 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -276,7 +276,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.5 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.6 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

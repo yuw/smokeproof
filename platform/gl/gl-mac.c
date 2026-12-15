@@ -102,7 +102,9 @@ static void ime_unmark_text(id self, SEL _cmd)
 
 static ns_range ime_selected_range(id self, SEL _cmd)
 {
-	ns_range r = { NS_NOT_FOUND, 0 };
+	/* An empty selection after the text being composed, if any. */
+	ns_range r = { 0, 0 };
+	r.location = fz_utflen(ui_ime_marked);
 	return r;
 }
 
@@ -171,12 +173,14 @@ static void ime_do_command(id self, SEL _cmd, SEL command)
 static void key_down(id self, SEL _cmd, id event)
 {
 	unsigned long flags = ((unsigned long (*)(id, SEL))objc_msgSend)(event, sel_registerName("modifierFlags"));
-	int command_or_control = (flags & ((1UL << 20) | (1UL << 18))) != 0;
+	int command = (flags & (1UL << 20)) != 0;
 	int was_composing = ui_ime_marked[0] != 0;
 	id context;
 
-	/* The commands of the viewer, and its shortcuts, are not text. */
-	if ((!ui.focus && !was_composing) || command_or_control)
+	/* The commands of the viewer are not text. A key with Control may be:
+	 * an input method can use it to change its mode, as SKK does with
+	 * Control-J, and gives back the ones it has no use for. */
+	if ((!ui.focus && !was_composing) || command)
 	{
 		((void (*)(id, SEL, id))original_key_down)(self, _cmd, event);
 		return;

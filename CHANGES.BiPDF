@@ -17,6 +17,19 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.6
+
+2026-12-15
+
+	* In a text field of the viewer on macOS, a key pressed with
+	Control goes to the input method first, like the others, and to the
+	viewer if the input method has no use for it. It went to the viewer
+	alone, so that an input method that changes its mode with such a
+	key (SKK, with Control-J) could not be used.
+
+		platform/gl/gl-mac.c
+
+
 List of changes in BiPDF 0.2.5
 
 2026-12-15
