@@ -21,6 +21,7 @@
 // CA 94129, USA, for further information.
 
 #include "mupdf/fitz.h"
+#include "mupdf/bipdf.h"
 #include "pdf-annot-imp.h"
 #include "pdf-imp.h"
 
@@ -1714,12 +1715,12 @@ writeobjects(fz_context *ctx, pdf_document *doc, pdf_write_state *opts)
 	}
 
 	if (opts->reproducible)
-		fz_write_string(ctx, opts->out, "% Written by MuPDF\n");
+		fz_write_string(ctx, opts->out, "% Written by BiPDF (a fork of MuPDF)\n");
 	else
 #ifdef CLUSTER
 		fz_write_string(ctx, opts->out, "% Written by MuPDF CLUSTER\n");
 #else
-		fz_write_string(ctx, opts->out, "% Written by MuPDF " FZ_VERSION "\n");
+		fz_write_string(ctx, opts->out, "% Written by " BIPDF_PRODUCER "\n");
 #endif
 	if (!opts->do_tight)
 		fz_write_char(ctx, opts->out, '\n');

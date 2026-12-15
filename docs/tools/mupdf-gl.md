@@ -11,6 +11,12 @@ mupdf-gl - MuPDF document viewer using Open-GL
 
 > **mupdf-gl** [*options*] *document* [*page*]
 
+## BIPDF
+
+This is the manual of mupdf-gl as shipped with BiPDF, a fork of MuPDF.
+BiPDF's packages install **mupdf-gl** under the names **bipdf-gl** and
+**bipdf**, and this manual applies to them unchanged.
+
 ## DESCRIPTION
 
 The mupdf-gl viewer can show PDF, XPS, CBZ, EPUB, & FB2 documents as

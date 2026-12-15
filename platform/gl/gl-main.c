@@ -21,6 +21,7 @@
 // CA 94129, USA, for further information.
 
 #include "gl-app.h"
+#include "mupdf/bipdf.h"
 
 #include <limits.h>
 #include <string.h>
@@ -690,7 +691,7 @@ static void help_dialog(void)
 	static int scroll;
 	ui_dialog_begin(ui.gridsize*20, ui.gridsize*40);
 	ui_layout(T, X, W, ui.padsize, ui.padsize);
-	ui_label("MuPDF %s", FZ_VERSION);
+	ui_label("BiPDF %s (a fork of MuPDF %s)", BIPDF_VERSION, FZ_VERSION);
 	ui_spacer();
 	ui_layout(B, NONE, S, ui.padsize, ui.padsize);
 	if (ui_button("Okay") || ui.key == KEY_ENTER || ui.key == KEY_ESCAPE)
@@ -2275,8 +2276,8 @@ static void console_init(void)
 	ui_readline_init(&console_readline, NULL);
 
 	console_buffer = fz_new_buffer(ctx, 0);
-	fz_append_printf(ctx, console_buffer, "Welcome to MuPDF %s with MuJS %d.%d.%d",
-		FZ_VERSION,
+	fz_append_printf(ctx, console_buffer, "Welcome to BiPDF %s (a fork of MuPDF %s) with MuJS %d.%d.%d",
+		BIPDF_VERSION, FZ_VERSION,
 		JS_VERSION_MAJOR, JS_VERSION_MINOR, JS_VERSION_PATCH);
 
 	warning_callback = fz_warning_callback(ctx, &warning_user);
@@ -3145,7 +3146,7 @@ void run_main_loop(void)
 
 static void usage(const char *argv0)
 {
-	fprintf(stderr, "mupdf-gl version %s\n", FZ_VERSION);
+	fprintf(stderr, "bipdf-gl version %s\n", BIPDF_VERSION_TEXT("mupdf-gl"));
 	fprintf(stderr, "usage: %s [options] document [page]\n", argv0);
 	fprintf(stderr, "\t-p -\tpassword\n");
 	fprintf(stderr, "\t-r -\tresolution\n");
@@ -3171,7 +3172,7 @@ static void usage(const char *argv0)
 
 static void version(void)
 {
-	fprintf(stderr, "mupdf-gl version %s\n", FZ_VERSION);
+	fprintf(stderr, "bipdf-gl version %s\n", BIPDF_VERSION_TEXT("mupdf-gl"));
 	exit(1);
 }
 

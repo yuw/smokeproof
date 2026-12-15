@@ -11,6 +11,12 @@ mutool - command-line tool with multiple sub-tools
 
 > **mutool** [*command*] [*arguments* *...*]
 
+## BIPDF
+
+This is the manual of mutool as shipped with BiPDF, a fork of MuPDF.
+BiPDF's packages install **mutool** under the name **bitool**, and this
+manual applies to it unchanged: read **bitool** wherever it says **mutool**.
+
 ## DESCRIPTION
 
 Run mutool without any options to see a list of available commands.

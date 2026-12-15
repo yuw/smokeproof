@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "mupdf/bipdf.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -158,15 +159,15 @@ int main(int argc, char **argv)
 				return tools[i].func(argc - 1, argv + 1);
 		if (!strcmp(argv[1], "-v"))
 		{
-			fprintf(stderr, "mutool version %s\n", FZ_VERSION);
+			fprintf(stderr, "bitool version %s\n", BIPDF_VERSION_TEXT("mutool"));
 			return 0;
 		}
 	}
 
 	/* Print usage */
 
-	fprintf(stderr, "mutool version %s\n", FZ_VERSION);
-	fprintf(stderr, "usage: mutool <command> [options]\n");
+	fprintf(stderr, "bitool version %s\n", BIPDF_VERSION_TEXT("mutool"));
+	fprintf(stderr, "usage: bitool <command> [options]\n");
 
 	for (i = 0; i < (int)nelem(tools); i++)
 		fprintf(stderr, "\t%s\t-- %s\n", tools[i].name, tools[i].desc);

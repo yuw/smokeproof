@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "mupdf/bipdf.h"
 
 #if FZ_ENABLE_PDF
 #include "mupdf/pdf.h" /* for pdf output */
@@ -2258,7 +2259,7 @@ int mudraw_main(int argc, char **argv)
 			break;
 		}
 
-		case 'v': fprintf(stderr, "mudraw version %s\n", FZ_VERSION); return 1;
+		case 'v': fprintf(stderr, "bitool draw version %s\n", BIPDF_VERSION_TEXT("mutool draw")); return 1;
 		}
 	}
 
