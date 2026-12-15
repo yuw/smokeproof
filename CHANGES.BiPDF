@@ -17,6 +17,18 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.1.1
+
+2026-12-15
+
+	* The windows of mupdf-gl ("bipdf-gl") are titled BiPDF: the title of
+	a document window ends in " - BiPDF", and the loading window, the
+	"Open document" window and the alerts say BiPDF instead of MuPDF.
+
+		platform/gl/gl-main.c
+		platform/gl/gl-ui.c
+
+
 List of changes in BiPDF 0.1.0
 
 2026-12-15

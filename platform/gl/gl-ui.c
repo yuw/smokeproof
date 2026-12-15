@@ -378,7 +378,7 @@ static void on_error(const char *fmt, va_list ap)
 #ifdef _WIN32
 	char buf[1000];
 	fz_vsnprintf(buf, sizeof buf, fmt, ap);
-	MessageBoxA(NULL, buf, "MuPDF GLUT Error", MB_ICONERROR);
+	MessageBoxA(NULL, buf, "BiPDF GLUT Error", MB_ICONERROR);
 #else
 	fprintf(stderr, "GLUT error: ");
 	vfprintf(stderr, fmt, ap);
@@ -452,7 +452,7 @@ void ui_init(int w, int h, const char *title)
 #if defined(FREEGLUT) && (GLUT_API_VERSION >= 6)
 	glutKeyboardExtFunc(on_keyboard);
 #else
-	fz_warn(ctx, "This version of MuPDF has been built WITHOUT clipboard or unicode input support!");
+	fz_warn(ctx, "This version of BiPDF has been built WITHOUT clipboard or unicode input support!");
 	fz_warn(ctx, "Please file a complaint with your friendly local distribution manager.");
 	glutKeyboardFunc(on_keyboard);
 #endif

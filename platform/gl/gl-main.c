@@ -858,7 +858,7 @@ static int document_shown_as_dirty = 0;
 void update_title(void)
 {
 	char buf[256];
-	const char *title = "MuPDF/GL";
+	const char *title = "BiPDF";
 	char *extra = "";
 	size_t n;
 
@@ -874,19 +874,19 @@ void update_title(void)
 	if (n > 50)
 	{
 		if (nc == 1)
-			sprintf(buf, "...%s%s - %d/%d", title + n - 50, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
+			sprintf(buf, "...%s%s - %d/%d - BiPDF", title + n - 50, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
 		else
-			sprintf(buf, "...%s%s - %d/%d - %d/%d", title + n - 50, extra,
+			sprintf(buf, "...%s%s - %d/%d - %d/%d - BiPDF", title + n - 50, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
 	}
 	else
 	{
 		if (nc == 1)
-			sprintf(buf, "%s%s - %d/%d", title, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
+			sprintf(buf, "%s%s - %d/%d - BiPDF", title, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
 		else
 
-			sprintf(buf, "%s%s - %d/%d - %d/%d", title, extra,
+			sprintf(buf, "%s%s - %d/%d - %d/%d - BiPDF", title, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
 	}
@@ -1791,9 +1791,9 @@ reload_or_start_journalling(void)
 static void alert_box(const char *fmt, const char *str)
 {
 #ifdef _WIN32
-	MessageBoxA(NULL, str, "MuPDF Alert", MB_ICONERROR);
+	MessageBoxA(NULL, str, "BiPDF Alert", MB_ICONERROR);
 #else
-	fprintf(stderr, "MuPDF Alert: %s\n", str);
+	fprintf(stderr, "BiPDF Alert: %s\n", str);
 #endif
 }
 
@@ -3416,7 +3416,7 @@ int main(int argc, char **argv)
 				page_tex.h = area.y1 - area.y0;
 			}
 
-			ui_init(page_tex.w, page_tex.h, "MuPDF: Loading...");
+			ui_init(page_tex.w, page_tex.h, "BiPDF: Loading...");
 			ui_input_init(&search_input, "");
 		}
 		fz_catch(ctx)
@@ -3441,7 +3441,7 @@ int main(int argc, char **argv)
 #ifdef _WIN32
 		win_install();
 #endif
-		ui_init(ui.gridsize * 26, ui.gridsize * 26, "MuPDF: Open document");
+		ui_init(ui.gridsize * 26, ui.gridsize * 26, "BiPDF: Open document");
 		ui_input_init(&search_input, "");
 		ui_init_open_file(".", document_filter);
 		ui.dialog = do_open_document_dialog;
