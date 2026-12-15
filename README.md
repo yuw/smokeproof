@@ -23,8 +23,50 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.1.3 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
+
+## Looking inside a PDF
+
+BiPDF can show how a PDF is put together, in the spirit of
+[PDF Analyzer](https://github.com/doraTeX/PDFAnalyzer):
+
+```sh
+bitool inspect commands -a 160,170 document.pdf 3   # what is drawn at a point
+bitool inspect check document.pdf                   # print checks
+bitool inspect fonts -g document.pdf                # fonts and the glyphs used
+bitool inspect glyph -o glyph.svg document.pdf 19 985   # a glyph's outline
+bitool inspect tree document.pdf                    # the object structure
+bitool inspect search document.pdf TrimBox          # find text in the objects
+```
+
+In the viewer, press `D` to open the inspection panel. The window grows wider
+to the right to make room for it, so the panel does not cover the page. Choose
+in its menu what to inspect:
+
+- **Elements at a point**: click the page, and the panel lists what is drawn
+  there, topmost first, and marks the chosen element on the page. Choose a
+  glyph of a text element to see its outline and control points.
+- **Print checks** and **Fonts of the page**, for the page shown.
+- **Structure of the document**: the objects as a tree that opens node by node.
+- **Search the document**: find text in the objects and the content streams;
+  choosing a match shows the object, or goes to the page and shows the line.
+
+See `man bitool-inspect`.
+
+## Language of the viewer
+
+The viewer's interface is in Japanese in a Japanese environment and in English
+everywhere else. To choose the language yourself, start it with `-L`:
+
+```sh
+bipdf-gl -L en document.pdf    # English
+bipdf-gl -L ja document.pdf    # Japanese
+```
+
+The option wins over the environment. Without it, `LC_ALL` and `LC_MESSAGES`
+are asked first, then the system (on macOS, the first of the preferred
+languages), then `LANG`. `bitool` always writes in English.
 
 ## Commands
 
@@ -52,7 +94,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.1.3 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

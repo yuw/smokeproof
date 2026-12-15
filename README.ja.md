@@ -22,8 +22,49 @@ BiPDFはMuPDFにほぼそのまま追従している．いまのところ，違�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがBiPDFを名乗る．** BiPDFが書き出したPDFの`Producer`は
-  `BiPDF 0.1.3 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `BiPDF 0.2.0 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
+
+## PDFの中身を調べる
+
+BiPDFは，[PDF Analyzer](https://github.com/doraTeX/PDFAnalyzer)にならって，PDFの成り立ちを
+調べる機能を持つ．
+
+```sh
+bitool inspect commands -a 160,170 document.pdf 3   # ある位置に描かれているもの
+bitool inspect check document.pdf                   # 印刷用チェック
+bitool inspect fonts -g document.pdf                # フォントと使われたグリフ
+bitool inspect glyph -o glyph.svg document.pdf 19 985   # グリフの輪郭
+bitool inspect tree document.pdf                    # オブジェクトの構造
+bitool inspect search document.pdf TrimBox          # オブジェクトの中の文字列を探す
+```
+
+ビューアーでは，`D`キーで解析パネルを開く．ウィンドウがパネルの幅だけ右に広がるので，
+パネルが紙面を覆うことはない．パネルのメニューで調べるものを選ぶ．
+
+- **Elements at a point**：ページをクリックすると，その位置に描かれているものが上にある
+  ものから順に並び，選んだ要素がページ上で示される．文字の要素ではグリフを選ぶと，
+  その輪郭と制御点が表示される．
+- **Print checks**と**Fonts of the page**：表示中のページの印刷用チェックとフォント．
+- **Structure of the document**：オブジェクトを，節ごとに開いていけるツリーで示す．
+- **Search the document**：オブジェクトとコンテンツストリームから文字列を探す．見つかった
+  箇所を選ぶと，そのオブジェクトを表示するか，該当のページへ移ってその行を表示する．
+
+詳しくは`man bitool-inspect`を参照．
+
+## ビューアーの表示言語
+
+ビューアーの画面は，日本語環境では日本語，それ以外では英語になる．自分で選ぶときは，
+起動時に`-L`を付ける．
+
+```sh
+bipdf-gl -L en document.pdf    # 英語
+bipdf-gl -L ja document.pdf    # 日本語
+```
+
+`-L`の指定は環境より優先される．指定がないときは，まず`LC_ALL`と`LC_MESSAGES`，次に
+システムの設定（macOSでは優先する言語の先頭），最後に`LANG`を見る．`bitool`の出力は
+つねに英語である．
 
 ## コマンド
 
@@ -51,7 +92,7 @@ BiPDFは，基にしているMuPDFのバージョンとは別に，独自のバ�
 
 ```text
 $ bitool -v
-bitool version 0.1.3 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDFのバージョンは[`include/mupdf/bipdf.h`](include/mupdf/bipdf.h)で定義している．

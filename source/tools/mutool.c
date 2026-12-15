@@ -56,6 +56,7 @@ int mugrep_main(int argc, char *argv[]);
 
 int cmapdump_main(int argc, char *argv[]);
 int pdfaudit_main(int argc, char *argv[]);
+int pdfinspect_main(int argc, char *argv[]);
 
 static struct {
 	int (*func)(int argc, char *argv[]);
@@ -74,6 +75,7 @@ static struct {
 	{ pdfcreate_main, "create", "create PDF document" },
 	{ pdfextract_main, "extract", "extract font and image resources" },
 	{ pdfinfo_main, "info", "show information about PDF resources" },
+	{ pdfinspect_main, "inspect", "look inside a PDF: structure, drawing commands, fonts, print checks" },
 	{ pdfmerge_main, "merge", "merge pages from multiple PDF sources into a new PDF" },
 	{ pdfpages_main, "pages", "show information about PDF pages" },
 	{ pdfposter_main, "poster", "split large PDF page into many tiles" },

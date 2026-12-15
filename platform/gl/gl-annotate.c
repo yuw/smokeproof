@@ -50,7 +50,7 @@ static int label_slider(const char *label, int *value, int min, int max)
 	ui_layout(R, NONE, CENTER, 0, 0);
 	changed = ui_slider(value, min, max, 100);
 	ui_layout(L, X, CENTER, 0, 0);
-	ui_label("%s: %d", label, *value);
+	ui_label("%s: %d", ui_tr(label), *value);
 	ui_panel_end();
 	return changed;
 }
@@ -60,7 +60,7 @@ static int label_select(const char *label, const char *id, const char *current, 
 	int changed;
 	ui_panel_begin(0, ui.gridsize, 0, 0, 0);
 	ui_layout(L, NONE, CENTER, 0, 0);
-	ui_label("%s: ", label);
+	ui_label("%s: ", ui_tr(label));
 	ui_layout(T, X, CENTER, 0, 0);
 	changed = ui_select(id, current, options, n);
 	ui_panel_end();
@@ -318,8 +318,8 @@ static void
 ui_start_slow_operation(char *operation, char *progress, int (*step)(int))
 {
 	ui.dialog = slow_operation_dialog;
-	ui_slow_operation_state.operation_text = operation;
-	ui_slow_operation_state.progress_text = progress;
+	ui_slow_operation_state.operation_text = (char *)ui_tr(operation);
+	ui_slow_operation_state.progress_text = (char *)ui_tr(progress);
 	ui_slow_operation_state.i = 0;
 	ui_slow_operation_state.step = step;
 }

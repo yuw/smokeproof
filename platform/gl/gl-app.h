@@ -130,6 +130,14 @@ struct ui
 
 extern struct ui ui;
 
+/* The language of the interface (gl-lang.c). ui_set_language takes "ja",
+ * "en" or "auto" (the same as NULL: decide from the environment), and returns
+ * 0 for a name it does not know. ui_tr gives the text to show for a text
+ * written in English in the source: its translation, or the text itself. */
+int ui_set_language(const char *name);
+int ui_language_is_japanese(void);
+const char *ui_tr(const char *text);
+
 void ui_init_dpi(float override_ui_scale);
 void ui_init(int w, int h, const char *title);
 void ui_quit(void);

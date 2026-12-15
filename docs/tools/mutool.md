@@ -35,6 +35,10 @@ easier to use.
 [mutool show](/tools/mutool-show.md)
 : A tool for displaying the internal objects in a PDF file.
 
+[bitool inspect](/tools/mutool-inspect.md)
+: Look inside a PDF: its object structure, what its pages draw, its fonts and
+glyphs, and print checks. This command is part of BiPDF, not of MuPDF.
+
 [mutool grep](/tools/mutool-grep.md)
 : Search text content of documents.
 
@@ -69,6 +73,7 @@ large poster.
 [**mutool-extract**(1)](mutool-extract.md),
 [**mutool-grep**(1)](mutool-grep.md),
 [**mutool-info**(1)](mutool-info.md),
+[**mutool-inspect**(1)](mutool-inspect.md),
 [**mutool-merge**(1)](mutool-merge.md),
 [**mutool-pages**(1)](mutool-pages.md),
 [**mutool-poster**(1)](mutool-poster.md),

@@ -862,7 +862,7 @@ void ui_label(const char *fmt, ...)
 	va_list ap;
 
 	va_start(ap, fmt);
-	fz_vsnprintf(buf, sizeof buf, fmt, ap);
+	fz_vsnprintf(buf, sizeof buf, ui_tr(fmt), ap);
 	va_end(ap);
 
 	avail = ui_available_width();
@@ -879,7 +879,7 @@ int ui_button(const char *label)
 
 int ui_button_aux(const char *label, int flags)
 {
-	int width = ui_measure_string(label);
+	int width = ui_measure_string(ui_tr(label));
 	fz_irect area = ui_pack(width + 20, ui.gridsize);
 	int text_x = area.x0 + ((area.x1 - area.x0) - width) / 2;
 	int pressed = 0;
@@ -898,7 +898,7 @@ int ui_button_aux(const char *label, int flags)
 	}
 	ui_draw_bevel_rect(area, UI_COLOR_BUTTON, pressed);
 	glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-	ui_draw_string(text_x + pressed, area.y0+3 + pressed, label);
+	ui_draw_string(text_x + pressed, area.y0+3 + pressed, ui_tr(label));
 
 	return !disabled && ui.hot == label && ui.active == label && !ui.down;
 }
@@ -910,14 +910,14 @@ int ui_checkbox(const char *label, int *value)
 
 int ui_checkbox_aux(const char *label, int *value, int flags)
 {
-	int width = ui_measure_string(label);
+	int width = ui_measure_string(ui_tr(label));
 	fz_irect area = ui_pack(13 + 4 + width, ui.lineheight);
 	fz_irect mark = { area.x0, area.y0 + ui.baseline-12, area.x0 + 13, area.y0 + ui.baseline+1 };
 	int pressed = 0;
 	int disabled = (flags & 1);
 
 	glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-	ui_draw_string(mark.x1 + 4, area.y0, label);
+	ui_draw_string(mark.x1 + 4, area.y0, ui_tr(label));
 
 	if (!disabled)
 	{
@@ -1320,7 +1320,7 @@ int ui_popup(const void *id, const char *label, int is_button, int count)
 
 int ui_popup_aux(const void *id, const char *label, int is_button, int count, int flags)
 {
-	int width = ui_measure_string(label);
+	int width = ui_measure_string(ui_tr(label));
 	fz_irect area = ui_pack(width + 22 + 6, ui.gridsize);
 	fz_irect menu_area;
 	int pressed = 0;
@@ -1342,7 +1342,7 @@ int ui_popup_aux(const void *id, const char *label, int is_button, int count, in
 	{
 		ui_draw_bevel_rect(area, UI_COLOR_BUTTON, pressed);
 		glColorHex(disabled? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		ui_draw_string(area.x0 + 6+pressed, area.y0+3+pressed, label);
+		ui_draw_string(area.x0 + 6+pressed, area.y0+3+pressed, ui_tr(label));
 		glBegin(GL_TRIANGLES);
 		glVertex2f(area.x1+pressed-8-10, area.y0+pressed+9);
 		glVertex2f(area.x1+pressed-8, area.y0+pressed+9);
@@ -1354,7 +1354,7 @@ int ui_popup_aux(const void *id, const char *label, int is_button, int count, in
 		fz_irect arrow = { area.x1-22, area.y0+2, area.x1-2, area.y1-2 };
 		ui_draw_bevel_rect(area, UI_COLOR_TEXT_BG, 1);
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		ui_draw_string(area.x0 + 6, area.y0+3, label);
+		ui_draw_string(area.x0 + 6, area.y0+3, ui_tr(label));
 		ui_draw_ibevel_rect(arrow, UI_COLOR_BUTTON, pressed);
 
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
@@ -1413,12 +1413,12 @@ int ui_popup_item_aux(const char *title, int flags)
 		glColorHex(UI_COLOR_TEXT_SEL_BG);
 		glRectf(area.x0, area.y0, area.x1, area.y1);
 		glColorHex(UI_COLOR_TEXT_SEL_FG);
-		ui_draw_string(area.x0 + 4, area.y0, title);
+		ui_draw_string(area.x0 + 4, area.y0, ui_tr(title));
 	}
 	else
 	{
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		ui_draw_string(area.x0 + 4, area.y0, title);
+		ui_draw_string(area.x0 + 4, area.y0, ui_tr(title));
 	}
 
 	return !disabled && ui.hot == title && !ui.down;

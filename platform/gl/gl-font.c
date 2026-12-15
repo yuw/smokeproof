@@ -271,17 +271,41 @@ static float ui_draw_glyph(fz_font *font, float size, int gid, float x, float y)
 	return fz_advance_glyph(ctx, font, gid, 0) * size;
 }
 
+/* BiPDF: find a glyph for a character of the interface.
+ *
+ * A character whose script is "common", such as the prolonged sound mark
+ * U+30FC or the ideographic full stop, names no script to pick a fallback
+ * font by, and came out as a missing glyph in the middle of Japanese text.
+ * Such a character is looked for again in the CJK fonts, the Japanese one
+ * first when the interface is in Japanese. */
+static int ui_encode_character(int c, fz_font **font)
+{
+	int lang = ui_language_is_japanese() ? FZ_LANG_ja : FZ_LANG_UNSET;
+	int gid = fz_encode_character_with_fallback(ctx, g_font, c, 0, lang, font);
+	if (gid == 0 && c >= 0x2000)
+	{
+		fz_font *cjk;
+		int cjk_gid = fz_encode_character_with_fallback(ctx, g_font, c, UCDN_SCRIPT_HAN, FZ_LANG_ja, &cjk);
+		if (cjk_gid > 0)
+		{
+			*font = cjk;
+			return cjk_gid;
+		}
+	}
+	return gid;
+}
+
 float ui_measure_character(int c)
 {
 	fz_font *font;
-	int gid = fz_encode_character_with_fallback(ctx, g_font, c, 0, 0, &font);
+	int gid = ui_encode_character(c, &font);
 	return fz_advance_glyph(ctx, font, gid, 0) * ui.fontsize;
 }
 
 static float ui_draw_character_imp(float x, float y, int c)
 {
 	fz_font *font;
-	int gid = fz_encode_character_with_fallback(ctx, g_font, c, 0, 0, &font);
+	int gid = ui_encode_character(c, &font);
 	return ui_draw_glyph(font, ui.fontsize, gid, x, y);
 }
 
@@ -356,11 +380,56 @@ float ui_measure_string_part(const char *s, const char *e)
 	return w;
 }
 
+/* BiPDF: Japanese text has no spaces to break lines at. A line may also end
+ * between two characters when one of them is a CJK character, except where
+ * that would put a character that must not begin a line (closing brackets,
+ * punctuation, small kana, the prolonged sound mark) at the start of the
+ * next line, or leave one that must not end a line (opening brackets) at the
+ * end of this one. */
+
+static int is_cjk_character(int c)
+{
+	return c >= 0x2E80 && !(c >= 0xFB00 && c < 0xFE30);
+}
+
+static int must_not_begin_line(int c)
+{
+	static const int list[] = {
+		0x3001, 0x3002, 0xFF0C, 0xFF0E, 0x30FB, 0xFF1A, 0xFF1B, 0xFF1F, 0xFF01,
+		0xFF09, 0xFF3D, 0xFF5D, 0x3015, 0x3009, 0x300B, 0x300D, 0x300F, 0x3011,
+		0x30FC, 0x3005, 0x2026, 0x2025,
+		0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087, 0x308E,
+		0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30C3, 0x30E3, 0x30E5, 0x30E7, 0x30EE,
+		',', '.', ')', ']', '}', '!', '?', ':', ';', '%',
+	};
+	int i;
+	for (i = 0; i < (int)nelem(list); i++)
+		if (list[i] == c)
+			return 1;
+	return 0;
+}
+
+static int must_not_end_line(int c)
+{
+	static const int list[] = {
+		0xFF08, 0xFF3B, 0xFF5B, 0x3014, 0x3008, 0x300A, 0x300C, 0x300E, 0x3010,
+		'(', '[', '{',
+	};
+	int i;
+	for (i = 0; i < (int)nelem(list); i++)
+		if (list[i] == c)
+			return 1;
+	return 0;
+}
+
 int ui_break_lines(char *a, struct line *lines, int maxlines, int width, int *maxwidth)
 {
-	char *next, *space = NULL, *b = a;
-	int c, n = 0;
-	float space_x, x = 0, w = 0;
+	/* The last place the line may end: it ends at brk, the next one starts
+	 * at brk_next (past the space, if the break is at one), and the text
+	 * up to brk is brk_x wide. */
+	char *next, *brk = NULL, *brk_next = NULL, *b = a;
+	int c, prev = 0, n = 0;
+	float brk_x = 0, x = 0, w = 0;
 
 	if (maxwidth)
 		*maxwidth = 0;
@@ -380,32 +449,46 @@ int ui_break_lines(char *a, struct line *lines, int maxlines, int width, int *ma
 				*maxwidth = x;
 			a = next;
 			x = 0;
-			space = NULL;
+			brk = NULL;
+			prev = 0;
 		}
 		else
 		{
-			if (c == ' ' && maxlines > 1)
+			if (maxlines > 1)
 			{
-				space = b;
-				space_x = x;
+				if (c == ' ')
+				{
+					brk = b;
+					brk_next = next;
+					brk_x = x;
+				}
+				else if (b > a && prev != ' ' && (is_cjk_character(c) || is_cjk_character(prev)) &&
+					!must_not_begin_line(c) && !must_not_end_line(prev))
+				{
+					brk = brk_next = b;
+					brk_x = x;
+				}
 			}
 
 			w = ui_measure_character(c);
 			if (x + w > width)
 			{
-				if (space)
+				if (brk)
 				{
 					if (lines && n < maxlines)
 					{
 						lines[n].a = a;
-						lines[n].b = space;
+						lines[n].b = brk;
 					}
 					++n;
-					if (maxwidth && *maxwidth < space_x)
-						*maxwidth = space_x;
-					a = next = space + 1;
+					if (maxwidth && *maxwidth < brk_x)
+						*maxwidth = brk_x;
+					a = next = brk_next;
 					x = 0;
-					space = NULL;
+					brk = NULL;
+					prev = 0;
+					b = next;
+					continue;
 				}
 				else
 				{
@@ -419,13 +502,14 @@ int ui_break_lines(char *a, struct line *lines, int maxlines, int width, int *ma
 						*maxwidth = x;
 					a = b;
 					x = w;
-					space = NULL;
+					brk = NULL;
 				}
 			}
 			else
 			{
 				x += w;
 			}
+			prev = c;
 		}
 		b = next;
 	}

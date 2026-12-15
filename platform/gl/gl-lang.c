@@ -1,0 +1,608 @@
+// Copyright (C) 2026 yuw
+//
+// This file is part of BiPDF, a modified version of MuPDF.
+//
+// BiPDF is free software: you can redistribute it and/or modify it under the
+// terms of the GNU Affero General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version.
+//
+// BiPDF is distributed in the hope that it will be useful, but WITHOUT ANY
+// WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+// details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with BiPDF. If not, see <https://www.gnu.org/licenses/agpl-3.0.en.html>
+
+/*
+	The language of the viewer's interface: Japanese where the user's
+	environment is Japanese, English everywhere else, unless the -L option
+	chose one.
+
+	The text in the source is English. The widgets look their labels up
+	here (see ui_tr) and draw the Japanese text when there is one, so the
+	code that calls them does not have to change. Names that belong to
+	PDF itself -- annotation types, icons, line endings, box names, color
+	spaces -- are not translated.
+
+	A translation of a format string takes the same arguments in the same
+	order as the English.
+*/
+
+#include "gl-app.h"
+
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+#endif
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+struct pair { const char *en, *ja; };
+
+static struct pair table[] = {
+	/* Buttons used all over */
+	{ "Okay", "OK" },
+	{ "Cancel", "キャンセル" },
+	{ "Quit", "終了" },
+	{ "Discard", "破棄" },
+	{ "Reload", "再読み込み" },
+	{ "Save", "保存" },
+	{ "Open", "開く" },
+	{ "Replace", "置き換える" },
+	{ "Close", "閉じる" },
+	{ "Delete", "削除" },
+	{ "Clear", "消去" },
+	{ "Done", "完了" },
+	{ "Edit", "編集" },
+	{ "Sign", "署名" },
+	{ "Undo", "取り消す" },
+	{ "Redo", "やり直す" },
+	{ "None", "なし" },
+	{ "%s: %d", "%s：%d" },
+	{ "%s: ", "%s：" },
+
+	/* The main window */
+	{ "Do you want to open this external link?", "この外部リンクを開きますか？" },
+	{ "BiPDF %s (a fork of MuPDF %s)", "BiPDF %s（MuPDF %sのフォーク）" },
+	{ "%C The document has unsaved changes. Are you sure you want to quit?",
+		"%C 文書に保存していない変更があります．終了しますか？" },
+	{ "%C The document has unsaved changes. Are you sure you want to reload?",
+		"%C 文書に保存していない変更があります．読み込み直しますか？" },
+	{ "Password:", "パスワード：" },
+	{ "Undo history:", "取り消しの履歴：" },
+	{ "Original Document", "元の文書" },
+	{ "Config...", "構成…" },
+	{ "Layers:", "レイヤー：" },
+	{ "Searching page %d...", "%dページを検索中…" },
+	{ "Searching chapter %d page %d...", "第%d章の%dページを検索中…" },
+	{ "Search:", "検索：" },
+	{ "Ignore case", "大文字と小文字を区別しない" },
+	{ "Ignore diacritics", "ダイアクリティカルマークを区別しない" },
+	{ "Regexp", "正規表現" },
+	{ "Select a document to open:", "開く文書を選んでください：" },
+
+	/* Document information */
+	{ "File: %s\n\n", "ファイル：%s\n\n" },
+	{ "Title: %s\n", "タイトル：%s\n" },
+	{ "Author: %s\n", "作成者：%s\n" },
+	{ "Format: %s\n", "形式：%s\n" },
+	{ "Encryption: %s\n", "暗号化：%s\n" },
+	{ "PDF Creator: %s\n", "PDFの作成元：%s\n" },
+	{ "PDF Producer: %s\n", "PDFの変換元：%s\n" },
+	{ "Subject: %s\n", "サブタイトル：%s\n" },
+	{ "Keywords: %s\n", "キーワード：%s\n" },
+	{ "Creation date: %s\n", "作成日：%s\n" },
+	{ "Modification date: %s\n", "更新日：%s\n" },
+	{ "Permissions: %s\n", "許可：%s\n" },
+	{ "print, ", "印刷，" },
+	{ "copy, ", "コピー，" },
+	{ "edit, ", "編集，" },
+	{ "annotate, ", "注釈，" },
+	{ "form, ", "フォーム，" },
+	{ "accessibility, ", "アクセシビリティ，" },
+	{ "assemble, ", "ページの組み替え，" },
+	{ "print-hq, ", "高品質の印刷，" },
+	{ "none", "なし" },
+	{ ", ", "，" },
+	{ "doc, ", "文書，" },
+	{ "user, ", "ユーザー，" },
+	{ "PDF %sdocument with %d update%s\n", "PDF文書%s（更新%d回）%s\n" },
+	{ "linearized ", "（リニアライズ済み）" },
+	{ "Change history seems valid.\n", "変更の履歴は正しいようです．\n" },
+	{ "Invalid changes made to the document in the last update.\n", "最後の更新で，文書に不正な変更が加えられています．\n" },
+	{ "Invalid changes made to the document in the penultimate update.\n", "最後から2番目の更新で，文書に不正な変更が加えられています．\n" },
+	{ "Invalid changes made to the document %d updates ago.\n", "%d回前の更新で，文書に不正な変更が加えられています．\n" },
+	{ "Signature %d: CERT: %s, DIGEST: %s%s\n", "署名%d：証明書：%s，ダイジェスト：%s%s\n" },
+	{ ", Changed since", "，署名後に変更あり" },
+	{ "Signature %d: Unsigned\n", "署名%d：未署名\n" },
+	{ "Signature %d: Error\n", "署名%d：エラー\n" },
+	{ "No updates since document creation\n", "文書の作成後に更新はありません\n" },
+	{ "Document changes conform to permissions\n", "文書の変更は許可の範囲内です\n" },
+	{ "Document permissions violated %d updates ago\n", "%d回前の更新で，文書の許可に反する変更があります\n" },
+	{ "Page: %d / %d\n", "ページ：%d / %d\n" },
+	{ "Page Label: %s\n", "ページ番号の表記：%s\n" },
+	{ "Size: %d x %d (%s - %s)\n", "大きさ：%d x %d（%s，%s）\n" },
+	{ "Size: %d x %d (%s)\n", "大きさ：%d x %d（%s）\n" },
+	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
+	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
+	{ "on", "オン" },
+	{ "off", "オフ" },
+	{ "Em size: %g\n", "emの大きさ：%g\n" },
+	{ "CSS: %s\n", "CSS：%s\n" },
+
+	/* The inspection panel */
+	{ "Inspect page %d", "%dページの解析" },
+	{ "#%d of %d\n", "#%d（全%d件）\n" },
+	{ "Elements at a point", "クリックした位置の要素" },
+	{ "Print checks", "印刷用チェック" },
+	{ "Fonts of the page", "ページのフォント" },
+	{ "Structure of the document", "文書の構造" },
+	{ "Search the document", "文書の検索" },
+	{ "This page cannot be inspected.", "このページは解析できません．" },
+	{ "Click the page to see what is drawn there.", "ページをクリックすると，その位置に描かれているものを表示します．" },
+	{ "Nothing is drawn at this point.", "この位置には何も描かれていません．" },
+	{ "This object cannot be shown.", "このオブジェクトは表示できません．" },
+	{ "Choose a match: one in an object shows the object, one in a page goes to the page.",
+		"見つかった箇所を選んでください．オブジェクトの中ならそのオブジェクトを表示し，ページの中ならそのページへ移ります．" },
+	{ "Type text and press Return to search the objects and the content streams.",
+		"文字列を入力してReturnを押すと，オブジェクトとコンテンツストリームを検索します．" },
+	{ "Open the tree with the triangles; choose an entry to see its object.",
+		"三角でツリーを開きます．項目を選ぶと，そのオブジェクトを表示します．" },
+	{ "1 element at %g, %g pt:", "1件の要素（%g, %g pt）：" },
+	{ "%d elements at %g, %g pt:", "%d件の要素（%g, %g pt）：" },
+	{ "Elements at the point clicked:", "クリックした位置の要素：" },
+	{ "Glyphs (choose one to see its outline):", "グリフ（選ぶと輪郭を表示）：" },
+	{ "  MISSING (.notdef)", "  欠損（.notdef）" },
+	{ "glyph %d, CID %d, U+%04X %s", "グリフ%d，CID %d，U+%04X %s" },
+	{ "glyph %d, CID %d, no Unicode value", "グリフ%d，CID %d，Unicodeの値なし" },
+	{ "Back to the details", "詳細に戻る" },
+	{ "ink bounds %.0f %.0f %.0f %.0f", "インク境界 %.0f %.0f %.0f %.0f" },
+	{ "advance %.0f (1000 to the em)", "送り幅 %.0f（1emを1000とする）" },
+	{ "This glyph has no outline.", "このグリフには輪郭がありません．" },
+	{ "Matches:", "見つかった箇所：" },
+	{ "1 match:", "1件：" },
+	{ "%d matches:", "%d件：" },
+	{ "%d matches; the first %d:", "%d件（先頭の%d件を表示）：" },
+	{ "object %d: %s", "オブジェクト%d：%s" },
+	{ "page %d, line %d: %s", "%dページ，%d行：%s" },
+	{ "form %d, line %d: %s", "フォーム%d，%d行：%s" },
+	{ "object %d\n", "オブジェクト%d\n" },
+	{ "\nstream: %d bytes when decoded, binary\n", "\nストリーム：展開後%dバイト，バイナリ\n" },
+	{ "\nstream: %d bytes when decoded; from line %d:\n", "\nストリーム：展開後%dバイト．%d行から：\n" },
+	{ "\nstream: %d bytes when decoded; the beginning:\n", "\nストリーム：展開後%dバイト．先頭の部分：\n" },
+	{ "\nstream: %d bytes when decoded:\n", "\nストリーム：展開後%dバイト：\n" },
+
+	/* Saving */
+	{ "PDF write options:", "PDFの書き出しの設定：" },
+	{ "Snapshot", "スナップショット" },
+	{ "High Security", "高セキュリティ" },
+	{ "WARNING: High Security saving is a lossy procedure! Keep your original file safe.",
+		"警告：高セキュリティでの保存は元に戻せない変換です．元のファイルを残しておいてください．" },
+	{ "Resolution:", "解像度：" },
+	{ "OCR Language:", "OCRの言語：" },
+	{ "Incremental", "増分保存" },
+	{ "WARNING: Saving non-incrementally will break existing signatures",
+		"警告：増分保存にしないと，既存の署名が無効になります" },
+	{ "WARNING: Saving will break existing signatures", "警告：保存すると，既存の署名が無効になります" },
+	{ "Pretty-print", "読みやすく整形" },
+	{ "Ascii", "ASCIIで書く" },
+	{ "Decompress", "展開する" },
+	{ "Compress", "圧縮する" },
+	{ "Compress images", "画像を圧縮する" },
+	{ "Compress fonts", "フォントを圧縮する" },
+	{ "Object streams", "オブジェクトストリーム" },
+	{ "Preserve metadata", "メタデータを保つ" },
+	{ "Linearize", "リニアライズ" },
+	{ "Garbage collect", "不要なオブジェクトを除く" },
+	{ "Clean syntax", "構文を整える" },
+	{ "Sanitize syntax", "構文を検査して直す" },
+	{ "Encryption:", "暗号化：" },
+	{ "Keep", "そのまま" },
+	{ "RC4, 40 bit", "RC4，40ビット" },
+	{ "RC4, 128 bit", "RC4，128ビット" },
+	{ "AES, 128 bit", "AES，128ビット" },
+	{ "AES, 256 bit", "AES，256ビット" },
+	{ "User password:", "ユーザーパスワード：" },
+	{ "Owner password:", "オーナーパスワード：" },
+	{ "%s failed: %s", "%sに失敗しました：%s" },
+	{ "Initializing.", "準備しています．" },
+	{ "Finalizing.", "仕上げています．" },
+	{ "%s: %d / %d", "%s：%d / %d" },
+	{ "Page", "ページ" },
+	{ "High Security Save", "高セキュリティでの保存" },
+	{ "Redacting all pages in document.", "文書の全ページを墨消ししています．" },
+	{ "Marking all search results for redaction.", "検索結果のすべてに墨消しの印を付けています．" },
+	{ "Select where to save the snapshot:", "スナップショットの保存先を選んでください：" },
+	{ "Select where to save the redacted document:", "墨消しした文書の保存先を選んでください：" },
+	{ "Select where to save the signed document:", "署名した文書の保存先を選んでください：" },
+	{ "Select where to save the document:", "文書の保存先を選んでください：" },
+	{ "Save attachment as:", "添付ファイルの保存先：" },
+	{ "Select file to attach:", "添付するファイルを選んでください：" },
+	{ "Select file for customized stamp:", "スタンプに使うファイルを選んでください：" },
+	{ "Do you want to replace it?", "置き換えますか？" },
+	{ "%C File %s already exists!", "%C ファイル%sはすでにあります．" },
+
+	/* The annotation editor */
+	{ "Author: %s", "作成者：%s" },
+	{ "Date: %s", "日付：%s" },
+	{ "Flags: %s", "フラグ：%s" },
+	{ "Flags:", "フラグ：" },
+	{ "Contents:", "内容：" },
+	{ "Create...", "作成…" },
+	{ "Popup: %d 0 R", "ポップアップ：%d 0 R" },
+	{ "Caption", "キャプション" },
+	{ "QuadPoints: %d", "QuadPoints：%d" },
+	{ "Vertices: %d", "頂点：%d" },
+	{ "InkList: %d strokes", "InkList：%d本の線" },
+	{ "Image...", "画像…" },
+	{ "Save...", "保存…" },
+	{ "Embed...", "埋め込む…" },
+	{ "Save PDF...", "PDFを保存…" },
+	{ "Intent", "用途" },
+	{ "Border", "枠線" },
+	{ "Style", "線種" },
+	{ "Effect", "効果" },
+	{ "Callout", "引き出し線の端" },
+	{ "Language", "言語" },
+	{ "Text Align", "行そろえ" },
+	{ "Text Font", "フォント" },
+	{ "Text Size", "文字サイズ" },
+	{ "Text Color", "文字の色" },
+	{ "Line End 1", "線の始点" },
+	{ "Line End 2", "線の終点" },
+	{ "Leader", "補助線" },
+	{ "Icon", "アイコン" },
+	{ "Color", "色" },
+	{ "InteriorColor", "内側の色" },
+	{ "Opacity", "不透明度" },
+	{ "Left", "左" },
+	{ "Center", "中央" },
+	{ "Right", "右" },
+	{ "Solid", "実線" },
+	{ "Dashed", "破線" },
+	{ "Dotted", "点線" },
+	{ "Small clouds", "小さい雲形" },
+	{ "Large clouds", "大きい雲形" },
+	{ "Enormous clouds", "特大の雲形" },
+	{ "Aqua", "水色" },
+	{ "Black", "黒" },
+	{ "Blue", "青" },
+	{ "Fuchsia", "赤紫" },
+	{ "Gray", "灰色" },
+	{ "Green", "緑" },
+	{ "Lime", "黄緑" },
+	{ "Maroon", "栗色" },
+	{ "Navy", "紺" },
+	{ "Olive", "オリーブ" },
+	{ "Orange", "オレンジ" },
+	{ "Purple", "紫" },
+	{ "Red", "赤" },
+	{ "Silver", "銀色" },
+	{ "Teal", "青緑" },
+	{ "White", "白" },
+	{ "Yellow", "黄" },
+
+	/* The redaction editor */
+	{ "Add Redaction", "墨消しを追加" },
+	{ "Mark search in page", "ページ内の検索結果に印を付ける" },
+	{ "Mark search in document", "文書内の検索結果に印を付ける" },
+	{ "When Redacting:", "墨消しするとき：" },
+	{ "Draw black boxes", "黒い四角を描く" },
+	{ "Keep images", "画像を残す" },
+	{ "Remove images", "画像を取り除く" },
+	{ "Erase pixels", "画素を消す" },
+	{ "Keep line art", "線画を残す" },
+	{ "Remove covered line art", "覆われた線画を取り除く" },
+	{ "Remove touched line art", "かかった線画を取り除く" },
+	{ "Remove text", "文字を取り除く" },
+	{ "Keep text", "文字を残す" },
+	{ "Remove invisible text", "見えない文字を取り除く" },
+	{ "Redact Page", "ページを墨消し" },
+	{ "Redact Document", "文書を墨消し" },
+
+	/* Forms and signatures */
+	{ "Signed document successfully.", "文書に署名しました．" },
+	{ "Signature cleared successfully.", "署名を消去しました．" },
+	{ "Select an image for use in signature:", "署名に使う画像を選んでください：" },
+	{ "Preview:", "プレビュー：" },
+	{ "Graphic:", "図：" },
+	{ "Name", "名前" },
+	{ "Image", "画像" },
+	{ "Select image", "画像を選ぶ" },
+	{ "Text:", "文字：" },
+	{ "Labels", "見出し" },
+	{ "Common name", "一般名" },
+	{ "Distinguished name", "識別名" },
+	{ "Date", "日付" },
+	{ "Logo", "ロゴ" },
+	{ "Reason:", "理由：" },
+	{ "Location:", "場所：" },
+	{ "Select a certificate file to sign with:", "署名に使う証明書のファイルを選んでください：" },
+	{ "Would you like to sign this field?", "このフィールドに署名しますか？" },
+	{ "Signature field is read-only.", "この署名フィールドは読み取り専用です．" },
+	{ "Distinguished name: %s.", "識別名：%s" },
+	{ "Certificate error: %s", "証明書のエラー：%s" },
+	{ "Certificate is trusted.", "証明書は信頼されています．" },
+	{ "Digest error: %s", "ダイジェストのエラー：%s" },
+	{ "The signature is valid, but there have been edits since signing.",
+		"署名は有効ですが，署名のあとに編集されています．" },
+	{ "The signature is valid, and there have been no edits since signing.",
+		"署名は有効で，署名のあとに編集されていません．" },
+	{ "The fields signed by this signature have unsaved changes that will invalidate the signature.",
+		"この署名の対象のフィールドに，署名を無効にする未保存の変更があります．" },
+	{ "The fields signed by this signature are unchanged.",
+		"この署名の対象のフィールドは変更されていません．" },
+	{ "This signature was invalidated in the last update by the signed fields being changed.",
+		"この署名は，最後の更新で対象のフィールドが変更されたため無効になりました．" },
+	{ "This signature was invalidated in the penultimate update by the signed fields being changed.",
+		"この署名は，最後から2番目の更新で対象のフィールドが変更されたため無効になりました．" },
+	{ "This signature was invalidated %d updates ago by the signed fields being changed.",
+		"この署名は，%d回前の更新で対象のフィールドが変更されたため無効になりました．" },
+
+	/* The key bindings shown by F1 */
+	{
+		"The middle mouse button (scroll wheel button) pans the document view. "
+		"The right mouse button selects a region and copies the marked text to the clipboard."
+		"\n"
+		"\n"
+		"F1 - show this message\n"
+		"` F12 - show javascript console\n"
+		"i - show document information\n"
+		"o - show document outline\n"
+		"u - show undo history\n"
+		"Y - show layer list\n"
+		"a - show annotation editor\n"
+		"D - inspect what the page draws, its fonts, print checks and the structure of the document\n"
+		"R - show redaction editor\n"
+		"x - show mouse coordinates\n"
+		"L - highlight links\n"
+		"F - highlight form fields\n"
+		"r - reload file\n"
+		"S - save file (only for PDF)\n"
+		"q - quit\n"
+		"\n"
+		"< - decrease E-book font size\n"
+		"> - increase E-book font size\n"
+		"B - cycle between MediaBox, CropBox, ArtBox, etc.\n"
+		"A - toggle anti-aliasing\n"
+		"I - toggle inverted color mode\n"
+		"C - toggle tinted color mode\n"
+		"E - toggle ICC color management\n"
+		"e - toggle spot color emulation\n"
+		"c - toggle document/user css\n"
+		"\n"
+		"f - fullscreen window\n"
+		"w - shrink wrap window\n"
+		"W - fit to width\n"
+		"H - fit to height\n"
+		"Z - fit to page\n"
+		"z - reset zoom\n"
+		"[number] z - set zoom resolution in DPI\n"
+		"plus - zoom in\n"
+		"minus - zoom out\n"
+		"[ - rotate counter-clockwise\n"
+		"] - rotate clockwise\n"
+		"arrow keys - scroll in small increments\n"
+		"h, j, k, l - scroll in small increments\n"
+		"\n"
+		"b - smart move backward\n"
+		"space - smart move forward\n"
+		"comma or page up - go backward\n"
+		"period or page down - go forward\n"
+		"g - go to first page\n"
+		"G - go to last page\n"
+		"[number] g - go to page number\n"
+		"\n"
+		"m - save current location in history\n"
+		"t - go backward in history\n"
+		"T - go forward in history\n"
+		"[number] m - save current location in numbered bookmark\n"
+		"[number] t - go to numbered bookmark\n"
+		"\n"
+		"/ - search for text forward\n"
+		"? - search for text backward\n"
+		"n - repeat search\n"
+		"N - repeat search in reverse direction"
+		,
+		"マウスの中ボタン（ホイールのボタン）で，表示位置を動かします．"
+		"右ボタンで範囲を選ぶと，その中の文字をクリップボードにコピーします．"
+		"\n"
+		"\n"
+		"F1 - この説明を表示\n"
+		"` F12 - JavaScriptのコンソールを表示\n"
+		"i - 文書の情報を表示\n"
+		"o - 目次を表示\n"
+		"u - 取り消しの履歴を表示\n"
+		"Y - レイヤーの一覧を表示\n"
+		"a - 注釈の編集パネルを表示\n"
+		"D - 解析パネルを表示（ページが描くもの，フォント，印刷用チェック，文書の構造）\n"
+		"R - 墨消しの編集パネルを表示\n"
+		"x - マウスの座標を表示\n"
+		"L - リンクを強調\n"
+		"F - フォームのフィールドを強調\n"
+		"r - ファイルを読み込み直す\n"
+		"S - ファイルを保存（PDFのみ）\n"
+		"q - 終了\n"
+		"\n"
+		"< - 電子書籍の文字を小さく\n"
+		"> - 電子書籍の文字を大きく\n"
+		"B - MediaBox，CropBox，ArtBoxなどを順に切り替え\n"
+		"A - アンチエイリアスの切り替え\n"
+		"I - 色の反転の切り替え\n"
+		"C - 色味をつけた表示の切り替え\n"
+		"E - ICCカラーマネジメントの切り替え\n"
+		"e - 特色のエミュレーションの切り替え\n"
+		"c - 文書のCSSとユーザーのCSSの切り替え\n"
+		"\n"
+		"f - 全画面表示\n"
+		"w - ウィンドウをページの大きさに合わせる\n"
+		"W - 幅に合わせる\n"
+		"H - 高さに合わせる\n"
+		"Z - ページ全体を表示\n"
+		"z - 拡大率を元に戻す\n"
+		"[数] z - 表示の解像度（DPI）を指定\n"
+		"プラス - 拡大\n"
+		"マイナス - 縮小\n"
+		"[ - 左に回転\n"
+		"] - 右に回転\n"
+		"矢印キー - 少しずつスクロール\n"
+		"h, j, k, l - 少しずつスクロール\n"
+		"\n"
+		"b - 前へ（読む順に戻る）\n"
+		"スペース - 次へ（読む順に進む）\n"
+		"コンマまたはPage Up - 前のページ\n"
+		"ピリオドまたはPage Down - 次のページ\n"
+		"g - 最初のページ\n"
+		"G - 最後のページ\n"
+		"[数] g - 指定したページ\n"
+		"\n"
+		"m - いまの位置を履歴に保存\n"
+		"t - 履歴を戻る\n"
+		"T - 履歴を進む\n"
+		"[数] m - いまの位置を番号つきのしおりに保存\n"
+		"[数] t - 番号つきのしおりへ移動\n"
+		"\n"
+		"/ - 前方へ文字を検索\n"
+		"? - 後方へ文字を検索\n"
+		"n - 検索を繰り返す\n"
+		"N - 逆向きに検索を繰り返す"
+	},
+};
+
+static int lang_ja = 0;
+static int lang_ready = 0;
+static int table_sorted = 0;
+
+static int cmp_pair(const void *a, const void *b)
+{
+	return strcmp(((const struct pair *)a)->en, ((const struct pair *)b)->en);
+}
+
+static int is_japanese(const char *s)
+{
+	return s && (s[0] == 'j' || s[0] == 'J') && (s[1] == 'a' || s[1] == 'A') &&
+		(s[2] == 0 || s[2] == '_' || s[2] == '-' || s[2] == '.' || s[2] == '@');
+}
+
+/* An environment variable that names a language: not empty, and not the
+ * "C" or "POSIX" locale, which says nothing about the user. */
+static const char *env_language(const char *name)
+{
+	const char *s = getenv(name);
+	if (!s || !s[0] || !strcmp(s, "C") || !strcmp(s, "POSIX") || !strncmp(s, "C.", 2))
+		return NULL;
+	return s;
+}
+
+/*
+	Is the environment Japanese?
+
+	LC_ALL and LC_MESSAGES are asked first: setting them is a statement
+	about the language of messages. Then the system: on macOS the first of
+	the preferred languages, on Windows the language of the user interface.
+	LANG comes last, because on macOS it is often unset, or set for other
+	reasons than the language the user reads.
+*/
+static int detect_japanese(void)
+{
+	const char *s;
+
+	if ((s = env_language("LC_ALL")) != NULL)
+		return is_japanese(s);
+	if ((s = env_language("LC_MESSAGES")) != NULL)
+		return is_japanese(s);
+
+#ifdef __APPLE__
+	{
+		CFArrayRef langs = CFLocaleCopyPreferredLanguages();
+		if (langs)
+		{
+			int known = 0, ja = 0;
+			if (CFArrayGetCount(langs) > 0)
+			{
+				char buf[32];
+				CFStringRef first = CFArrayGetValueAtIndex(langs, 0);
+				if (CFStringGetCString(first, buf, sizeof buf, kCFStringEncodingUTF8))
+				{
+					known = 1;
+					ja = is_japanese(buf);
+				}
+			}
+			CFRelease(langs);
+			if (known)
+				return ja;
+		}
+	}
+#endif
+
+#ifdef _WIN32
+	return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_JAPANESE;
+#else
+	if ((s = env_language("LANG")) != NULL)
+		return is_japanese(s);
+	return 0;
+#endif
+}
+
+int ui_set_language(const char *name)
+{
+	if (name && is_japanese(name))
+		lang_ja = 1;
+	else if (name && (!strcmp(name, "en") || !strncmp(name, "en_", 3) || !strncmp(name, "en-", 3)))
+		lang_ja = 0;
+	else if (!name || !strcmp(name, "auto"))
+		lang_ja = detect_japanese();
+	else
+		return 0;
+	lang_ready = 1;
+	return 1;
+}
+
+int ui_language_is_japanese(void)
+{
+	if (!lang_ready)
+		ui_set_language(NULL);
+	return lang_ja;
+}
+
+const char *ui_tr(const char *text)
+{
+	struct pair key, *found;
+
+	if (!text || !text[0] || !ui_language_is_japanese())
+		return text;
+
+	if (!table_sorted)
+	{
+		qsort(table, nelem(table), sizeof table[0], cmp_pair);
+		table_sorted = 1;
+	}
+
+	key.en = text;
+	key.ja = NULL;
+	found = bsearch(&key, table, nelem(table), sizeof table[0], cmp_pair);
+	if (found)
+		return found->ja;
+
+	/* To find text that has no translation yet. */
+	if (getenv("BIPDF_LANG_DEBUG"))
+	{
+		static const char *seen[256];
+		static int nseen = 0;
+		int i;
+		for (i = 0; i < nseen; i++)
+			if (seen[i] == text)
+				return text;
+		if (nseen < (int)nelem(seen))
+			seen[nseen++] = text;
+		fprintf(stderr, "untranslated: %s\n", text);
+	}
+	return text;
+}

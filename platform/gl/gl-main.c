@@ -22,6 +22,7 @@
 
 #include "gl-app.h"
 #include "mupdf/bipdf.h"
+#include "mupdf/bipdf-inspect.h"
 
 #include <limits.h>
 #include <string.h>
@@ -238,6 +239,7 @@ static int canvas_y = 0, canvas_h = 100;
 
 static int outline_w = 14; /* to be scaled by lineheight */
 static int annotate_w = 12; /* to be scaled by lineheight */
+static int inspect_w = 22; /* to be scaled by lineheight */
 
 static int outline_start_x = 0;
 
@@ -263,6 +265,7 @@ static int showlinks = 0;
 static int showsearch = 0;
 static int showcoord = 0;
 int showannotate = 0;
+static int showinspect = 0;
 int showform = 0;
 
 #if FZ_ENABLE_JS
@@ -634,6 +637,7 @@ static char *help_dialog_text =
 	"u - show undo history\n"
 	"Y - show layer list\n"
 	"a - show annotation editor\n"
+	"D - inspect what the page draws, its fonts, print checks and the structure of the document\n"
 	"R - show redaction editor\n"
 	"x - show mouse coordinates\n"
 	"L - highlight links\n"
@@ -698,7 +702,7 @@ static void help_dialog(void)
 		ui.dialog = NULL;
 	ui_spacer();
 	ui_layout(ALL, BOTH, CENTER, ui.padsize, ui.padsize);
-	ui_label_with_scrollbar(help_dialog_text, 0, 0, &scroll, NULL);
+	ui_label_with_scrollbar((char *)ui_tr(help_dialog_text), 0, 0, &scroll, NULL);
 	ui_dialog_end();
 }
 
@@ -738,7 +742,7 @@ void ui_show_error_dialog(const char *fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
-	fz_vsnprintf(error_message, sizeof error_message, fmt, ap);
+	fz_vsnprintf(error_message, sizeof error_message, ui_tr(fmt), ap);
 	va_end(ap);
 	ui.dialog = error_dialog;
 }
@@ -758,7 +762,7 @@ void ui_show_warning_dialog(const char *fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
-	fz_vsnprintf(warning_message, sizeof warning_message, fmt, ap);
+	fz_vsnprintf(warning_message, sizeof warning_message, ui_tr(fmt), ap);
 	va_end(ap);
 	ui.dialog = warning_dialog;
 }
@@ -908,9 +912,15 @@ static void clear_selected_annot(void)
 	ui_select_annot(NULL);
 }
 
+static void inspect_clear(void);
+static void inspect_reset_document(void);
+
 void load_page(void)
 {
 	fz_irect area;
+
+	/* What was inspected belongs to the page being replaced. */
+	inspect_clear();
 
 	clear_selected_annot();
 
@@ -1396,7 +1406,7 @@ static void do_undo(void)
 		const char *op;
 
 		if (i == 0)
-			op = "Original Document";
+			op = ui_tr("Original Document");
 		else
 			op = pdf_undoredo_step(ctx, pdf, i-1);
 		if (ui_list_item(&list, (void *)(intptr_t)(i+1), op, i <= pos))
@@ -1690,6 +1700,8 @@ static void shrinkwrap(void)
 		w += outline_w + 4;
 	if (showannotate)
 		w += annotate_w;
+	if (showinspect)
+		w += inspect_w;
 #if FZ_ENABLE_JS
 	if (showconsole)
 		h += console_h;
@@ -1826,6 +1838,9 @@ static void load_document(void)
 
 	fz_drop_outline(ctx, outline);
 	outline = NULL;
+	/* The tree and the search results belong to the document being replaced. */
+	inspect_reset_document();
+
 	fz_drop_document(ctx, doc);
 	doc = NULL;
 
@@ -2074,6 +2089,996 @@ void toggle_annotate(int mode)
 			showannotate = ANNOTATE_MODE_NONE;
 		if (canvas_w == page_tex.w && canvas_h == page_tex.h)
 			shrinkwrap();
+	}
+}
+
+/*
+	BiPDF: the inspection panel.
+
+	With the panel open, a click on the page lists what is drawn at that
+	point, topmost first; choosing an entry shows everything known about it
+	and marks it on the page. The buttons show the print checks, the fonts
+	and the page object of the current page instead.
+*/
+
+enum { INSPECT_MAX_HITS = 64 };
+
+enum { INSPECT_ELEMENTS, INSPECT_CHECKS, INSPECT_FONTS, INSPECT_STRUCTURE, INSPECT_SEARCH };
+
+static int inspect_mode = INSPECT_ELEMENTS;
+static int inspect_goto = -1; /* a page to go to, chosen in the panel */
+static int inspect_glyph_show = 0; /* the panel shows a glyph, not the details */
+
+static void inspect_report(int which);
+
+static bipdf_item_list *inspect_list = NULL;
+static fz_location inspect_loc = { -1, -1 };
+static int inspect_hits[INSPECT_MAX_HITS];
+static int inspect_nhits = 0;
+static int inspect_sel = -1; /* index into the item list */
+static char *inspect_text = NULL;
+static int inspect_scroll = 0;
+static fz_point inspect_point;
+static int inspect_has_point = 0;
+
+static void inspect_set_text(const char *text)
+{
+	fz_free(ctx, inspect_text);
+	inspect_text = NULL;
+	inspect_text = fz_strdup(ctx, text ? ui_tr(text) : "");
+	inspect_scroll = 0;
+	inspect_glyph_show = 0;
+}
+
+static void inspect_clear(void)
+{
+	bipdf_drop_item_list(ctx, inspect_list);
+	inspect_list = NULL;
+	inspect_loc = fz_make_location(-1, -1);
+	inspect_nhits = 0;
+	inspect_sel = -1;
+	inspect_has_point = 0;
+}
+
+/* The items of the current page, or NULL if it cannot be inspected. */
+static bipdf_item_list *inspect_items(void)
+{
+	if (!pdf || !page)
+		return NULL;
+	if (inspect_list && eqloc(inspect_loc, currentpage))
+		return inspect_list;
+
+	inspect_clear();
+	fz_try(ctx)
+	{
+		inspect_list = bipdf_inspect_page(ctx, page);
+		inspect_loc = currentpage;
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		inspect_set_text("This page cannot be inspected.");
+		return NULL;
+	}
+
+	/* A new page: the reports are about the page, so make them again. What
+	 * the structure and search modes show is about the document, and stays. */
+	if (inspect_mode == INSPECT_ELEMENTS)
+		inspect_set_text("Click the page to see what is drawn there.");
+	else if (inspect_mode == INSPECT_CHECKS)
+		inspect_report(0);
+	else if (inspect_mode == INSPECT_FONTS)
+		inspect_report(1);
+	return inspect_list;
+}
+
+/* The panel must not cover what the window shows: opening it makes the
+ * window wider by the width of the panel, to the right, and closing it takes
+ * that width away again. A window that would reach past the right edge of the
+ * screen is moved to the left first, and moved back when the panel closes. */
+
+static int inspect_grown = 0; /* how much wider the window is for the panel */
+static int inspect_moved = 0; /* how far left the window was moved for it */
+
+static void inspect_fit_window(void)
+{
+	int want = showinspect ? inspect_w : 0;
+	int x, y, w, h, full_w;
+
+	if (isfullscreen)
+	{
+		/* There is no room to add: the panel takes its width from the
+		 * page. What the window gained before stays as it is. */
+		return;
+	}
+	if (want == inspect_grown)
+		return;
+
+	x = glutGet(GLUT_WINDOW_X);
+	y = glutGet(GLUT_WINDOW_Y);
+	w = glutGet(GLUT_WINDOW_WIDTH);
+	h = glutGet(GLUT_WINDOW_HEIGHT);
+	full_w = glutGet(GLUT_SCREEN_WIDTH);
+
+	if (want > 0)
+	{
+		int grow = want - inspect_grown;
+		int over;
+
+		/* No wider than the screen. */
+		if (full_w > 0 && w + grow > full_w)
+			grow = fz_maxi(0, full_w - w);
+		over = full_w > 0 ? x + w + grow - full_w : 0;
+		if (over > 0)
+		{
+			int move = fz_mini(over, fz_maxi(0, x));
+			inspect_moved += move;
+			glutPositionWindow(x - move, y);
+		}
+		inspect_grown += grow;
+		glutReshapeWindow(w + grow, h);
+	}
+	else
+	{
+		glutReshapeWindow(fz_maxi(w - inspect_grown, 100), h);
+		if (inspect_moved > 0)
+			glutPositionWindow(x + inspect_moved, y);
+		inspect_grown = inspect_moved = 0;
+	}
+}
+
+static void close_inspect(void)
+{
+	if (showinspect)
+	{
+		showinspect = 0;
+		inspect_clear();
+		inspect_fit_window();
+	}
+}
+
+static void toggle_inspect(void)
+{
+	if (!pdf)
+		return;
+	if (showinspect)
+	{
+		close_inspect();
+		return;
+	}
+	/* The annotation panel gives way; the window keeps its own width. */
+	showannotate = ANNOTATE_MODE_NONE;
+	showinspect = 1;
+	inspect_fit_window();
+}
+
+static void inspect_select(int index)
+{
+	bipdf_item_list *list = inspect_items();
+	fz_buffer *buf = NULL;
+
+	fz_var(buf);
+
+	if (!list || index < 0 || index >= list->len)
+		return;
+	inspect_sel = index;
+	fz_try(ctx)
+	{
+		buf = fz_new_buffer(ctx, 512);
+		fz_append_printf(ctx, buf, ui_tr("#%d of %d\n"), index, list->len);
+		bipdf_format_item_details(ctx, buf, &list->items[index]);
+		inspect_set_text(fz_string_from_buffer(ctx, buf));
+	}
+	fz_always(ctx)
+		fz_drop_buffer(ctx, buf);
+	fz_catch(ctx)
+		fz_report_error(ctx);
+}
+
+/* Show one of the reports about the page: 0 print checks, 1 fonts. */
+static void inspect_report(int which)
+{
+	bipdf_item_list *list = inspect_items();
+	fz_buffer *buf = NULL;
+	fz_output *out = NULL;
+
+	fz_var(buf);
+	fz_var(out);
+
+	if (!list)
+		return;
+	inspect_sel = -1;
+	fz_try(ctx)
+	{
+		buf = fz_new_buffer(ctx, 1024);
+		out = fz_new_output_with_buffer(ctx, buf);
+		if (which == 0)
+		{
+			int n = bipdf_print_checks(ctx, out, page, list, 300);
+			if (ui_language_is_japanese())
+				fz_write_printf(ctx, out, "確認が必要な点：%d件（!の印）\n", n);
+			else
+				fz_write_printf(ctx, out, "%d finding%s to look at (marked with !)\n", n, n == 1 ? "" : "s");
+		}
+		else
+			bipdf_print_page_fonts(ctx, out, page, list);
+		fz_close_output(ctx, out);
+		inspect_set_text(fz_string_from_buffer(ctx, buf));
+	}
+	fz_always(ctx)
+	{
+		fz_drop_output(ctx, out);
+		fz_drop_buffer(ctx, buf);
+	}
+	fz_catch(ctx)
+		fz_report_error(ctx);
+}
+
+/* Clicks on the page, and the mark around the chosen element. */
+static void do_inspect_canvas(fz_irect canvas_area)
+{
+	static int inspect_id;
+	bipdf_item_list *list = inspect_items();
+
+	if (!list)
+		return;
+
+	if (inspect_mode == INSPECT_ELEMENTS && ui_mouse_inside(canvas_area) && ui_mouse_inside(view_page_area))
+	{
+		if (!ui.active && ui.down)
+		{
+			ui.active = &inspect_id;
+			inspect_point = fz_transform_point_xy(ui.x, ui.y, view_page_inv_ctm);
+			inspect_has_point = 1;
+			inspect_nhits = bipdf_hit_items(list, inspect_point, inspect_hits, INSPECT_MAX_HITS);
+			if (inspect_nhits > 0)
+				inspect_select(inspect_hits[0]);
+			else
+			{
+				inspect_sel = -1;
+				inspect_set_text("Nothing is drawn at this point.");
+			}
+		}
+	}
+
+	if (inspect_sel >= 0 && inspect_sel < list->len)
+	{
+		fz_rect r = fz_transform_rect(list->items[inspect_sel].bbox, view_page_ctm);
+		glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+		glEnable(GL_BLEND);
+		glColor4f(0.25f, 0, 0, 0.25f);
+		glRectf(r.x0, r.y0, r.x1, r.y1);
+		glDisable(GL_BLEND);
+		glColor4f(1, 0, 0, 1);
+		glBegin(GL_LINE_LOOP);
+		glVertex2f(r.x0 - 0.5f, r.y0 - 0.5f);
+		glVertex2f(r.x1 + 0.5f, r.y0 - 0.5f);
+		glVertex2f(r.x1 + 0.5f, r.y1 + 0.5f);
+		glVertex2f(r.x0 - 0.5f, r.y1 + 0.5f);
+		glEnd();
+	}
+}
+
+/* The structure of the document, as a tree that opens node by node. */
+
+struct inspect_node
+{
+	pdf_obj *obj; /* kept */
+	char label[128];
+	int depth;
+	int open;
+	int branch;
+};
+
+static struct inspect_node *inspect_nodes = NULL;
+static int inspect_node_len = 0, inspect_node_cap = 0;
+static int inspect_node_sel = -1;
+
+static void inspect_make_label(char *label, size_t size, const char *key, pdf_obj *val)
+{
+	char value[80];
+	pdf_obj *res = pdf_resolve_indirect(ctx, val);
+
+	value[0] = 0;
+	if (pdf_is_dict(ctx, res))
+		fz_snprintf(value, sizeof value, "<< %d >>", pdf_dict_len(ctx, res));
+	else if (pdf_is_array(ctx, res))
+		fz_snprintf(value, sizeof value, "[ %d ]", pdf_array_len(ctx, res));
+	else
+	{
+		/* pdf_sprint_obj gives a new string when the value does not fit. */
+		size_t len;
+		char *text = pdf_sprint_obj(ctx, value, sizeof value, &len, res, 1, 1);
+		if (text != value)
+		{
+			fz_strlcpy(value, text, sizeof value);
+			fz_free(ctx, text);
+		}
+	}
+
+	if (pdf_is_indirect(ctx, val))
+		fz_snprintf(label, size, "%s %d 0 R%s  %s", key, pdf_to_num(ctx, val), pdf_is_stream(ctx, val) ? " stream" : "", value);
+	else
+		fz_snprintf(label, size, "%s %s", key, value);
+}
+
+static void inspect_insert_node(int at, const char *key, pdf_obj *val, int depth)
+{
+	struct inspect_node *node;
+	pdf_obj *res = pdf_resolve_indirect(ctx, val);
+
+	if (inspect_node_len == inspect_node_cap)
+	{
+		int cap = inspect_node_cap ? inspect_node_cap * 2 : 64;
+		inspect_nodes = fz_realloc_array(ctx, inspect_nodes, cap, struct inspect_node);
+		inspect_node_cap = cap;
+	}
+	memmove(&inspect_nodes[at + 1], &inspect_nodes[at], (inspect_node_len - at) * sizeof *inspect_nodes);
+	inspect_node_len++;
+
+	node = &inspect_nodes[at];
+	node->obj = pdf_keep_obj(ctx, val);
+	node->depth = depth;
+	node->open = 0;
+	node->branch = (pdf_is_dict(ctx, res) && pdf_dict_len(ctx, res) > 0) || (pdf_is_array(ctx, res) && pdf_array_len(ctx, res) > 0);
+	inspect_make_label(node->label, sizeof node->label, key, val);
+}
+
+/* Insert the children of obj at index at; returns how many. */
+static int inspect_insert_children(int at, pdf_obj *obj, int depth)
+{
+	char key[64];
+	int i, n = 0;
+
+	obj = pdf_resolve_indirect(ctx, obj);
+	if (pdf_is_dict(ctx, obj))
+	{
+		n = pdf_dict_len(ctx, obj);
+		for (i = 0; i < n; i++)
+		{
+			fz_snprintf(key, sizeof key, "/%s", pdf_to_name(ctx, pdf_dict_get_key(ctx, obj, i)));
+			inspect_insert_node(at + i, key, pdf_dict_get_val(ctx, obj, i), depth);
+		}
+	}
+	else if (pdf_is_array(ctx, obj))
+	{
+		n = pdf_array_len(ctx, obj);
+		for (i = 0; i < n; i++)
+		{
+			fz_snprintf(key, sizeof key, "[%d]", i);
+			inspect_insert_node(at + i, key, pdf_array_get(ctx, obj, i), depth);
+		}
+	}
+	return n;
+}
+
+static void inspect_close_node(int index)
+{
+	int depth = inspect_nodes[index].depth;
+	int end = index + 1;
+	int i;
+
+	while (end < inspect_node_len && inspect_nodes[end].depth > depth)
+		end++;
+	for (i = index + 1; i < end; i++)
+		pdf_drop_obj(ctx, inspect_nodes[i].obj);
+	memmove(&inspect_nodes[index + 1], &inspect_nodes[end], (inspect_node_len - end) * sizeof *inspect_nodes);
+	inspect_node_len -= end - index - 1;
+	if (inspect_node_sel > index)
+		inspect_node_sel = inspect_node_sel >= end ? inspect_node_sel - (end - index - 1) : index;
+}
+
+/* Everything known about one object: its value and, for a stream, what it
+ * holds, from the beginning or from a little before the line given. */
+static void inspect_show_object(pdf_obj *obj, int line)
+{
+	fz_buffer *buf = NULL;
+	fz_buffer *stm = NULL;
+	char *text = NULL;
+
+	fz_var(buf);
+	fz_var(stm);
+	fz_var(text);
+
+	fz_try(ctx)
+	{
+		pdf_obj *res = pdf_resolve_indirect(ctx, obj);
+		size_t len;
+
+		buf = fz_new_buffer(ctx, 1024);
+		if (pdf_is_indirect(ctx, obj))
+			fz_append_printf(ctx, buf, ui_tr("object %d\n"), pdf_to_num(ctx, obj));
+		text = pdf_sprint_obj(ctx, NULL, 0, &len, res, 0, 1);
+		fz_append_string(ctx, buf, text);
+		fz_append_string(ctx, buf, "\n");
+
+		if (pdf_is_stream(ctx, obj))
+		{
+			unsigned char *data;
+			size_t n, i, start = 0, show, binary = 0;
+			int first = 1;
+
+			stm = pdf_load_stream(ctx, obj);
+			n = fz_buffer_storage(ctx, stm, &data);
+
+			/* Start three lines before the line asked for. */
+			while (first + 3 < line && start < n)
+			{
+				unsigned char *eol = memchr(data + start, '\n', n - start);
+				if (!eol)
+					break;
+				start = eol - data + 1;
+				first++;
+			}
+			if (start >= n)
+			{
+				start = 0;
+				first = 1;
+			}
+
+			show = n - start < 6000 ? n - start : 6000;
+			for (i = 0; i < show; i++)
+				if (data[start + i] >= 127 || (data[start + i] < 32 && data[start + i] != '\n' && data[start + i] != '\r' && data[start + i] != '\t'))
+					binary++;
+			if (binary * 20 > show)
+				fz_append_printf(ctx, buf, ui_tr("\nstream: %d bytes when decoded, binary\n"), (int)n);
+			else
+			{
+				if (first > 1)
+					fz_append_printf(ctx, buf, ui_tr("\nstream: %d bytes when decoded; from line %d:\n"), (int)n, first);
+				else
+					fz_append_printf(ctx, buf, ui_tr(show < n ? "\nstream: %d bytes when decoded; the beginning:\n" : "\nstream: %d bytes when decoded:\n"), (int)n);
+				for (i = 0; i < show; i++)
+				{
+					int c = data[start + i];
+					if (line > 0 && (i == 0 || data[start + i - 1] == '\n'))
+					{
+						fz_append_string(ctx, buf, first == line ? "> " : "  ");
+						first++;
+					}
+					fz_append_byte(ctx, buf, (c >= 127 || (c < 32 && c != '\n')) ? ' ' : c);
+				}
+				fz_append_string(ctx, buf, "\n");
+			}
+		}
+		inspect_set_text(fz_string_from_buffer(ctx, buf));
+	}
+	fz_always(ctx)
+	{
+		fz_free(ctx, text);
+		fz_drop_buffer(ctx, stm);
+		fz_drop_buffer(ctx, buf);
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		inspect_set_text("This object cannot be shown.");
+	}
+}
+
+/* The results of a search of the whole document. */
+
+struct inspect_match
+{
+	int where, page, num, line;
+	char label[200];
+};
+
+enum { INSPECT_MAX_MATCHES = 1000 };
+
+static struct inspect_match *inspect_matches = NULL;
+static int inspect_match_len = 0;
+static int inspect_match_total = -1; /* -1 before the first search */
+static int inspect_match_sel = -1;
+static struct input inspect_search_input;
+static int inspect_search_ready = 0;
+static int inspect_search_nocase = 0;
+
+static void inspect_add_match(fz_context *ctx_, void *arg, int where, int pageno, int num, int line, const char *excerpt)
+{
+	struct inspect_match *m;
+
+	if (inspect_match_len == INSPECT_MAX_MATCHES)
+		return;
+	m = &inspect_matches[inspect_match_len++];
+	m->where = where;
+	m->page = pageno;
+	m->num = num;
+	m->line = line;
+	if (where == BIPDF_IN_OBJECT)
+		fz_snprintf(m->label, sizeof m->label, ui_tr("object %d: %s"), num, excerpt);
+	else if (where == BIPDF_IN_PAGE)
+		fz_snprintf(m->label, sizeof m->label, ui_tr("page %d, line %d: %s"), pageno, line, excerpt);
+	else
+		fz_snprintf(m->label, sizeof m->label, ui_tr("form %d, line %d: %s"), num, line, excerpt);
+}
+
+static void inspect_run_search(void)
+{
+	fz_try(ctx)
+	{
+		if (!inspect_matches)
+			inspect_matches = fz_malloc_array(ctx, INSPECT_MAX_MATCHES, struct inspect_match);
+		inspect_match_len = 0;
+		inspect_match_sel = -1;
+		inspect_match_total = bipdf_search(ctx, pdf, inspect_search_input.text, inspect_search_nocase, inspect_add_match, NULL);
+		inspect_set_text("Choose a match: one in an object shows the object, one in a page goes to the page.");
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		inspect_match_total = 0;
+	}
+}
+
+static void inspect_reset_document(void)
+{
+	int i;
+	for (i = 0; i < inspect_node_len; i++)
+		pdf_drop_obj(ctx, inspect_nodes[i].obj);
+	inspect_node_len = 0;
+	inspect_node_sel = -1;
+	inspect_match_len = 0;
+	inspect_match_total = -1;
+	inspect_match_sel = -1;
+	inspect_clear();
+}
+
+/* The outline of one glyph, with its control points. */
+
+static fz_font *inspect_glyph_font = NULL;
+static int inspect_glyph_gid, inspect_glyph_cid, inspect_glyph_ucs;
+
+struct glyph_view
+{
+	float scale, ox, oy;
+	fz_point cur;
+	int pass; /* 0 outline, 1 handles, 2 points */
+	int on, off;
+};
+
+static fz_point glyph_xy(struct glyph_view *v, float x, float y)
+{
+	return fz_make_point(v->ox + x * v->scale, v->oy - y * v->scale);
+}
+
+static void glyph_square(struct glyph_view *v, float x, float y)
+{
+	fz_point p = glyph_xy(v, x, y);
+	glColor4f(0, 0.35f, 0.8f, 1);
+	glRectf(p.x - 3, p.y - 3, p.x + 3, p.y + 3);
+	v->on++;
+}
+
+static void glyph_ring(struct glyph_view *v, float x, float y)
+{
+	fz_point p = glyph_xy(v, x, y);
+	glColor4f(0.8f, 0.2f, 0, 1);
+	glBegin(GL_LINE_LOOP);
+	glVertex2f(p.x - 3, p.y - 3);
+	glVertex2f(p.x + 3, p.y - 3);
+	glVertex2f(p.x + 3, p.y + 3);
+	glVertex2f(p.x - 3, p.y + 3);
+	glEnd();
+	v->off++;
+}
+
+static void glyph_segment(struct glyph_view *v, float x0, float y0, float x1, float y1)
+{
+	fz_point a = glyph_xy(v, x0, y0), b = glyph_xy(v, x1, y1);
+	glBegin(GL_LINES);
+	glVertex2f(a.x, a.y);
+	glVertex2f(b.x, b.y);
+	glEnd();
+}
+
+static void glyph_moveto(fz_context *ctx_, void *arg, float x, float y)
+{
+	struct glyph_view *v = arg;
+	if (v->pass == 2)
+		glyph_square(v, x, y);
+	v->cur = fz_make_point(x, y);
+}
+
+static void glyph_lineto(fz_context *ctx_, void *arg, float x, float y)
+{
+	struct glyph_view *v = arg;
+	if (v->pass == 0)
+	{
+		glColor4f(0, 0, 0, 1);
+		glyph_segment(v, v->cur.x, v->cur.y, x, y);
+	}
+	else if (v->pass == 2)
+		glyph_square(v, x, y);
+	v->cur = fz_make_point(x, y);
+}
+
+static void glyph_curveto(fz_context *ctx_, void *arg, float x1, float y1, float x2, float y2, float x3, float y3)
+{
+	struct glyph_view *v = arg;
+	if (v->pass == 0)
+	{
+		float px = v->cur.x, py = v->cur.y;
+		int i;
+		glColor4f(0, 0, 0, 1);
+		for (i = 1; i <= 24; i++)
+		{
+			float t = i / 24.0f, u = 1 - t;
+			float x = u*u*u*v->cur.x + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3;
+			float y = u*u*u*v->cur.y + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3;
+			glyph_segment(v, px, py, x, y);
+			px = x;
+			py = y;
+		}
+	}
+	else if (v->pass == 1)
+	{
+		glColor4f(0.8f, 0.2f, 0, 1);
+		glyph_segment(v, v->cur.x, v->cur.y, x1, y1);
+		glyph_segment(v, x3, y3, x2, y2);
+	}
+	else
+	{
+		glyph_ring(v, x1, y1);
+		glyph_ring(v, x2, y2);
+		glyph_square(v, x3, y3);
+	}
+	v->cur = fz_make_point(x3, y3);
+}
+
+static void glyph_closepath(fz_context *ctx_, void *arg)
+{
+}
+
+static const fz_path_walker glyph_walker = { glyph_moveto, glyph_lineto, glyph_curveto, glyph_closepath };
+
+/* Drawn in the panel, in place of the details, so that the page stays in view. */
+static void do_inspect_glyph(void)
+{
+	fz_path *path = NULL;
+	fz_irect area;
+	char name[64] = "";
+	char utf[8] = "";
+
+	fz_var(path);
+
+	if (inspect_glyph_ucs >= 32)
+		utf[fz_runetochar(utf, inspect_glyph_ucs)] = 0;
+	ui_label("%s", fz_font_name(ctx, inspect_glyph_font));
+	if (inspect_glyph_ucs >= 0)
+		ui_label("glyph %d, CID %d, U+%04X %s", inspect_glyph_gid, inspect_glyph_cid, inspect_glyph_ucs, utf);
+	else
+		ui_label("glyph %d, CID %d, no Unicode value", inspect_glyph_gid, inspect_glyph_cid);
+
+	ui_layout(B, NONE, S, ui.padsize, ui.padsize);
+	if (ui_button("Back to the details"))
+		inspect_glyph_show = 0;
+
+	fz_try(ctx)
+	{
+		struct glyph_view v = { 0 };
+		fz_rect bbox = fz_empty_rect;
+		float adv;
+
+		if (inspect_glyph_gid >= 0)
+			path = fz_outline_glyph(ctx, inspect_glyph_font, inspect_glyph_gid, fz_identity);
+		adv = inspect_glyph_gid >= 0 ? fz_advance_glyph(ctx, inspect_glyph_font, inspect_glyph_gid, 0) : 0;
+		if (path)
+			bbox = fz_bound_path(ctx, path, NULL, fz_identity);
+		if (inspect_glyph_gid >= 0)
+			fz_get_glyph_name(ctx, inspect_glyph_font, inspect_glyph_gid, name, sizeof name);
+
+		ui_layout(B, X, W, ui.padsize, ui.padsize);
+		if (path)
+		{
+			ui_label("ink bounds %.0f %.0f %.0f %.0f", bbox.x0 * 1000, bbox.y0 * 1000, bbox.x1 * 1000, bbox.y1 * 1000);
+			ui_label("advance %.0f (1000 to the em)", adv * 1000);
+		}
+		else
+			ui_label("This glyph has no outline.");
+
+		ui_layout(ALL, BOTH, CENTER, ui.padsize, ui.padsize);
+		area = ui_pack(0, 0);
+		glColor4f(1, 1, 1, 1);
+		glRectf(area.x0, area.y0, area.x1, area.y1);
+
+		if (path)
+		{
+			/* Fit the em square, the advance and the ink into the area. */
+			float x0 = fz_min(0, bbox.x0) - 0.06f, x1 = fz_max(fz_max(1, adv), bbox.x1) + 0.06f;
+			float y0 = fz_min(-0.12f, bbox.y0) - 0.06f, y1 = fz_max(0.88f, bbox.y1) + 0.06f;
+			float sx = (area.x1 - area.x0) / (x1 - x0), sy = (area.y1 - area.y0) / (y1 - y0);
+			fz_point a, b;
+
+			v.scale = fz_min(sx, sy);
+			v.ox = area.x0 + ((area.x1 - area.x0) - (x1 - x0) * v.scale) / 2 - x0 * v.scale;
+			v.oy = area.y1 - ((area.y1 - area.y0) - (y1 - y0) * v.scale) / 2 + y0 * v.scale;
+
+			glScissor(area.x0, ui.window_h - area.y1, area.x1 - area.x0, area.y1 - area.y0);
+			glEnable(GL_SCISSOR_TEST);
+
+			/* The baseline, the origin and the advance. */
+			glColor4f(0.6f, 0.6f, 0.6f, 1);
+			a = glyph_xy(&v, x0, 0);
+			b = glyph_xy(&v, x1, 0);
+			glBegin(GL_LINES);
+			glVertex2f(a.x, a.y);
+			glVertex2f(b.x, b.y);
+			a = glyph_xy(&v, 0, y0);
+			b = glyph_xy(&v, 0, y1);
+			glVertex2f(a.x, a.y);
+			glVertex2f(b.x, b.y);
+			a = glyph_xy(&v, adv, y0);
+			b = glyph_xy(&v, adv, y1);
+			glVertex2f(a.x, a.y);
+			glVertex2f(b.x, b.y);
+			glEnd();
+
+			for (v.pass = 0; v.pass < 3; v.pass++)
+				fz_walk_path(ctx, path, &glyph_walker, &v);
+
+			glDisable(GL_SCISSOR_TEST);
+		}
+	}
+	fz_always(ctx)
+		fz_drop_path(ctx, path);
+	fz_catch(ctx)
+		fz_report_error(ctx);
+}
+
+static void inspect_open_glyph(const bipdf_item *it, int k)
+{
+	fz_drop_font(ctx, inspect_glyph_font);
+	inspect_glyph_font = fz_keep_font(ctx, it->font);
+	inspect_glyph_gid = it->gid[k];
+	inspect_glyph_cid = it->cid[k];
+	inspect_glyph_ucs = it->ucs[k];
+	inspect_glyph_show = 1;
+}
+
+/* The panel */
+
+static const char *inspect_mode_names[] = {
+	"Elements at a point",
+	"Print checks",
+	"Fonts of the page",
+	"Structure of the document",
+	"Search the document",
+};
+
+static void inspect_set_mode(int mode)
+{
+	inspect_mode = mode;
+	inspect_sel = -1;
+	switch (mode)
+	{
+	case INSPECT_ELEMENTS:
+		inspect_nhits = 0;
+		inspect_has_point = 0;
+		inspect_set_text("Click the page to see what is drawn there.");
+		break;
+	case INSPECT_CHECKS:
+		inspect_report(0);
+		break;
+	case INSPECT_FONTS:
+		inspect_report(1);
+		break;
+	case INSPECT_STRUCTURE:
+		if (inspect_node_len == 0)
+		{
+			fz_try(ctx)
+				inspect_insert_children(0, pdf_trailer(ctx, pdf), 0);
+			fz_catch(ctx)
+				fz_report_error(ctx);
+		}
+		inspect_node_sel = -1;
+		inspect_set_text("Open the tree with the triangles; choose an entry to see its object.");
+		break;
+	case INSPECT_SEARCH:
+		if (!inspect_search_ready)
+		{
+			ui_input_init(&inspect_search_input, "");
+			inspect_search_ready = 1;
+		}
+		inspect_set_text("Type text and press Return to search the objects and the content streams.");
+		break;
+	}
+}
+
+static void do_inspect_elements(bipdf_item_list *list)
+{
+	static struct list hit_list, glyph_list;
+	const bipdf_item *sel = NULL;
+	int i;
+
+	if (inspect_has_point && inspect_nhits == 1)
+		ui_label("1 element at %g, %g pt:", inspect_point.x, inspect_point.y);
+	else if (inspect_has_point)
+		ui_label("%d elements at %g, %g pt:", inspect_nhits, inspect_point.x, inspect_point.y);
+	else
+		ui_label("Elements at the point clicked:");
+
+	ui_list_begin(&hit_list, list ? inspect_nhits : 0, 0, ui.lineheight * 6 + 4);
+	for (i = 0; list && i < inspect_nhits; i++)
+	{
+		char label[200];
+		fz_buffer *buf = NULL;
+		int index = inspect_hits[i];
+
+		fz_var(buf);
+
+		label[0] = 0;
+		fz_try(ctx)
+		{
+			buf = fz_new_buffer(ctx, 256);
+			fz_append_printf(ctx, buf, "#%d ", index);
+			bipdf_format_item(ctx, buf, &list->items[index]);
+			fz_strlcpy(label, fz_string_from_buffer(ctx, buf), sizeof label);
+		}
+		fz_always(ctx)
+			fz_drop_buffer(ctx, buf);
+		fz_catch(ctx)
+			fz_report_error(ctx);
+
+		if (ui_list_item(&hit_list, &inspect_hits[i], label, index == inspect_sel))
+			inspect_select(index);
+	}
+	ui_list_end(&hit_list);
+
+	/* The glyphs of a text element; choosing one shows its outline. */
+	if (list && inspect_sel >= 0 && inspect_sel < list->len)
+		sel = &list->items[inspect_sel];
+	if (sel && sel->font && sel->nglyphs > 0)
+	{
+		ui_label("Glyphs (choose one to see its outline):");
+		ui_list_begin(&glyph_list, sel->nglyphs, 0, ui.lineheight * 4 + 4);
+		for (i = 0; i < sel->nglyphs; i++)
+		{
+			char label[80];
+			char utf[8] = "";
+			if (sel->ucs[i] >= 32)
+				utf[fz_runetochar(utf, sel->ucs[i])] = 0;
+			const char *missing = sel->gid[i] == 0 ? ui_tr("  MISSING (.notdef)") : "";
+			if (sel->ucs[i] >= 0)
+				fz_snprintf(label, sizeof label, "%s  gid %d  cid %d  U+%04X%s", utf, sel->gid[i], sel->cid[i], sel->ucs[i], missing);
+			else
+				fz_snprintf(label, sizeof label, "gid %d  cid %d%s", sel->gid[i], sel->cid[i], missing);
+			if (ui_list_item(&glyph_list, &sel->gid[i], label, 0))
+				inspect_open_glyph(sel, i);
+		}
+		ui_list_end(&glyph_list);
+	}
+}
+
+static void do_inspect_structure(void)
+{
+	static struct list tree_list;
+	int toggled = -1, chosen = -1;
+	int i;
+
+	ui_tree_begin(&tree_list, inspect_node_len, 0, ui.lineheight * 16 + 4, 1);
+	for (i = 0; i < inspect_node_len; i++)
+	{
+		struct inspect_node *node = &inspect_nodes[i];
+		int was_open = node->open;
+		if (ui_tree_item(&tree_list, node, node->label, i == inspect_node_sel, node->depth, node->branch, &node->open))
+			chosen = i;
+		if (node->open != was_open)
+			toggled = i;
+	}
+	ui_tree_end(&tree_list);
+
+	/* Change the tree only once it has been drawn. */
+	fz_try(ctx)
+	{
+		if (toggled >= 0)
+		{
+			struct inspect_node *node = &inspect_nodes[toggled];
+			if (!node->branch)
+				node->open = 0;
+			else if (node->open)
+			{
+				if (node->depth < 60)
+					inspect_insert_children(toggled + 1, node->obj, node->depth + 1);
+				if (inspect_node_sel > toggled)
+					inspect_node_sel = -1;
+			}
+			else
+				inspect_close_node(toggled);
+		}
+		else if (chosen >= 0)
+		{
+			inspect_node_sel = chosen;
+			inspect_show_object(inspect_nodes[chosen].obj, 0);
+		}
+	}
+	fz_catch(ctx)
+		fz_report_error(ctx);
+}
+
+static void do_inspect_search(void)
+{
+	static struct list match_list;
+	int chosen = -1;
+	int i;
+
+	if (ui_input(&inspect_search_input, 0, 1) == UI_INPUT_ACCEPT)
+	{
+		inspect_run_search();
+		ui.focus = NULL;
+	}
+	ui_checkbox("Ignore case", &inspect_search_nocase);
+
+	if (inspect_match_total < 0)
+		ui_label("Matches:");
+	else if (inspect_match_total > inspect_match_len)
+		ui_label("%d matches; the first %d:", inspect_match_total, inspect_match_len);
+	else if (inspect_match_total == 1)
+		ui_label("1 match:");
+	else
+		ui_label("%d matches:", inspect_match_total);
+
+	ui_list_begin(&match_list, inspect_match_len, 0, ui.lineheight * 12 + 4);
+	for (i = 0; i < inspect_match_len; i++)
+		if (ui_list_item(&match_list, &inspect_matches[i], inspect_matches[i].label, i == inspect_match_sel))
+			chosen = i;
+	ui_list_end(&match_list);
+
+	if (chosen >= 0)
+	{
+		struct inspect_match *m = &inspect_matches[chosen];
+		pdf_obj *ref = NULL;
+
+		fz_var(ref);
+
+		inspect_match_sel = chosen;
+		if (m->where == BIPDF_IN_PAGE && m->page - 1 != currentpage.page)
+		{
+			/* The panel is drawn after the page of this frame has been
+			 * settled: go there at the start of the next one. */
+			inspect_goto = m->page - 1;
+			glutPostRedisplay();
+		}
+		fz_try(ctx)
+		{
+			ref = pdf_new_indirect(ctx, pdf, m->num, 0);
+			inspect_show_object(ref, m->line);
+		}
+		fz_always(ctx)
+			pdf_drop_obj(ctx, ref);
+		fz_catch(ctx)
+			fz_report_error(ctx);
+	}
+}
+
+static void do_inspect_panel(void)
+{
+	bipdf_item_list *list = inspect_items();
+	int choice;
+
+	bipdf_set_japanese(ui_language_is_japanese());
+
+	ui_layout(T, X, NW, ui.padsize, ui.padsize);
+	ui_label("Inspect page %d", currentpage.page + 1);
+
+	choice = ui_select("Inspect/Mode", inspect_mode_names[inspect_mode], inspect_mode_names, nelem(inspect_mode_names));
+	if (choice >= 0)
+		inspect_set_mode(choice);
+
+	if (inspect_mode == INSPECT_ELEMENTS)
+		do_inspect_elements(list);
+	else if (inspect_mode == INSPECT_STRUCTURE)
+		do_inspect_structure();
+	else if (inspect_mode == INSPECT_SEARCH)
+		do_inspect_search();
+
+	if (inspect_mode == INSPECT_ELEMENTS && inspect_glyph_show && inspect_glyph_font)
+		do_inspect_glyph();
+	else
+	{
+		ui_layout(ALL, BOTH, NW, ui.padsize, ui.padsize);
+		if (inspect_text)
+			ui_label_with_scrollbar(inspect_text, 0, 0, &inspect_scroll, NULL);
 	}
 }
 
@@ -2396,8 +3401,9 @@ static void do_app(void)
 		{
 		case KEY_ESCAPE: clear_search(); ui_select_annot(NULL); break;
 		case KEY_F1: ui.dialog = help_dialog; break;
-		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
-		case 'R': toggle_annotate(ANNOTATE_MODE_REDACT); break;
+		case 'a': close_inspect(); toggle_annotate(ANNOTATE_MODE_NORMAL); break;
+		case 'D': toggle_inspect(); break;
+		case 'R': close_inspect(); toggle_annotate(ANNOTATE_MODE_REDACT); break;
 		case 'o': toggle_outline(); break;
 		case 'u': toggle_undo(); break;
 		case 'Y': toggle_layers(); break;
@@ -2639,7 +3645,7 @@ static fz_buffer *format_info_text()
 	fz_buffer *out = fz_new_buffer(ctx, 4096);
 	pdf_document *pdoc = pdf_specifics(ctx, doc);
 	sigs_list list = { 0, 0, NULL };
-	char buf[100];
+	char buf[1024]; /* BiPDF: room for the Japanese text, three bytes a character */
 
 	if (pdoc)
 	{
@@ -2649,16 +3655,16 @@ static fz_buffer *format_info_text()
 		pdf_walk_tree(ctx, form_fields, PDF_NAME(Kids), process_sigs, NULL, &list, &ft_list[0], &ft);
 	}
 
-	fz_append_printf(ctx, out, "File: %s\n\n", filename);
+	fz_append_printf(ctx, out, ui_tr("File: %s\n\n"), filename);
 
 	if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_TITLE, buf, sizeof buf) > 0)
-		fz_append_printf(ctx, out, "Title: %s\n", buf);
+		fz_append_printf(ctx, out, ui_tr("Title: %s\n"), buf);
 	if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_AUTHOR, buf, sizeof buf) > 0)
-		fz_append_printf(ctx, out, "Author: %s\n", buf);
+		fz_append_printf(ctx, out, ui_tr("Author: %s\n"), buf);
 	if (fz_lookup_metadata(ctx, doc, FZ_META_FORMAT, buf, sizeof buf) > 0)
-		fz_append_printf(ctx, out, "Format: %s\n", buf);
+		fz_append_printf(ctx, out, ui_tr("Format: %s\n"), buf);
 	if (fz_lookup_metadata(ctx, doc, FZ_META_ENCRYPTION, buf, sizeof buf) > 0)
-		fz_append_printf(ctx, out, "Encryption: %s\n", buf);
+		fz_append_printf(ctx, out, ui_tr("Encryption: %s\n"), buf);
 
 	fz_append_string(ctx, out, "\n");
 
@@ -2667,63 +3673,63 @@ static fz_buffer *format_info_text()
 		int updates = pdf_count_versions(ctx, pdoc);
 
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_CREATOR, buf, sizeof buf) > 0)
-			fz_append_printf(ctx, out, "PDF Creator: %s\n", buf);
+			fz_append_printf(ctx, out, ui_tr("PDF Creator: %s\n"), buf);
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_PRODUCER, buf, sizeof buf) > 0)
-			fz_append_printf(ctx, out, "PDF Producer: %s\n", buf);
+			fz_append_printf(ctx, out, ui_tr("PDF Producer: %s\n"), buf);
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_SUBJECT, buf, sizeof buf) > 0)
-			fz_append_printf(ctx, out, "Subject: %s\n", buf);
+			fz_append_printf(ctx, out, ui_tr("Subject: %s\n"), buf);
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_KEYWORDS, buf, sizeof buf) > 0)
-			fz_append_printf(ctx, out, "Keywords: %s\n", buf);
+			fz_append_printf(ctx, out, ui_tr("Keywords: %s\n"), buf);
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_CREATIONDATE, buf, sizeof buf) > 0)
 		{
 			const char *s = format_date(pdf_parse_date(ctx, buf));
 			if (s)
-				fz_append_printf(ctx, out, "Creation date: %s\n", s);
+				fz_append_printf(ctx, out, ui_tr("Creation date: %s\n"), s);
 		}
 		if (fz_lookup_metadata(ctx, doc, FZ_META_INFO_MODIFICATIONDATE, buf, sizeof buf) > 0)
 		{
 			const char *s = format_date(pdf_parse_date(ctx, buf));
 			if (s)
-				fz_append_printf(ctx, out, "Modification date: %s\n", s);
+				fz_append_printf(ctx, out, ui_tr("Modification date: %s\n"), s);
 		}
 
 		buf[0] = 0;
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_PRINT))
-			fz_strlcat(buf, "print, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("print, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_COPY))
-			fz_strlcat(buf, "copy, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("copy, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_EDIT))
-			fz_strlcat(buf, "edit, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("edit, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_ANNOTATE))
-			fz_strlcat(buf, "annotate, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("annotate, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_FORM))
-			fz_strlcat(buf, "form, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("form, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_ACCESSIBILITY))
-			fz_strlcat(buf, "accessibility, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("accessibility, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_ASSEMBLE))
-			fz_strlcat(buf, "assemble, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("assemble, "), sizeof buf);
 		if (fz_has_permission(ctx, doc, FZ_PERMISSION_PRINT_HQ))
-			fz_strlcat(buf, "print-hq, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("print-hq, "), sizeof buf);
 		if (strlen(buf) > 2)
-			buf[strlen(buf)-2] = 0;
+			buf[strlen(buf) - strlen(ui_tr(", "))] = 0;
 		else
-			fz_strlcat(buf, "none", sizeof buf);
-		fz_append_printf(ctx, out, "Permissions: %s\n", buf);
+			fz_strlcat(buf, ui_tr("none"), sizeof buf);
+		fz_append_printf(ctx, out, ui_tr("Permissions: %s\n"), buf);
 
-		fz_append_printf(ctx, out, "PDF %sdocument with %d update%s\n",
-			pdf_doc_was_linearized(ctx, pdoc) ? "linearized " : "",
-			updates, updates > 1 ? "s" : "");
+		fz_append_printf(ctx, out, ui_tr("PDF %sdocument with %d update%s\n"),
+			pdf_doc_was_linearized(ctx, pdoc) ? ui_tr("linearized ") : "",
+			updates, (updates > 1 && !ui_language_is_japanese()) ? "s" : "");
 		if (updates > 0)
 		{
 			int n = pdf_validate_change_history(ctx, pdoc);
 			if (n == 0)
-				fz_append_printf(ctx, out, "Change history seems valid.\n");
+				fz_append_printf(ctx, out, ui_tr("Change history seems valid.\n"));
 			else if (n == 1)
-				fz_append_printf(ctx, out, "Invalid changes made to the document in the last update.\n");
+				fz_append_printf(ctx, out, ui_tr("Invalid changes made to the document in the last update.\n"));
 			else if (n == 2)
-				fz_append_printf(ctx, out, "Invalid changes made to the document in the penultimate update.\n");
+				fz_append_printf(ctx, out, ui_tr("Invalid changes made to the document in the penultimate update.\n"));
 			else
-				fz_append_printf(ctx, out, "Invalid changes made to the document %d updates ago.\n", n);
+				fz_append_printf(ctx, out, ui_tr("Invalid changes made to the document %d updates ago.\n"), n);
 		}
 
 		if (list.sig_len)
@@ -2739,37 +3745,37 @@ static fz_buffer *format_info_text()
 						pdf_pkcs7_verifier *verifier = pkcs7_openssl_new_verifier(ctx);
 						pdf_signature_error sig_cert_error = pdf_check_certificate(ctx, verifier, pdf, field);
 						pdf_signature_error sig_digest_error = pdf_check_digest(ctx, verifier, pdf, field);
-						fz_append_printf(ctx, out, "Signature %d: CERT: %s, DIGEST: %s%s\n", i+1,
+						fz_append_printf(ctx, out, ui_tr("Signature %d: CERT: %s, DIGEST: %s%s\n"), i+1,
 							short_signature_error_desc(sig_cert_error),
 							short_signature_error_desc(sig_digest_error),
-							pdf_signature_incremental_change_since_signing(ctx, pdf, field) ? ", Changed since": "");
+							pdf_signature_incremental_change_since_signing(ctx, pdf, field) ? ui_tr(", Changed since") : "");
 						pdf_drop_verifier(ctx, verifier);
 					}
 					else
-						fz_append_printf(ctx, out, "Signature %d: Unsigned\n", i+1);
+						fz_append_printf(ctx, out, ui_tr("Signature %d: Unsigned\n"), i+1);
 				}
 				fz_catch(ctx)
-					fz_append_printf(ctx, out, "Signature %d: Error\n", i+1);
+					fz_append_printf(ctx, out, ui_tr("Signature %d: Error\n"), i+1);
 			}
 			fz_free(ctx, list.sig);
 
 			if (updates == 0)
-				fz_append_printf(ctx, out, "No updates since document creation\n");
+				fz_append_printf(ctx, out, ui_tr("No updates since document creation\n"));
 			else
 			{
 				int n = pdf_validate_change_history(ctx, pdf);
 				if (n == 0)
-					fz_append_printf(ctx, out, "Document changes conform to permissions\n");
+					fz_append_printf(ctx, out, ui_tr("Document changes conform to permissions\n"));
 				else
-					fz_append_printf(ctx, out, "Document permissions violated %d updates ago\n", n);
+					fz_append_printf(ctx, out, ui_tr("Document permissions violated %d updates ago\n"), n);
 			}
 		}
 
 		fz_append_string(ctx, out, "\n");
 	}
 
-	fz_append_printf(ctx, out, "Page: %d / %d\n", fz_page_number_from_location(ctx, doc, currentpage)+1, fz_count_pages(ctx, doc));
-	fz_append_printf(ctx, out, "Page Label: %s\n", fz_page_label(ctx, fzpage, buf, sizeof buf));
+	fz_append_printf(ctx, out, ui_tr("Page: %d / %d\n"), fz_page_number_from_location(ctx, doc, currentpage)+1, fz_count_pages(ctx, doc));
+	fz_append_printf(ctx, out, ui_tr("Page Label: %s\n"), fz_page_label(ctx, fzpage, buf, sizeof buf));
 	{
 		int w = (int)(page_bounds.x1 - page_bounds.x0 + 0.5f);
 		int h = (int)(page_bounds.y1 - page_bounds.y0 + 0.5f);
@@ -2777,26 +3783,26 @@ static fz_buffer *format_info_text()
 		if (!size)
 			size = paper_size_name(h, w);
 		if (size)
-			fz_append_printf(ctx, out, "Size: %d x %d (%s - %s)\n", w, h, fz_string_from_box_type(currentbox), size);
+			fz_append_printf(ctx, out, ui_tr("Size: %d x %d (%s - %s)\n"), w, h, fz_string_from_box_type(currentbox), size);
 		else
-			fz_append_printf(ctx, out, "Size: %d x %d (%s)\n", w, h, fz_string_from_box_type(currentbox));
+			fz_append_printf(ctx, out, ui_tr("Size: %d x %d (%s)\n"), w, h, fz_string_from_box_type(currentbox));
 	}
-	fz_append_printf(ctx, out, "ICC rendering: %s.\n", currenticc ? "on" : "off");
-	fz_append_printf(ctx, out, "Spot rendering: %s.\n", currentseparations ? "on" : "off");
+	fz_append_printf(ctx, out, ui_tr("ICC rendering: %s.\n"), currenticc ? ui_tr("on") : ui_tr("off"));
+	fz_append_printf(ctx, out, ui_tr("Spot rendering: %s.\n"), currentseparations ? ui_tr("on") : ui_tr("off"));
 
 	if (fz_is_document_reflowable(ctx, doc))
 	{
-		fz_append_printf(ctx, out, "Em size: %g\n", layout_em);
+		fz_append_printf(ctx, out, ui_tr("Em size: %g\n"), layout_em);
 		buf[0] = 0;
 		if (doc->publisher_css)
-			fz_strlcat(buf, "doc, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("doc, "), sizeof buf);
 		if (doc->user_css)
-			fz_strlcat(buf, "user, ", sizeof buf);
+			fz_strlcat(buf, ui_tr("user, "), sizeof buf);
 		if (strlen(buf) > 2)
-			buf[strlen(buf)-2] = 0;
+			buf[strlen(buf) - strlen(ui_tr(", "))] = 0;
 		else
-			fz_strlcat(buf, "none", sizeof buf);
-		fz_append_printf(ctx, out, "CSS: %s\n", buf);
+			fz_strlcat(buf, ui_tr("none"), sizeof buf);
+		fz_append_printf(ctx, out, ui_tr("CSS: %s\n"), buf);
 	}
 
 	return out;
@@ -2933,12 +3939,17 @@ static void do_canvas(void)
 	}
 	else
 	{
-		if (pdf)
+		if (showinspect)
+			do_inspect_canvas(area);
+		else
 		{
-			do_annotate_canvas(area);
-			do_widget_canvas(area);
+			if (pdf)
+			{
+				do_annotate_canvas(area);
+				do_widget_canvas(area);
+			}
+			do_links(links);
 		}
-		do_links(links);
 		do_page_selection();
 
 		if (eqloc(search_hit_page, currentpage) && search_hit_count > 0)
@@ -3088,13 +4099,26 @@ void do_main(void)
 	if (showoutline || showundo || showlayers)
 		ui_splitter(&outline_start_x, &outline_w, 6*ui.gridsize, 20*ui.gridsize, R);
 
+	if (inspect_goto >= 0)
+	{
+		jump_to_page(inspect_goto);
+		inspect_goto = -1;
+	}
+
 	if (!eqloc(oldpage, currentpage) || oldseparations != currentseparations || oldicc != currenticc)
 	{
 		load_page();
 		update_title();
 	}
 
-	if (showannotate)
+	if (showinspect)
+	{
+		ui_layout(R, BOTH, NW, 0, 0);
+		ui_panel_begin(inspect_w, 0, ui.padsize*2, ui.padsize*2, 1);
+		do_inspect_panel();
+		ui_panel_end();
+	}
+	else if (showannotate)
 	{
 		ui_layout(R, BOTH, NW, 0, 0);
 		ui_panel_begin(annotate_w, 0, ui.padsize*2, ui.padsize*2, 1);
@@ -3163,6 +4187,7 @@ static void usage(const char *argv0)
 	fprintf(stderr, "\t-B -\tset black tint color (default: 303030)\n");
 	fprintf(stderr, "\t-C -\tset white tint color (default: FFFFF0)\n");
 	fprintf(stderr, "\t-Y -\tset the UI scaling factor\n");
+	fprintf(stderr, "\t-L -\tlanguage of the interface: ja or en (default: Japanese in a Japanese environment, else English)\n");
 	fprintf(stderr, "\t-R -\tenable reflow and set the text extraction options\n");
 	fprintf(stderr, "\t--external-access\tallow access to directory containing file for external resources\n");
 	fprintf(stderr, "\t\t\texample: -R dehyphenate,preserve-images\n");
@@ -3283,7 +4308,7 @@ int main(int argc, char **argv)
 #define SWITCH(x) switch ((intptr_t)(x))
 #define CASE(x) case ((intptr_t)(x))
 
-	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vf", longopts)) != -1)
+	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vfL:", longopts)) != -1)
 	{
 		switch (c)
 		{
@@ -3321,6 +4346,13 @@ int main(int argc, char **argv)
 		case 'R': reflow_options = fz_optarg; break;
 		case 'T': trace_file_name = fz_optpath(fz_optarg); break;
 		case 'Y': scale = fz_atof(fz_optarg); break;
+		case 'L':
+			if (!ui_set_language(fz_optarg))
+			{
+				fprintf(stderr, "unknown language: %s (use ja or en)\n", fz_optarg);
+				usage(argv[0]);
+			}
+			break;
 		case 'f': isfullscreen = 1; break;
 		}
 	}
@@ -3448,6 +4480,7 @@ int main(int argc, char **argv)
 	}
 
 	annotate_w *= ui.lineheight;
+	inspect_w *= ui.lineheight;
 	outline_w *= ui.lineheight;
 #if FZ_ENABLE_JS
 	console_h *= ui.lineheight;

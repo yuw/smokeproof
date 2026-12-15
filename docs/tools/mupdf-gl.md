@@ -75,6 +75,16 @@ The options are:
 **-Y** *factor*
 : Set UI scaling factor (default calculated from screen DPI).
 
+**-L** *language*
+: Set the language of the interface (BiPDF): `ja` for Japanese, `en` for
+English. Without this option the interface is in Japanese in a Japanese
+environment and in English everywhere else. The environment is Japanese when
+`LC_ALL` or `LC_MESSAGES` names Japanese; when neither is set, when the first
+of the preferred languages of the system is Japanese (macOS) or the language
+of the user interface is Japanese (Windows); and failing those, when `LANG`
+names Japanese. Names that belong to PDF, such as the types of annotations,
+are not translated.
+
 *page*
 : The initial page number to show.
 
@@ -108,6 +118,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | L	| Highlight links.	|
 | F	| Highlight form fields.	|
 | a	| Show annotation editor.	|
+| D	| Show the inspection panel (BiPDF). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
 | r	| Reload document.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|
