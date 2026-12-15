@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.2 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -68,10 +68,21 @@ The option wins over the environment. Without it, `LC_ALL` and `LC_MESSAGES`
 are asked first, then the system (on macOS, the first of the preferred
 languages), then `LANG`.
 
-`bitool inspect` follows the same rule for what it writes, and takes the same
-option: `bitool inspect check -L en document.pdf`. A script that reads its
-output should pass `-L en`, so that the output does not depend on where the
-script runs. The other `bitool` commands write in English.
+`bitool` follows the same rule for what it writes: the list of commands, their
+usage texts, their messages and the reports meant for a person to read, such
+as those of `info`, `sign` and `inspect`. Its option stands before the command,
+because some commands have an option `-L` of their own:
+
+```sh
+bitool -L en info document.pdf    # English
+bitool -L ja draw                 # the usage of draw, in Japanese
+```
+
+A script that reads the output should pass `-L en`, so that the output does
+not depend on where the script runs. Output that has a form of its own is the
+same in both languages: XML, PDF objects, HTML, the text of a document.
+Messages of the library itself, which start with `error:` or `warning:`, are
+mostly in English.
 
 ## Commands
 
@@ -157,7 +168,7 @@ Started without a document, it shows a file browser.
 |---|---|
 | `-p password` | The password of the document |
 | `-r dpi` | Resolution to show the pages at |
-| `-b box` | Show this page box: `MediaBox`, `CropBox`, `BleedBox`, `TrimBox` or `ArtBox` |
+| `-b box` | Outline page boxes from the start: `all`, `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` or `MediaBox` |
 | `-c profile` | ICC profile of the display |
 | `-A level` | Anti-aliasing level (0 to 8) |
 | `-I` | Start with inverted colors |
@@ -167,6 +178,19 @@ Started without a document, it shows a file browser.
 | `-L language` | Language of the interface: `ja` or `en` |
 | `-J` | Disable JavaScript in PDF forms |
 | `-W`, `-H`, `-S`, `-U`, `-X` | Layout of e-books: page width, page height, font size, user style sheet, no document styles |
+
+**Page boxes.** `B` draws the page boxes as lines over the whole page; the page
+is not cut down to a box. TrimBox is green, CropBox yellow, BleedBox blue,
+ArtBox red and MediaBox black. A box that lies exactly on another is dashed, so
+that both colors show, and a box the page does not set has no line. A panel to
+the right of the page names the boxes shown, with their sizes in millimeters
+and their coordinates; the window grows wider to make room for it, so that the
+panel does not cover the page.
+
+**Fonts.** The interface sets Japanese in a sans serif and Latin text in a
+monospaced font, both taken from the system: Hiragino Sans and Menlo on macOS,
+Yu Gothic or Meiryo and Consolas on Windows, Noto Sans CJK and DejaVu Sans Mono
+elsewhere. Where one is not installed, a built-in font takes its place.
 
 **Mouse.** The left button follows links, fills forms and selects annotations.
 The middle button (the wheel button) drags the page. The right button selects a
@@ -192,7 +216,7 @@ goes to page 12, `150z` shows the page at 150 dpi.
 | `w` | Make the window fit the page |
 | `f` | Fullscreen |
 | `[`, `]` | Rotate counter-clockwise and clockwise |
-| `B` | Change the page box shown (MediaBox, CropBox, …) |
+| `B` | Outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox, then none |
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
@@ -227,7 +251,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.1 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.2 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

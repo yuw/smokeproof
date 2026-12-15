@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdlib.h>
@@ -38,11 +39,11 @@ static int doicc = 1;
 
 static int usage(void)
 {
-	fprintf(stderr, "usage: mutool extract [options] file.pdf [object numbers]\n");
-	fprintf(stderr, "\t-p\tpassword\n");
-	fprintf(stderr, "\t-r\tconvert images to rgb\n");
-	fprintf(stderr, "\t-a\tembed SMasks as alpha channel\n");
-	fprintf(stderr, "\t-N\tdo not use ICC color conversions\n");
+	fprintf(stderr, bitool_tr("usage: mutool extract [options] file.pdf [object numbers]\n"));
+	fprintf(stderr, bitool_tr("\t-p\tpassword\n"));
+	fprintf(stderr, bitool_tr("\t-r\tconvert images to rgb\n"));
+	fprintf(stderr, bitool_tr("\t-a\tembed SMasks as alpha channel\n"));
+	fprintf(stderr, bitool_tr("\t-N\tdo not use ICC color conversions\n"));
 	return 1;
 }
 
@@ -75,13 +76,13 @@ static void writepixmap(fz_pixmap *pix, char *file)
 	if (!pix->colorspace || pix->colorspace->type == FZ_COLORSPACE_GRAY || pix->colorspace->type == FZ_COLORSPACE_RGB)
 	{
 		fz_snprintf(buf, sizeof(buf), "%s.png", file);
-		printf("extracting %s\n", buf);
+		printf(bitool_tr("extracting %s\n"), buf);
 		fz_save_pixmap_as_png(ctx, pix, buf);
 	}
 	else
 	{
 		fz_snprintf(buf, sizeof(buf), "%s.pam", file);
-		printf("extracting %s\n", buf);
+		printf(bitool_tr("extracting %s\n"), buf);
 		fz_save_pixmap_as_pam(ctx, pix, buf);
 	}
 
@@ -99,7 +100,7 @@ writejpeg(const unsigned char *data, size_t len, const char *file)
 	out = fz_new_output_with_path(ctx, buf, 0);
 	fz_try(ctx)
 	{
-		printf("extracting %s\n", buf);
+		printf(bitool_tr("extracting %s\n"), buf);
 		fz_write_data(ctx, out, data, len);
 		fz_close_output(ctx, out);
 	}
@@ -162,7 +163,7 @@ static void saveimage(pdf_obj *ref)
 				}
 				else
 				{
-					fz_warn(ctx, "cannot combine image with smask if different resolution");
+					fz_warn(ctx, bitool_tr("cannot combine image with smask if different resolution"));
 				}
 			}
 			writepixmap(pix, buf);
@@ -210,7 +211,7 @@ static void savefont(pdf_obj *dict)
 
 		obj = pdf_dict_get(ctx, obj, PDF_NAME(Subtype));
 		if (obj && !pdf_is_name(ctx, obj))
-			fz_throw(ctx, FZ_ERROR_FORMAT, "invalid font descriptor subtype");
+			fz_throw(ctx, FZ_ERROR_FORMAT, bitool_tr("invalid font descriptor subtype"));
 
 		if (pdf_name_eq(ctx, obj, PDF_NAME(Type1C)))
 			ext = "cff";
@@ -219,7 +220,7 @@ static void savefont(pdf_obj *dict)
 		else if (pdf_name_eq(ctx, obj, PDF_NAME(OpenType)))
 			ext = "otf";
 		else
-			fz_throw(ctx, FZ_ERROR_UNSUPPORTED, "unhandled font type '%s'", pdf_to_name(ctx, obj));
+			fz_throw(ctx, FZ_ERROR_UNSUPPORTED, bitool_tr("unhandled font type '%s'"), pdf_to_name(ctx, obj));
 	}
 
 	if (!stream)
@@ -232,7 +233,7 @@ static void savefont(pdf_obj *dict)
 	fz_try(ctx)
 	{
 		fz_snprintf(namebuf, sizeof(namebuf), "font-%04d.%s", pdf_to_num(ctx, dict), ext);
-		printf("extracting %s\n", namebuf);
+		printf(bitool_tr("extracting %s\n"), namebuf);
 		out = fz_new_output_with_path(ctx, namebuf, 0);
 		fz_try(ctx)
 		{
@@ -270,7 +271,7 @@ static void savefile(pdf_obj *fs)
 		if (!ext)
 			ext = ".dat";
 		fz_snprintf(namebuf, sizeof(namebuf), "file-%04d%s", pdf_to_num(ctx, fs), ext);
-		printf("extracting %s (%s)\n", namebuf, params.filename);
+		printf(bitool_tr("extracting %s (%s)\n"), namebuf, params.filename);
 		fz_save_buffer(ctx, buf, namebuf);
 	}
 	fz_always(ctx)
@@ -302,7 +303,7 @@ static void extractobject(int num)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fz_warn(ctx, "ignoring object %d", num);
+		fz_warn(ctx, bitool_tr("ignoring object %d"), num);
 	}
 }
 
@@ -332,7 +333,7 @@ int pdfextract_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
@@ -348,7 +349,7 @@ int pdfextract_main(int argc, char **argv)
 		doc = pdf_open_document(ctx, infile);
 		if (pdf_needs_password(ctx, doc))
 			if (!pdf_authenticate_password(ctx, doc, password))
-				fz_throw(ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", infile);
+				fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), infile);
 
 		if (fz_optind == argc)
 		{

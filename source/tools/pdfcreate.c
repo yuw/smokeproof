@@ -27,6 +27,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <string.h>
@@ -36,7 +37,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mutool create [-o output.pdf] [-O options] page.txt [page2.txt ...]\n"
+		bitool_tr("usage: mutool create [-o output.pdf] [-O options] page.txt [page2.txt ...]\n"
 		"\t-o -\tname of PDF file to create\n"
 		"\t-O -\tcomma separated list of output options\n"
 		"\tpage.txt\tcontent stream with annotations for creating resources\n\n"
@@ -50,9 +51,9 @@ static int usage(void)
 		"\t\tLanguage=zh-Hant|zh-Hans|ja|ko\n"
 		"\t\tWMode=H|V\n"
 		"\t\tStyle=serif|sans)\n"
-		"\t%%%%Image Name Filename\n\n"
+		"\t%%%%Image Name Filename\n\n")
 		);
-	fputs(fz_pdf_write_options_usage, stderr);
+	fputs(bitool_tr(fz_pdf_write_options_usage), stderr);
 	return 1;
 }
 
@@ -218,7 +219,7 @@ static void create_page(char *input)
 					char *path = fz_strsep(&p, " ");
 					char *enc = fz_strsep(&p, " ");
 					if (!name || !path)
-						fz_throw(ctx, FZ_ERROR_ARGUMENT, "Font directive missing arguments");
+						fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("Font directive missing arguments"));
 					add_font_res(resources, name, path, enc);
 				}
 				else if (!strcmp(s, "%%CJKFont"))
@@ -228,7 +229,7 @@ static void create_page(char *input)
 					char *wmode = fz_strsep(&p, " ");
 					char *style = fz_strsep(&p, " ");
 					if (!name || !lang)
-						fz_throw(ctx, FZ_ERROR_ARGUMENT, "CJKFont directive missing arguments");
+						fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("CJKFont directive missing arguments"));
 					add_cjkfont_res(resources, name, lang, wmode, style);
 				}
 				else if (!strcmp(s, "%%Image"))
@@ -236,7 +237,7 @@ static void create_page(char *input)
 					char *name = fz_strsep(&p, " ");
 					char *path = fz_strsep(&p, " ");
 					if (!name || !path)
-						fz_throw(ctx, FZ_ERROR_ARGUMENT, "Image directive missing arguments");
+						fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("Image directive missing arguments"));
 					add_image_res(resources, name, path);
 				}
 			}
@@ -285,7 +286,7 @@ int pdfcreate_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 

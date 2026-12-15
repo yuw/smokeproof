@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 
 #ifdef _WIN32
 #include <io.h>
@@ -45,7 +46,7 @@ static const char *mark_close = "";
 static int mugrep_usage(void)
 {
 	fprintf(stderr,
-		"usage: mugrep [options] pattern input.pdf [ input2.pdf ... ]\n"
+		bitool_tr("usage: mugrep [options] pattern input.pdf [ input2.pdf ... ]\n"
 		"\t-p -\tpassword for encrypted PDF files\n"
 		"\t-F\tpattern is a fixed string\n"
 		"\t-a\tignore accents (diacritics)\n"
@@ -60,10 +61,10 @@ static int mugrep_usage(void)
 		"\t-] -\tend marker\n"
 		"\t-v\tverbose\n"
 		"\t-q\tquiet (don't print warnings and errors)\n"
-		"\n"
+		"\n")
 	);
-	fputs(fz_search_options_usage, stderr);
-	fputs(fz_stext_options_usage, stderr);
+	fputs(bitool_tr(fz_search_options_usage), stderr);
+	fputs(bitool_tr(fz_stext_options_usage), stderr);
 	return EXIT_FAILURE;
 }
 
@@ -345,7 +346,7 @@ int mugrep_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
@@ -435,7 +436,7 @@ int mugrep_main(int argc, char **argv)
 			if (fz_needs_password(ctx, doc))
 				if (!fz_authenticate_password(ctx, doc, password))
 				{
-					fz_warn(ctx, "cannot authenticate password: %s", filename);
+					fz_warn(ctx, bitool_tr("cannot authenticate password: %s"), filename);
 					fz_drop_document(ctx, doc);
 					doc = NULL;
 					continue;

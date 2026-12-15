@@ -75,6 +75,12 @@ The options are:
 **-Y** *factor*
 : Set UI scaling factor (default calculated from screen DPI).
 
+**-b** *box*
+: (BiPDF) Start with the page boxes outlined, as the **B** key does: `all`, or
+one of `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` and `MediaBox`. In MuPDF this
+option cut the page down to the box; here the whole page is shown and the box
+is a line over it.
+
 **-L** *language*
 : Set the language of the interface (BiPDF): `ja` for Japanese, `en` for
 English. Without this option the interface is in Japanese in a Japanese
@@ -119,6 +125,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | F	| Highlight form fields.	|
 | a	| Show annotation editor.	|
 | D	| Show the inspection panel (BiPDF). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
+| B	| Outline the page boxes (BiPDF): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them; the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
 | r	| Reload document.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|

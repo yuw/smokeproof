@@ -9,13 +9,25 @@ mutool - command-line tool with multiple sub-tools
 
 ## SYNOPSIS
 
-> **mutool** [*command*] [*arguments* *...*]
+> **mutool** [**-L** *language*] [*command*] [*arguments* *...*]
 
 ## BIPDF
 
 This is the manual of mutool as shipped with BiPDF, a fork of MuPDF.
 BiPDF's packages install **mutool** under the name **bitool**, and this
 manual applies to it unchanged: read **bitool** wherever it says **mutool**.
+
+**-L** *language*
+: (BiPDF) Write in this language: `ja` for Japanese, `en` for English. The
+option stands before the command, because some commands have an option
+**-L** of their own. Without it the commands write in Japanese in a Japanese
+environment and in English everywhere else, by the rule that
+[**bipdf-gl**(1)](mupdf-gl.md) describes for its own **-L** option. This
+covers the list of commands, the usage texts, the messages of the commands
+and the reports meant for a person to read. Output that has a form of its own
+(XML, PDF objects, HTML, the text of a document) is the same in both
+languages, and so are most messages of the library. A script that reads the
+output should pass **-L en**.
 
 ## DESCRIPTION
 

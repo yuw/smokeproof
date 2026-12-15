@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <string.h>
@@ -2086,8 +2087,8 @@ filter_file(fz_context *ctx, fz_output *out, const char *filename)
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mutool audit [options] input.pdf [input2.pdf ...]\n"
-		"\t-o -\toutput file\n"
+		bitool_tr("usage: mutool audit [options] input.pdf [input2.pdf ...]\n"
+		"\t-o -\toutput file\n")
 		);
 	return 1;
 }
@@ -2132,7 +2133,7 @@ int pdfaudit_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 

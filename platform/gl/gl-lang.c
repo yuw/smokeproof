@@ -124,6 +124,9 @@ static struct pair table[] = {
 	{ "Page Label: %s\n", "ページ番号の表記：%s\n" },
 	{ "Size: %d x %d (%s - %s)\n", "大きさ：%d x %d（%s，%s）\n" },
 	{ "Size: %d x %d (%s)\n", "大きさ：%d x %d（%s）\n" },
+	{ "Page boxes shown: all", "表示中のページボックス：すべて" },
+	{ "Page boxes shown: %s", "表示中のページボックス：%s" },
+	{ "Not set", "設定なし" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
 	{ "on", "オン" },
@@ -364,7 +367,7 @@ static struct pair table[] = {
 		"\n"
 		"< - decrease E-book font size\n"
 		"> - increase E-book font size\n"
-		"B - cycle between MediaBox, CropBox, ArtBox, etc.\n"
+		"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
 		"A - toggle anti-aliasing\n"
 		"I - toggle inverted color mode\n"
 		"C - toggle tinted color mode\n"
@@ -427,7 +430,7 @@ static struct pair table[] = {
 		"\n"
 		"< - 電子書籍の文字を小さく\n"
 		"> - 電子書籍の文字を大きく\n"
-		"B - MediaBox，CropBox，ArtBoxなどを順に切り替え\n"
+		"B - ページボックスを線で表示：すべて，TrimBox，CropBox，BleedBox，ArtBox，MediaBoxの順\n"
 		"A - アンチエイリアスの切り替え\n"
 		"I - 色の反転の切り替え\n"
 		"C - 色味をつけた表示の切り替え\n"

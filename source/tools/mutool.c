@@ -26,6 +26,8 @@
 
 #include "mupdf/fitz.h"
 #include "mupdf/bipdf.h"
+#include "mupdf/bipdf-inspect.h"
+#include "bitool-lang.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -152,6 +154,22 @@ int main(int argc, char **argv)
 		}
 	}
 
+	/* BiPDF: "bitool -L ja|en <command> ..." chooses the language that the
+	 * commands write in. It stands before the command, because some
+	 * commands have an option -L of their own. */
+
+	if (argc > 1 && !strcmp(argv[1], "-L"))
+	{
+		if (argc < 3 || !bipdf_choose_language(argv[2]))
+		{
+			fprintf(stderr, bitool_tr("unknown language: %s (use ja or en)\n"), argc < 3 ? "" : argv[2]);
+			return 1;
+		}
+		argv[2] = argv[0];
+		argc -= 2;
+		argv += 2;
+	}
+
 	/* Check argv[1] */
 
 	if (argc > 1)
@@ -169,10 +187,11 @@ int main(int argc, char **argv)
 	/* Print usage */
 
 	fprintf(stderr, "bitool version %s\n", BIPDF_VERSION_TEXT("mutool"));
-	fprintf(stderr, "usage: bitool <command> [options]\n");
+	fprintf(stderr, bitool_tr("usage: bitool [-L language] <command> [options]\n"));
+	fprintf(stderr, bitool_tr("\t-L -\tlanguage of what the commands write: ja or en (default: Japanese in a Japanese environment, else English)\n"));
 
 	for (i = 0; i < (int)nelem(tools); i++)
-		fprintf(stderr, "\t%s\t-- %s\n", tools[i].name, tools[i].desc);
+		fprintf(stderr, "\t%s\t-- %s\n", tools[i].name, bitool_tr(tools[i].desc));
 
 	return 1;
 }

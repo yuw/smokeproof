@@ -79,6 +79,60 @@ static int g_cache_row_x = 0;
 static int g_cache_row_h = 0;
 
 static fz_font *g_font = NULL;
+static fz_font *g_cjk_font = NULL;
+
+/*
+	BiPDF: the fonts of the interface. Latin text is set in a monospaced
+	font and Japanese in a sans serif, both taken from the system, the
+	first of each list that is there. Without one, the fonts that are
+	built in do: a Courier for Latin, and for Japanese whatever the
+	fallback finds, as before.
+*/
+static const struct { const char *path; int index; } mono_fonts[] = {
+#if defined(__APPLE__)
+	{ "/System/Library/Fonts/Menlo.ttc", 0 },
+	{ "/System/Library/Fonts/Monaco.ttf", 0 },
+#elif defined(_WIN32)
+	{ "C:\\Windows\\Fonts\\consola.ttf", 0 },
+	{ "C:\\Windows\\Fonts\\cour.ttf", 0 },
+#else
+	{ "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 0 },
+	{ "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf", 0 },
+	{ "/usr/share/fonts/TTF/DejaVuSansMono.ttf", 0 },
+	{ "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf", 0 },
+	{ "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", 0 },
+#endif
+};
+
+static const struct { const char *path; int index; } cjk_fonts[] = {
+#if defined(__APPLE__)
+	{ "/System/Library/Fonts/\343\203\222\343\203\251\343\202\255\343\202\231\343\203\216\350\247\222\343\202\263\343\202\231\343\202\267\343\203\203\343\202\257 W3.ttc", 0 },
+	{ "/System/Library/Fonts/Hiragino Sans GB.ttc", 0 },
+#elif defined(_WIN32)
+	{ "C:\\Windows\\Fonts\\YuGothM.ttc", 0 },
+	{ "C:\\Windows\\Fonts\\meiryo.ttc", 0 },
+	{ "C:\\Windows\\Fonts\\msgothic.ttc", 0 },
+#else
+	{ "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 0 },
+	{ "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", 0 },
+	{ "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", 0 },
+	{ "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf", 0 },
+	{ "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf", 0 },
+	{ "/usr/share/fonts/truetype/takao-gothic/TakaoGothic.ttf", 0 },
+#endif
+};
+
+static fz_font *load_system_font(const char *path, int index)
+{
+	fz_font *font = NULL;
+	if (!fz_file_exists(ctx, path))
+		return NULL;
+	fz_try(ctx)
+		font = fz_new_font_from_file(ctx, NULL, path, index, 0);
+	fz_catch(ctx)
+		font = NULL;
+	return font;
+}
 
 static void clear_font_cache(void)
 {
@@ -113,16 +167,27 @@ void ui_init_fonts(void)
 
 	clear_font_cache();
 
-	data = fz_lookup_builtin_font(ctx, "Charis SIL", 0, 0, &size);
-	if (!data)
-		data = fz_lookup_builtin_font(ctx, "Times", 0, 0, &size);
-	g_font = fz_new_font_from_memory(ctx, NULL, data, size, 0, 0);
+	{
+		int i;
+		for (i = 0; !g_font && i < (int)nelem(mono_fonts); i++)
+			g_font = load_system_font(mono_fonts[i].path, mono_fonts[i].index);
+		for (i = 0; !g_cjk_font && i < (int)nelem(cjk_fonts); i++)
+			g_cjk_font = load_system_font(cjk_fonts[i].path, cjk_fonts[i].index);
+	}
+	if (!g_font)
+	{
+		data = fz_lookup_base14_font(ctx, "Courier", &size);
+		if (!data)
+			data = fz_lookup_builtin_font(ctx, "Charis SIL", 0, 0, &size);
+		g_font = fz_new_font_from_memory(ctx, NULL, data, size, 0, 0);
+	}
 }
 
 void ui_finish_fonts(void)
 {
 	clear_font_cache();
 	fz_drop_font(ctx, g_font);
+	fz_drop_font(ctx, g_cjk_font);
 }
 
 static unsigned int hashfunc(struct key *key)
@@ -281,7 +346,37 @@ static float ui_draw_glyph(fz_font *font, float size, int gid, float x, float y)
 static int ui_encode_character(int c, fz_font **font)
 {
 	int lang = ui_language_is_japanese() ? FZ_LANG_ja : FZ_LANG_UNSET;
-	int gid = fz_encode_character_with_fallback(ctx, g_font, c, 0, lang, font);
+	int gid;
+
+	/* The monospaced font for Latin, the Japanese sans serif for the
+	 * rest. Punctuation and symbols that both have come from the font of
+	 * the language of the interface. */
+	if (g_cjk_font && c >= 0x2000 && (lang == FZ_LANG_ja || c >= 0x2E80))
+	{
+		gid = fz_encode_character(ctx, g_cjk_font, c);
+		if (gid > 0)
+		{
+			*font = g_cjk_font;
+			return gid;
+		}
+	}
+	gid = fz_encode_character(ctx, g_font, c);
+	if (gid > 0)
+	{
+		*font = g_font;
+		return gid;
+	}
+	if (g_cjk_font)
+	{
+		gid = fz_encode_character(ctx, g_cjk_font, c);
+		if (gid > 0)
+		{
+			*font = g_cjk_font;
+			return gid;
+		}
+	}
+
+	gid = fz_encode_character_with_fallback(ctx, g_font, c, 0, lang, font);
 	if (gid == 0 && c >= 0x2000)
 	{
 		fz_font *cjk;

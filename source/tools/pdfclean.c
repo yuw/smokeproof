@@ -32,6 +32,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <string.h>
@@ -41,7 +42,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mutool clean [options] input.pdf [output.pdf] [pages]\n"
+		bitool_tr("usage: mutool clean [options] input.pdf [output.pdf] [pages]\n"
 		"\t-p -\tpassword\n"
 		"\t-g\tgarbage collect unused objects\n"
 		"\t-gg\tin addition to -g compact xref table\n"
@@ -76,7 +77,7 @@ static int usage(void)
 		"\t--recompress-images-when -\n\t\tsmaller (default), always\n"
 		"\t--structure=keep|drop\tKeep or drop the structure tree\n"
 		"\t--external-access\tallow access to directory containing file for external resources\n"
-		"\tpages\tcomma separated list of page numbers and ranges\n"
+		"\tpages\tcomma separated list of page numbers and ranges\n")
 		);
 	return 1;
 }
@@ -283,12 +284,12 @@ int pdfclean_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
 	if (opts.write.do_compress > 1)
-		fz_warn(ctx, "Brotli compression is currently non-standard and experimental. Files may not be readable in other software.");
+		fz_warn(ctx, bitool_tr("Brotli compression is currently non-standard and experimental. Files may not be readable in other software."));
 
 	fz_try(ctx)
 	{

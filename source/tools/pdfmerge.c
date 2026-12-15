@@ -27,6 +27,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdlib.h>
@@ -36,13 +37,13 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mutool merge [-o output.pdf] [-O options] input.pdf [pages] [input2.pdf] [pages2] ...\n"
+		bitool_tr("usage: mutool merge [-o output.pdf] [-O options] input.pdf [pages] [input2.pdf] [pages2] ...\n"
 		"\t-o -\tname of PDF file to create\n"
 		"\t-O -\tcomma separated list of output options\n"
 		"\tinput.pdf\tname of input file from which to copy pages\n"
-		"\tpages\tcomma separated list of page numbers and ranges\n\n"
+		"\tpages\tcomma separated list of page numbers and ranges\n\n")
 		);
-	fputs(fz_pdf_write_options_usage, stderr);
+	fputs(bitool_tr(fz_pdf_write_options_usage), stderr);
 	return 1;
 }
 
@@ -332,7 +333,7 @@ int pdfmerge_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "error: Cannot initialize MuPDF context.\n");
+		fprintf(stderr, bitool_tr("error: Cannot initialize MuPDF context.\n"));
 		exit(1);
 	}
 
@@ -372,7 +373,7 @@ int pdfmerge_main(int argc, char **argv)
 		fz_catch(ctx)
 		{
 			fz_report_error(ctx);
-			fz_log_error_printf(ctx, "Cannot merge document '%s'.", input);
+			fz_log_error_printf(ctx, bitool_tr("Cannot merge document '%s'."), input);
 		}
 	}
 
@@ -383,7 +384,7 @@ int pdfmerge_main(int argc, char **argv)
 		fz_catch(ctx)
 		{
 			fz_report_error(ctx);
-			fz_log_error_printf(ctx, "Cannot save output file: '%s'.", output);
+			fz_log_error_printf(ctx, bitool_tr("Cannot save output file: '%s'."), output);
 		}
 	}
 

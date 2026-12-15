@@ -26,6 +26,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdlib.h>
@@ -35,9 +36,9 @@ static int
 infousage(void)
 {
 	fprintf(stderr,
-		"usage: mutool pages [options] file.pdf [pages]\n"
+		bitool_tr("usage: mutool pages [options] file.pdf [pages]\n"
 		"\t-p -\tpassword for decryption\n"
-		"\tpages\tcomma separated list of page numbers and ranges\n"
+		"\tpages\tcomma separated list of page numbers and ranges\n")
 		);
 	return 1;
 }
@@ -100,7 +101,7 @@ showpage(fz_context *ctx, pdf_document *doc, fz_output *out, int page)
 	{
 		pageref = pdf_lookup_page_obj(ctx, doc, page-1);
 		if (!pageref)
-			fz_throw(ctx, FZ_ERROR_GENERIC, "cannot retrieve info from page %d", page);
+			fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("cannot retrieve info from page %d"), page);
 	}
 	fz_catch(ctx)
 	{
@@ -186,7 +187,7 @@ pdfpages_pages(fz_context *ctx, fz_output *out, char *filename, char *password, 
 				doc = pdf_open_document(ctx, filename);
 				if (pdf_needs_password(ctx, doc))
 					if (!pdf_authenticate_password(ctx, doc, password))
-						fz_throw(ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", filename);
+						fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), filename);
 
 				state = NO_INFO_GATHERED;
 			}
@@ -234,7 +235,7 @@ int pdfpages_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 

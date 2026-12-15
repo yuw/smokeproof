@@ -264,6 +264,11 @@ static int showlayers = 0;
 static int showlinks = 0;
 static int showsearch = 0;
 static int showcoord = 0;
+static int showboxes = 0; /* BiPDF: outline the page boxes: 0 none, 1 all, 2 to 6 one of them */
+#define SHOWBOXES_MODES 7
+static int boxes_w = 22; /* width of the panel that names them; to be scaled by lineheight */
+static int boxes_grown = 0; /* how much wider the window is for that panel */
+static void boxes_changed(fz_box_type was);
 int showannotate = 0;
 static int showinspect = 0;
 int showform = 0;
@@ -648,7 +653,7 @@ static char *help_dialog_text =
 	"\n"
 	"< - decrease E-book font size\n"
 	"> - increase E-book font size\n"
-	"B - cycle between MediaBox, CropBox, ArtBox, etc.\n"
+	"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
 	"A - toggle anti-aliasing\n"
 	"I - toggle inverted color mode\n"
 	"C - toggle tinted color mode\n"
@@ -1671,10 +1676,14 @@ static void do_search_hits(void)
 	glDisable(GL_BLEND);
 }
 
+/* BiPDF: the window to go back to from fullscreen. At file scope, so that
+ * what changes the size of the window while it is fullscreen (the panel of
+ * the page boxes) can change this instead. */
+static int win_x = 0, win_y = 0;
+static int win_w = 100, win_h = 100;
+
 static void toggle_fullscreen(void)
 {
-	static int win_x = 0, win_y = 0;
-	static int win_w = 100, win_h = 100;
 	if (!isfullscreen)
 	{
 		win_w = glutGet(GLUT_WINDOW_WIDTH);
@@ -1706,6 +1715,8 @@ static void shrinkwrap(void)
 	if (showconsole)
 		h += console_h;
 #endif
+	boxes_grown = showboxes ? boxes_w : 0;
+	w += boxes_grown;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
 	if (screen_h > 0 && h > screen_h)
@@ -3463,9 +3474,14 @@ static void do_app(void)
 			break;
 
 		case 'B':
-			currentbox += 1;
-			if (currentbox >= FZ_UNKNOWN_BOX)
-				currentbox = FZ_MEDIA_BOX;
+			/* BiPDF: none, all, then one box at a time. To show
+			 * every box, the whole page is drawn. */
+			{
+				fz_box_type was = currentbox;
+				showboxes = (showboxes + 1) % SHOWBOXES_MODES;
+				currentbox = showboxes ? FZ_MEDIA_BOX : FZ_CROP_BOX;
+				boxes_changed(was);
+			}
 			break;
 
 		case 'm':
@@ -3836,6 +3852,230 @@ static void do_coord_tooltip(void)
 	tooltip = coord_tooltip;
 }
 
+/*
+	BiPDF: the page boxes as outlines.
+
+	The page is not cut down to a box. All of it is shown, to the edge of
+	its MediaBox, and the boxes are drawn over it as lines, each in its own
+	color. A panel beside the page says which boxes are shown and where
+	they are; the window grows to the right to make room for it.
+*/
+
+
+static const struct {
+	fz_box_type type;
+	const char *name;
+	float r, g, b;
+} page_boxes[] = {
+	{ FZ_TRIM_BOX, "TrimBox", 0, 0.7f, 0.1f },
+	{ FZ_CROP_BOX, "CropBox", 1, 0.85f, 0 },
+	{ FZ_BLEED_BOX, "BleedBox", 0, 0.3f, 1 },
+	{ FZ_ART_BOX, "ArtBox", 1, 0, 0 },
+	{ FZ_MEDIA_BOX, "MediaBox", 0, 0, 0 },
+};
+
+/* Outermost first, so that the boxes inside are drawn on top. */
+static const int page_boxes_order[] = { 4, 1, 2, 3, 0 };
+
+static int page_box_shown(int i)
+{
+	return showboxes == 1 || showboxes == i + 2;
+}
+
+/* Is the box set for this page, and where, in the units of the file? A box
+ * that is not set has no line of its own: PDF gives it the value of another. */
+static int page_box_is_set(int i, fz_rect *raw)
+{
+	if (pdf && fzpage)
+	{
+		pdf_page *pp = pdf_page_from_fz_page(ctx, fzpage);
+		pdf_obj *obj = NULL;
+		switch (page_boxes[i].type)
+		{
+		case FZ_TRIM_BOX: obj = pdf_dict_get_inheritable(ctx, pp->obj, PDF_NAME(TrimBox)); break;
+		case FZ_CROP_BOX: obj = pdf_dict_get_inheritable(ctx, pp->obj, PDF_NAME(CropBox)); break;
+		case FZ_BLEED_BOX: obj = pdf_dict_get_inheritable(ctx, pp->obj, PDF_NAME(BleedBox)); break;
+		case FZ_ART_BOX: obj = pdf_dict_get_inheritable(ctx, pp->obj, PDF_NAME(ArtBox)); break;
+		default: obj = pdf_dict_get_inheritable(ctx, pp->obj, PDF_NAME(MediaBox)); break;
+		}
+		if (!pdf_is_array(ctx, obj))
+			return 0;
+		if (raw)
+			*raw = pdf_to_rect(ctx, obj);
+		return 1;
+	}
+	if (page_boxes[i].type != FZ_MEDIA_BOX || !fzpage)
+		return 0;
+	if (raw)
+		*raw = fz_bound_page_box(ctx, fzpage, FZ_MEDIA_BOX);
+	return 1;
+}
+
+static int boxes_from_string(const char *name)
+{
+	int i;
+	if (!fz_strcasecmp(name, "all"))
+		return 1;
+	for (i = 0; i < (int)nelem(page_boxes); i++)
+		if (!fz_strcasecmp(name, page_boxes[i].name))
+			return i + 2;
+	return -1;
+}
+
+/* The window is wider by the panel while the boxes are shown, like the
+ * inspection panel: the panel stands beside the page, not on it. After B the
+ * page itself may have another size too, when its CropBox is smaller than its
+ * MediaBox. The window follows both in one step. */
+static void boxes_changed(fz_box_type was)
+{
+	int want = showboxes ? boxes_w : 0;
+	int x, y, w, h, dw = 0, dh = 0, over;
+
+	if (fzpage && (int)was != currentbox)
+	{
+		fz_rect a = fz_bound_page_box(ctx, fzpage, was);
+		fz_rect b = fz_bound_page_box(ctx, fzpage, currentbox);
+		fz_irect ia = fz_irect_from_rect(fz_transform_rect(a, fz_transform_page(a, currentzoom, currentrotate)));
+		fz_irect ib = fz_irect_from_rect(fz_transform_rect(b, fz_transform_page(b, currentzoom, currentrotate)));
+		dw = (ib.x1 - ib.x0) - (ia.x1 - ia.x0);
+		dh = (ib.y1 - ib.y0) - (ia.y1 - ia.y0);
+	}
+	if (dw == 0 && dh == 0 && want == boxes_grown)
+		return;
+
+	if (isfullscreen)
+	{
+		/* Nothing to resize now. The window that comes back when
+		 * fullscreen ends is the one that changes. */
+		win_w = fz_maxi(win_w + dw + want - boxes_grown, 100);
+		win_h = fz_maxi(win_h + dh, 100);
+		if (screen_w > 0 && win_w > screen_w)
+			win_w = screen_w;
+		if (screen_h > 0 && win_h > screen_h)
+			win_h = screen_h;
+		if (screen_w > 0 && win_x + win_w > screen_w)
+			win_x = fz_maxi(0, screen_w - win_w);
+		boxes_grown = want;
+		return;
+	}
+
+	x = glutGet(GLUT_WINDOW_X);
+	y = glutGet(GLUT_WINDOW_Y);
+	w = glutGet(GLUT_WINDOW_WIDTH) + dw + want - boxes_grown;
+	h = glutGet(GLUT_WINDOW_HEIGHT) + dh;
+	boxes_grown = want;
+	if (screen_w > 0 && w > screen_w)
+		w = screen_w;
+	if (screen_h > 0 && h > screen_h)
+		h = screen_h;
+
+	/* Keep the right edge on the screen. */
+	over = screen_w > 0 ? x + w - screen_w : 0;
+	if (over > 0 && x > 0)
+		glutPositionWindow(x - fz_mini(over, x), y);
+	glutReshapeWindow(fz_maxi(w, 100), fz_maxi(h, 100));
+}
+
+/* The panel beside the page: what is shown. */
+static void do_boxes_panel(void)
+{
+	fz_irect area;
+	fz_rect raw;
+	int i, sw;
+
+	ui_layout(R, BOTH, NW, 0, 0);
+	ui_panel_begin(boxes_w, 0, ui.padsize*2, ui.padsize*2, 1);
+
+	ui_layout(T, X, NW, 0, 0);
+	if (showboxes == 1)
+		ui_label("Page boxes shown: all");
+	else
+		ui_label("Page boxes shown: %s", page_boxes[showboxes - 2].name);
+
+	sw = ui.lineheight * 2;
+	for (i = 0; i < (int)nelem(page_boxes); i++)
+	{
+		if (!page_box_shown(i))
+			continue;
+
+		ui_spacer();
+		area = ui_pack(0, ui.lineheight);
+		glColor4f(page_boxes[i].r, page_boxes[i].g, page_boxes[i].b, 1);
+		glRectf(area.x0, area.y0 + ui.lineheight / 2,
+			area.x0 + sw, area.y0 + ui.lineheight / 2 + 1);
+		glColorHex(UI_COLOR_TEXT_FG);
+		ui_draw_string(area.x0 + sw + ui.padsize * 2, area.y0, page_boxes[i].name);
+
+		if (page_box_is_set(i, &raw))
+		{
+			ui_label("%.1f x %.1f mm",
+				fabsf(raw.x1 - raw.x0) * 25.4f / 72, fabsf(raw.y1 - raw.y0) * 25.4f / 72);
+			ui_label("[%g %g %g %g]", raw.x0, raw.y0, raw.x1, raw.y1);
+		}
+		else
+			ui_label("Not set");
+	}
+
+	ui_panel_end();
+}
+
+/* The lines over the page. */
+static void do_page_boxes(void)
+{
+	fz_rect drawn[nelem(page_boxes)];
+	int ndrawn = 0;
+	int k, j;
+
+	if (!fzpage)
+		return;
+
+	/* One pixel of the screen, however large the interface is scaled, on
+	 * the centers of the pixels: a line that falls between two rows of
+	 * pixels is spread over both and looks twice as thick. The line lies
+	 * just inside its box, so that the one of the MediaBox is on the page. */
+	glLineWidth(1);
+	for (k = 0; k < (int)nelem(page_boxes_order); k++)
+	{
+		int i = page_boxes_order[k];
+		fz_rect r;
+		int same = 0;
+
+		if (!page_box_shown(i) || !page_box_is_set(i, NULL))
+			continue;
+
+		r = fz_transform_rect(fz_bound_page_box(ctx, fzpage, page_boxes[i].type), view_page_ctm);
+
+		/* A box that lies on one already drawn is dashed, so that the
+		 * colors of both show. */
+		for (j = 0; j < ndrawn; j++)
+			if (fabsf(r.x0 - drawn[j].x0) < 1 && fabsf(r.y0 - drawn[j].y0) < 1 &&
+				fabsf(r.x1 - drawn[j].x1) < 1 && fabsf(r.y1 - drawn[j].y1) < 1)
+				same = 1;
+		drawn[ndrawn++] = r;
+
+		if (same)
+		{
+			glEnable(GL_LINE_STIPPLE);
+			glLineStipple((int)fz_max(1, ui.scale * 2), 0x00FF);
+		}
+		glColor4f(page_boxes[i].r, page_boxes[i].g, page_boxes[i].b, 1);
+		glBegin(GL_LINES);
+		{
+			float x0 = floorf(r.x0) + 0.5f, y0 = floorf(r.y0) + 0.5f;
+			float x1 = ceilf(r.x1) - 0.5f, y1 = ceilf(r.y1) - 0.5f;
+			/* The horizontal ones reach over the corners. */
+			glVertex2f(x0 - 0.5f, y0); glVertex2f(x1 + 0.5f, y0);
+			glVertex2f(x0 - 0.5f, y1); glVertex2f(x1 + 0.5f, y1);
+			glVertex2f(x0, y0 + 0.5f); glVertex2f(x0, y1 - 0.5f);
+			glVertex2f(x1, y0 + 0.5f); glVertex2f(x1, y1 - 0.5f);
+		}
+		glEnd();
+		if (same)
+			glDisable(GL_LINE_STIPPLE);
+	}
+	glLineWidth(1);
+}
+
 static void do_canvas(void)
 {
 	static int saved_scroll_x = 0;
@@ -3922,6 +4162,9 @@ static void do_canvas(void)
 	view_page_area = fz_irect_from_rect(view_page_bounds);
 
 	ui_draw_image(&page_tex, page_x, page_y);
+
+	if (showboxes)
+		do_page_boxes();
 
 	if (search_active)
 	{
@@ -4135,6 +4378,12 @@ void do_main(void)
 	}
 #endif
 
+	if (showboxes)
+	{
+		boxes_changed(currentbox); /* at the start, with -b */
+		do_boxes_panel();
+	}
+
 	do_canvas();
 
 	if (pdf)
@@ -4173,7 +4422,7 @@ static void usage(const char *argv0)
 	fprintf(stderr, "\t-p -\tpassword\n");
 	fprintf(stderr, "\t-r -\tresolution\n");
 	fprintf(stderr, "\t-c -\tdisplay ICC profile\n");
-	fprintf(stderr, "\t-b -\tuse named page box (MediaBox, CropBox, BleedBox, TrimBox, or ArtBox)\n");
+	fprintf(stderr, "\t-b -\toutline this page box over the whole page (all, TrimBox, CropBox, BleedBox, ArtBox, or MediaBox)\n");
 	fprintf(stderr, "\t-I\tinvert colors\n");
 	fprintf(stderr, "\t-W -\tpage width for EPUB layout\n");
 	fprintf(stderr, "\t-H -\tpage height for EPUB layout\n");
@@ -4331,7 +4580,12 @@ int main(int argc, char **argv)
 		case 'r': currentzoom = fz_atof(fz_optarg); break;
 		case 'c': profile_name = fz_optarg; break;
 		case 'I': currentinvert = !currentinvert; break;
-		case 'b': currentbox = fz_box_type_from_string(fz_optarg); break;
+		case 'b':
+			showboxes = boxes_from_string(fz_optarg);
+			if (showboxes < 0)
+				usage(argv[0]);
+			currentbox = FZ_MEDIA_BOX;
+			break;
 		case 'W': layout_w = fz_atof(fz_optarg); break;
 		case 'H': layout_h = fz_atof(fz_optarg); break;
 		case 'S': layout_em = fz_atof(fz_optarg); break;
@@ -4479,6 +4733,7 @@ int main(int argc, char **argv)
 
 	annotate_w *= ui.lineheight;
 	inspect_w *= ui.lineheight;
+	boxes_w *= ui.lineheight;
 	outline_w *= ui.lineheight;
 #if FZ_ENABLE_JS
 	console_h *= ui.lineheight;

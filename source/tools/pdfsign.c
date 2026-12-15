@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 #include "mupdf/helpers/pkcs7-openssl.h"
 
@@ -44,13 +45,13 @@ static int list = 1;
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mutool sign [options] input.pdf [signature object numbers]\n"
+		bitool_tr("usage: mutool sign [options] input.pdf [signature object numbers]\n"
 		"\t-p -\tpassword\n"
 		"\t-v \tverify signature\n"
 		"\t-c \tclear signatures\n"
 		"\t-s -\tsign signatures using certificate file\n"
 		"\t-P -\tcertificate password\n"
-		"\t-o -\toutput file name\n"
+		"\t-o -\toutput file name\n")
 		   );
 	return 1;
 }
@@ -64,11 +65,11 @@ static void verify_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signat
 	pdf_pkcs7_distinguished_name *dn = NULL;
 	int valid_until;
 
-	printf("Verifying signature %d:\n", pdf_to_num(ctx, signature));
+	printf(bitool_tr("Verifying signature %d:\n"), pdf_to_num(ctx, signature));
 
 	if (!pdf_signature_is_signed(ctx, doc, signature))
 	{
-		printf("\tSignature is not signed.\n");
+		printf(bitool_tr("\tSignature is not signed.\n"));
 		return;
 	}
 
@@ -80,40 +81,40 @@ static void verify_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signat
 		if (dn)
 		{
 			name = pdf_signature_format_distinguished_name(ctx, dn);
-			printf("\tDistinguished name: %s\n", name);
+			printf(bitool_tr("\tDistinguished name: %s\n"), name);
 			fz_free(ctx, name);
 		}
 		else
 		{
-			printf("\tSignature information missing.\n");
+			printf(bitool_tr("\tSignature information missing.\n"));
 		}
 
 		err = pdf_check_certificate(ctx, verifier, doc, signature);
 		if (err)
-			printf("\tCertificate error: %s\n", pdf_signature_error_description(err));
+			printf(bitool_tr("\tCertificate error: %s\n"), pdf_signature_error_description(err));
 		else
-			printf("\tCertificate is trusted.\n");
+			printf(bitool_tr("\tCertificate is trusted.\n"));
 
 		err = pdf_check_digest(ctx, verifier, doc, signature);
 		edits = pdf_signature_incremental_change_since_signing(ctx, doc, signature);
 		if (err)
-			printf("\tDigest error: %s\n", pdf_signature_error_description(err));
+			printf(bitool_tr("\tDigest error: %s\n"), pdf_signature_error_description(err));
 		else if (edits)
-			printf("\tThe signature is valid but there have been edits since signing.\n");
+			printf(bitool_tr("\tThe signature is valid but there have been edits since signing.\n"));
 		else
-			printf("\tThe document is unchanged since signing.\n");
+			printf(bitool_tr("\tThe document is unchanged since signing.\n"));
 
 		valid_until = pdf_validate_signature(ctx, doc, signature);
 		if (valid_until < 0)
-			printf("\tThe fields signed by this signature have unsaved changes that will invalidate the signature.\n");
+			printf(bitool_tr("\tThe fields signed by this signature have unsaved changes that will invalidate the signature.\n"));
 		else if (valid_until == 0)
-			printf("\tThe fields signed by this signature are unchanged.\n");
+			printf(bitool_tr("\tThe fields signed by this signature are unchanged.\n"));
 		else if (valid_until == 1)
-			printf("\tThis signature was invalidated in the last update by the signed fields being changed.\n");
+			printf(bitool_tr("\tThis signature was invalidated in the last update by the signed fields being changed.\n"));
 		else if (valid_until == 2)
-			printf("\tThis signature was invalidated in the penultimate update by the signed fields being changed.\n");
+			printf(bitool_tr("\tThis signature was invalidated in the penultimate update by the signed fields being changed.\n"));
 		else
-			printf("\tThis signature was invalidated %d updates ago by the signed fields being changed.\n", valid_until);
+			printf(bitool_tr("\tThis signature was invalidated %d updates ago by the signed fields being changed.\n"), valid_until);
 	}
 	fz_always(ctx)
 	{
@@ -135,7 +136,7 @@ static void clear_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signatu
 
 	fz_var(page);
 
-	printf("Clearing signature %d.\n", pdf_to_num(ctx, signature));
+	printf(bitool_tr("Clearing signature %d.\n"), pdf_to_num(ctx, signature));
 
 	fz_try(ctx)
 	{
@@ -177,7 +178,7 @@ static void sign_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signatur
 	fz_var(page);
 	fz_var(signer);
 
-	printf("Signing signature %d.\n", pdf_to_num(ctx, signature));
+	printf(bitool_tr("Signing signature %d.\n"), pdf_to_num(ctx, signature));
 
 	fz_try(ctx)
 	{
@@ -225,7 +226,7 @@ static void list_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signatur
 
 	if (!pdf_signature_is_signed(ctx, doc, signature))
 	{
-		printf("%5d: Signature is not signed.\n", pdf_to_num(ctx, signature));
+		printf(bitool_tr("%5d: Signature is not signed.\n"), pdf_to_num(ctx, signature));
 		return;
 	}
 
@@ -235,13 +236,13 @@ static void list_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signatur
 	if (dn)
 	{
 		char *s = pdf_signature_format_distinguished_name(ctx, dn);
-		printf("%5d: Distinguished name: %s\n", pdf_to_num(ctx, signature), s);
+		printf(bitool_tr("%5d: Distinguished name: %s\n"), pdf_to_num(ctx, signature), s);
 		fz_free(ctx, s);
 		pdf_signature_drop_distinguished_name(ctx, dn);
 	}
 	else
 	{
-		printf("%5d: Signature information missing.\n", pdf_to_num(ctx, signature));
+		printf(bitool_tr("%5d: Signature information missing.\n"), pdf_to_num(ctx, signature));
 	}
 
 	pdf_drop_verifier(ctx, verifier);
@@ -251,7 +252,7 @@ static void list_signature(fz_context *ctx, pdf_document *doc, pdf_obj *signatur
 static void process_field(fz_context *ctx, pdf_document *doc, pdf_obj *field)
 {
 	if (pdf_dict_get_inheritable(ctx, field, PDF_NAME(FT)) != PDF_NAME(Sig))
-		fz_warn(ctx, "%d is not a signature, skipping", pdf_to_num(ctx, field));
+		fz_warn(ctx, bitool_tr("%d is not a signature, skipping"), pdf_to_num(ctx, field));
 	else
 	{
 		if (list)
@@ -272,7 +273,7 @@ static int process_field_hierarchy(fz_context *ctx, pdf_document *doc, pdf_obj *
 	int x = 0;
 
 	if (field == NULL || pdf_cycle(ctx, &cycle, cycle_up, field))
-		fz_throw(ctx, FZ_ERROR_SYNTAX, "recursive field hierarchy");
+		fz_throw(ctx, FZ_ERROR_SYNTAX, bitool_tr("recursive field hierarchy"));
 
 	kids = pdf_dict_get(ctx, field, PDF_NAME(Kids));
 	if (kids)
@@ -342,7 +343,7 @@ int pdfsign_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialize context\n");
+		fprintf(stderr, bitool_tr("cannot initialize context\n"));
 		exit(1);
 	}
 
@@ -354,13 +355,13 @@ int pdfsign_main(int argc, char **argv)
 		doc = pdf_open_document(ctx, infile);
 		if (pdf_needs_password(ctx, doc))
 			if (!pdf_authenticate_password(ctx, doc, password))
-				fz_warn(ctx, "cannot authenticate password: %s", infile);
+				fz_warn(ctx, bitool_tr("cannot authenticate password: %s"), infile);
 
 		if (argc - fz_optind <= 0 || list)
 		{
 			if (!process_acro_form(ctx, doc))
 			{
-				fprintf(stderr, "No signatures found!\n");
+				fprintf(stderr, bitool_tr("No signatures found!\n"));
 				break;
 			}
 		}

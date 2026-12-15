@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -53,7 +54,7 @@ static int count;
 static int usage(void)
 {
 	fprintf(stderr,
-		"Usage: mutool convert [options] file [pages]\n"
+		bitool_tr("Usage: mutool convert [options] file [pages]\n"
 		"\t-p -\tpassword\n"
 		"\n"
 		"\t-o -\toutput file name (%%d for page number)\n"
@@ -73,17 +74,17 @@ static int usage(void)
 		"\t-X\tdisable document styles for EPUB layout\n"
 		"\n"
 		"\tpages\tcomma separated list of page ranges (N=last page)\n"
-		"\n"
+		"\n")
 		);
-	fputs(fz_draw_options_usage, stderr);
-	fputs(fz_pcl_write_options_usage, stderr);
-	fputs(fz_pclm_write_options_usage, stderr);
-	fputs(fz_pwg_write_options_usage, stderr);
-	fputs(fz_stext_options_usage, stderr);
+	fputs(bitool_tr(fz_draw_options_usage), stderr);
+	fputs(bitool_tr(fz_pcl_write_options_usage), stderr);
+	fputs(bitool_tr(fz_pclm_write_options_usage), stderr);
+	fputs(bitool_tr(fz_pwg_write_options_usage), stderr);
+	fputs(bitool_tr(fz_stext_options_usage), stderr);
 #if FZ_ENABLE_PDF
-	fputs(fz_pdf_write_options_usage, stderr);
+	fputs(bitool_tr(fz_pdf_write_options_usage), stderr);
 #endif
-	fputs(fz_svg_write_options_usage, stderr);
+	fputs(bitool_tr(fz_svg_write_options_usage), stderr);
 	return 1;
 }
 
@@ -160,7 +161,7 @@ int muconvert_main(int argc, char **argv)
 			page_box = fz_box_type_from_string(fz_optarg);
 			if (page_box == FZ_UNKNOWN_BOX)
 			{
-				fprintf(stderr, "Invalid box type: %s\n", fz_optarg);
+				fprintf(stderr, bitool_tr("Invalid box type: %s\n"), fz_optarg);
 				return 1;
 			}
 			break;
@@ -174,7 +175,7 @@ int muconvert_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot create mupdf context\n");
+		fprintf(stderr, bitool_tr("cannot create mupdf context\n"));
 		return EXIT_FAILURE;
 	}
 
@@ -184,7 +185,7 @@ int muconvert_main(int argc, char **argv)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fprintf(stderr, "cannot register document handlers\n");
+		fprintf(stderr, bitool_tr("cannot register document handlers\n"));
 		fz_drop_context(ctx);
 		return EXIT_FAILURE;
 	}
@@ -200,7 +201,7 @@ int muconvert_main(int argc, char **argv)
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
-		fprintf(stderr, "cannot create document\n");
+		fprintf(stderr, bitool_tr("cannot create document\n"));
 		fz_drop_context(ctx);
 		return EXIT_FAILURE;
 	}
@@ -213,7 +214,7 @@ int muconvert_main(int argc, char **argv)
 			doc = fz_open_document(ctx, argv[i]);
 			if (fz_needs_password(ctx, doc))
 				if (!fz_authenticate_password(ctx, doc, password))
-					fz_throw(ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", argv[i]);
+					fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), argv[i]);
 			fz_style_document(ctx, doc, layout_publisher_css, layout_user_css_data);
 			fz_layout_document(ctx, doc, layout_w, layout_h, layout_em);
 			count = fz_count_pages(ctx, doc);

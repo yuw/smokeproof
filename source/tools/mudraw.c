@@ -25,6 +25,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/bipdf.h"
 
 #if FZ_ENABLE_PDF
@@ -428,7 +429,7 @@ static struct {
 static int usage(void)
 {
 	fprintf(stderr,
-		"usage: mudraw [options] file [pages]\n"
+		bitool_tr("usage: mudraw [options] file [pages]\n"
 		"\t-p -\tpassword\n"
 		"\n"
 		"\t-o -\toutput file name (%%d for page number)\n"
@@ -520,7 +521,7 @@ static int usage(void)
 		"\t-z -\tHide individual layer\n"
 		"\t-Z -\tShow individual layer\n"
 		"\n"
-		"\tpages\tcomma separated list of page numbers and ranges\n"
+		"\tpages\tcomma separated list of page numbers and ranges\n")
 		);
 	return 1;
 }
@@ -1150,7 +1151,7 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 					fail |= mu_create_thread(&workers[num_workers].thread, worker_thread, &workers[num_workers]);
 					if (fail)
 					{
-						fprintf(stderr, "worker startup failed\n");
+						fprintf(stderr, bitool_tr("worker startup failed\n"));
 						exit(1);
 					}
 				}
@@ -1230,7 +1231,7 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 			}
 			if (output_format == OUT_J2K && bands > 1)
 			{
-				fz_throw(ctx, FZ_ERROR_ARGUMENT, "Can't band with J2k output!");
+				fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("Can't band with J2k output!"));
 			}
 
 			for (band = 0; band < bands; band++)
@@ -1249,7 +1250,7 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 					work->bit = NULL;
 
 					if (work->error)
-						fz_throw(ctx, FZ_ERROR_GENERIC, "worker %d failed to render band %d", work->num, band);
+						fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("worker %d failed to render band %d"), work->num, band);
 				}
 				else
 					drawband(ctx, page, list, ctm, tbounds, cookie, band * band_height, pix, &bit);
@@ -1264,7 +1265,7 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 						fz_write_pixmap_as_jpx(ctx, out, pix, 80);
 					}
 #else
-					fz_throw(ctx, FZ_ERROR_GENERIC, "JPX support disabled");
+					fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("JPX support disabled"));
 #endif
 					fz_drop_bitmap(ctx, bit);
 					bit = NULL;
@@ -1300,9 +1301,9 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 				int i;
 
 				fz_md5_pixmap(ctx, pix, digest);
-				fprintf(stderr, " ");
+				fprintf(stderr, bitool_tr(" "));
 				for (i = 0; i < 16; i++)
-					fprintf(stderr, "%02x", digest[i]);
+					fprintf(stderr, bitool_tr("%02x"), digest[i]);
 			}
 		}
 		fz_always(ctx)
@@ -1378,7 +1379,7 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 			}
 			timing.count ++;
 
-			fprintf(stderr, " %dms (interpretation) %dms (rendering) %dms (total)", interptime, diff, diff + interptime);
+			fprintf(stderr, bitool_tr(" %dms (interpretation) %dms (rendering) %dms (total)"), interptime, diff, diff + interptime);
 		}
 		else
 		{
@@ -1397,12 +1398,12 @@ static void dodrawpage(fz_context *ctx, fz_page *page, fz_display_list *list, in
 			timing.total += diff;
 			timing.count ++;
 
-			fprintf(stderr, " %dms", diff);
+			fprintf(stderr, bitool_tr(" %dms"), diff);
 		}
 	}
 
 	if (!quiet || showfeatures || showtime || showmd5)
-		fprintf(stderr, "\n");
+		fprintf(stderr, bitool_tr("\n"));
 
 	if (output_file_per_page)
 	{
@@ -1540,7 +1541,7 @@ static void drawpage(fz_context *ctx, fz_document *doc, int pagenum)
 			else if (bgprint.active)
 			{
 				if (!quiet || showfeatures || showtime || showmd5)
-					fprintf(stderr, "page %s %d%s", filename, pagenum, features);
+					fprintf(stderr, bitool_tr("page %s %d%s"), filename, pagenum, features);
 
 				/* hand page, list, seps and possibly (pdf) output over to thread for rendering */
 				bgprint.started = 1;
@@ -1562,7 +1563,7 @@ static void drawpage(fz_context *ctx, fz_document *doc, int pagenum)
 		else
 		{
 			if (!quiet || showfeatures || showtime || showmd5)
-				fprintf(stderr, "page %s %d%s", filename, pagenum, features);
+				fprintf(stderr, bitool_tr("page %s %d%s"), filename, pagenum, features);
 			dodrawpage(ctx, page, list, pagenum, &cookie, start, 0, filename, 0, seps);
 		}
 	}
@@ -1595,7 +1596,7 @@ static void drawrange(fz_context *ctx, fz_document *doc, const char *range)
 					if (ignore_errors)
 					{
 						fz_report_error(ctx);
-						fz_warn(ctx, "ignoring error on page %d in '%s'", page, filename);
+						fz_warn(ctx, bitool_tr("ignoring error on page %d in '%s'"), page, filename);
 					}
 					else
 						fz_rethrow(ctx);
@@ -1611,7 +1612,7 @@ static void drawrange(fz_context *ctx, fz_document *doc, const char *range)
 					if (ignore_errors)
 					{
 						fz_report_error(ctx);
-						fz_warn(ctx, "ignoring error on page %d in '%s'", page, filename);
+						fz_warn(ctx, bitool_tr("ignoring error on page %d in '%s'"), page, filename);
 					}
 					else
 						fz_rethrow(ctx);
@@ -1838,7 +1839,7 @@ static void list_layers(fz_context *ctx, fz_document *doc)
 	for (k = 0; k < n; ++k) {
 		const char *name = pdf_layer_name(ctx, pdoc, k);
 		int state = pdf_layer_is_enabled(ctx, pdoc, k);
-		fprintf(stderr, "layer %d (%s): %s\n", k+1, state ? "on" : "off", name);
+		fprintf(stderr, bitool_tr("layer %d (%s): %s\n"), k+1, state ? "on" : "off", name);
 	}
 #endif
 }
@@ -1858,7 +1859,7 @@ static void toggle_layers(fz_context *ctx, fz_document *doc)
 		else if (layer_off[i] >= 1 && layer_off[i] <= n)
 			pdf_enable_layer(ctx, pdoc, layer_off[i] - 1, 0);
 		else
-			fprintf(stderr, "invalid layer: %d\n", layer_off[i]);
+			fprintf(stderr, bitool_tr("invalid layer: %d\n"), layer_off[i]);
 	}
 
 	for (i = 0; i < layer_on_len; ++i)
@@ -1869,7 +1870,7 @@ static void toggle_layers(fz_context *ctx, fz_document *doc)
 		else if (layer_on[i] >= 1 && layer_on[i] <= n)
 			pdf_enable_layer(ctx, pdoc, layer_on[i] - 1, 1);
 		else
-			fprintf(stderr, "invalid layer: %d\n", layer_on[i]);
+			fprintf(stderr, bitool_tr("invalid layer: %d\n"), layer_on[i]);
 	}
 #endif
 }
@@ -1884,7 +1885,7 @@ static void apply_layer_config(fz_context *ctx, fz_document *doc, const char *lc
 
 	if (!pdoc)
 	{
-		fz_warn(ctx, "Only PDF files have layers");
+		fz_warn(ctx, bitool_tr("Only PDF files have layers"));
 		return;
 	}
 
@@ -1895,17 +1896,17 @@ static void apply_layer_config(fz_context *ctx, fz_document *doc, const char *lc
 	{
 		int num_configs = pdf_count_layer_configs(ctx, pdoc);
 
-		fprintf(stderr, "Layer configs:\n");
+		fprintf(stderr, bitool_tr("Layer configs:\n"));
 		for (config = 0; config < num_configs; config++)
 		{
-			fprintf(stderr, " %s%d:", config < 10 ? " " : "", config);
+			fprintf(stderr, bitool_tr(" %s%d:"), config < 10 ? " " : "", config);
 			name = pdf_layer_config_name(ctx, pdoc, config);
 			if (name)
-				fprintf(stderr, " Name=\"%s\"", name);
+				fprintf(stderr, bitool_tr(" Name=\"%s\""), name);
 			creator = pdf_layer_config_creator(ctx, pdoc, config);
 			if (creator)
-				fprintf(stderr, " Creator=\"%s\"", creator);
-			fprintf(stderr, "\n");
+				fprintf(stderr, bitool_tr(" Creator=\"%s\""), creator);
+			fprintf(stderr, bitool_tr("\n"));
 		}
 		return;
 	}
@@ -1913,7 +1914,7 @@ static void apply_layer_config(fz_context *ctx, fz_document *doc, const char *lc
 	/* Read the config number */
 	if (*lc < '0' || *lc > '9')
 	{
-		fprintf(stderr, "cannot find number expected for -y\n");
+		fprintf(stderr, bitool_tr("cannot find number expected for -y\n"));
 		return;
 	}
 	config = fz_atoi(lc);
@@ -1935,7 +1936,7 @@ static void apply_layer_config(fz_context *ctx, fz_document *doc, const char *lc
 			lc++;
 		if (*lc < '0' || *lc > '9')
 		{
-			fprintf(stderr, "Expected a number for UI item to toggle\n");
+			fprintf(stderr, bitool_tr("Expected a number for UI item to toggle\n"));
 			return;
 		}
 		item = fz_atoi(lc);
@@ -1943,35 +1944,35 @@ static void apply_layer_config(fz_context *ctx, fz_document *doc, const char *lc
 	}
 
 	/* Now list the final state of the config */
-	fprintf(stderr, "Layer Config %d:\n", config);
+	fprintf(stderr, bitool_tr("Layer Config %d:\n"), config);
 	name = pdf_layer_config_name(ctx, pdoc, config);
 	if (name)
-		fprintf(stderr, " Name=\"%s\"", name);
+		fprintf(stderr, bitool_tr(" Name=\"%s\""), name);
 	creator = pdf_layer_config_creator(ctx, pdoc, config);
 	if (creator)
-		fprintf(stderr, " Creator=\"%s\"", creator);
-	fprintf(stderr, "\n");
+		fprintf(stderr, bitool_tr(" Creator=\"%s\""), creator);
+	fprintf(stderr, bitool_tr("\n"));
 	n = pdf_count_layer_config_ui(ctx, pdoc);
 	for (j = 0; j < n; j++)
 	{
 		pdf_layer_config_ui ui;
 
 		pdf_layer_config_ui_info(ctx, pdoc, j, &ui);
-		fprintf(stderr, "%s%d: ", j < 10 ? " " : "", j);
+		fprintf(stderr, bitool_tr("%s%d: "), j < 10 ? " " : "", j);
 		while (ui.depth > 0)
 		{
 			ui.depth--;
-			fprintf(stderr, "  ");
+			fprintf(stderr, bitool_tr("  "));
 		}
 		if (ui.type == PDF_LAYER_UI_CHECKBOX)
-			fprintf(stderr, " [%c] ", ui.selected ? 'x' : ' ');
+			fprintf(stderr, bitool_tr(" [%c] "), ui.selected ? 'x' : ' ');
 		else if (ui.type == PDF_LAYER_UI_RADIOBOX)
-			fprintf(stderr, " (%c) ", ui.selected ? 'x' : ' ');
+			fprintf(stderr, bitool_tr(" (%c) "), ui.selected ? 'x' : ' ');
 		if (ui.text)
-			fprintf(stderr, "%s", ui.text);
+			fprintf(stderr, bitool_tr("%s"), ui.text);
 		if (ui.type != PDF_LAYER_UI_LABEL && ui.locked)
-			fprintf(stderr, " <locked>");
-		fprintf(stderr, "\n");
+			fprintf(stderr, bitool_tr(" <locked>"));
+		fprintf(stderr, bitool_tr("\n"));
 	}
 #endif
 }
@@ -2144,7 +2145,7 @@ int mudraw_main(int argc, char **argv)
 			page_box = fz_box_type_from_string(fz_optarg);
 			if (page_box == FZ_UNKNOWN_BOX)
 			{
-				fprintf(stderr, "Invalid box type: %s\n", fz_optarg);
+				fprintf(stderr, bitool_tr("Invalid box type: %s\n"), fz_optarg);
 				return 1;
 			}
 			break;
@@ -2164,7 +2165,7 @@ int mudraw_main(int argc, char **argv)
 
 		case 'M': spots = fz_atof(fz_optarg);
 #ifndef FZ_ENABLE_SPOT_RENDERING
-			fprintf(stderr, "Spot rendering/Overprint/Overprint simulation not enabled in this build\n");
+			fprintf(stderr, bitool_tr("Spot rendering/Overprint/Overprint simulation not enabled in this build\n"));
 			spots = SPOTS_NONE;
 #endif
 			break;
@@ -2197,21 +2198,21 @@ int mudraw_main(int argc, char **argv)
 #ifndef DISABLE_MUTHREADS
 			max_num_workers = atoi(fz_optarg); break;
 #else
-			fprintf(stderr, "Threads not enabled in this build\n");
+			fprintf(stderr, bitool_tr("Threads not enabled in this build\n"));
 			break;
 #endif
 		case 'd':
 #ifndef OCR_DISABLED
 			ocr_datadir = fz_optarg; break;
 #else
-			fprintf(stderr, "OCR functionality not enabled in this build\n");
+			fprintf(stderr, bitool_tr("OCR functionality not enabled in this build\n"));
 			break;
 #endif
 		case 't':
 #ifndef OCR_DISABLED
 			ocr_language = fz_optarg; break;
 #else
-			fprintf(stderr, "OCR functionality not enabled in this build\n");
+			fprintf(stderr, bitool_tr("OCR functionality not enabled in this build\n"));
 			break;
 #endif
 		case 'm':
@@ -2224,7 +2225,7 @@ int mudraw_main(int argc, char **argv)
 #ifndef DISABLE_MUTHREADS
 			bgprint.active = 1; break;
 #else
-			fprintf(stderr, "Threads not enabled in this build\n");
+			fprintf(stderr, bitool_tr("Threads not enabled in this build\n"));
 			break;
 #endif
 		case 'y': layer_config = fz_optarg; break;
@@ -2232,7 +2233,7 @@ int mudraw_main(int argc, char **argv)
 		case 'z':
 			if (layer_off_len == nelem(layer_off))
 			{
-				fprintf(stderr, "too many layers to turn off\n");
+				fprintf(stderr, bitool_tr("too many layers to turn off\n"));
 				exit(1);
 			}
 			layer_off[layer_off_len++] = !strcmp(fz_optarg, "all") ? -1 : fz_atoi(fz_optarg);
@@ -2240,7 +2241,7 @@ int mudraw_main(int argc, char **argv)
 		case 'Z':
 			if (layer_on_len == nelem(layer_on))
 			{
-				fprintf(stderr, "too many layers to turn on\n");
+				fprintf(stderr, bitool_tr("too many layers to turn on\n"));
 				exit(1);
 			}
 			layer_on[layer_on_len++] = !strcmp(fz_optarg, "all") ? -1 : fz_atoi(fz_optarg);
@@ -2259,7 +2260,7 @@ int mudraw_main(int argc, char **argv)
 			break;
 		}
 
-		case 'v': fprintf(stderr, "bitool draw version %s\n", BIPDF_VERSION_TEXT("mutool draw")); return 1;
+		case 'v': fprintf(stderr, bitool_tr("bitool draw version %s\n"), BIPDF_VERSION_TEXT("mutool draw")); return 1;
 		}
 	}
 
@@ -2270,30 +2271,30 @@ int mudraw_main(int argc, char **argv)
 	{
 		if (uselist == 0)
 		{
-			fprintf(stderr, "cannot use multiple threads without using display list\n");
+			fprintf(stderr, bitool_tr("cannot use multiple threads without using display list\n"));
 			exit(1);
 		}
 
 		if (band_height < 0)
 		{
-			fprintf(stderr, "band height must be > 0\n");
+			fprintf(stderr, bitool_tr("band height must be > 0\n"));
 			exit(1);
 		}
 
 		if (band_height == 0)
 		{
-			fprintf(stderr, "multiple threads without banding is pointless\n");
+			fprintf(stderr, bitool_tr("multiple threads without banding is pointless\n"));
 			exit(1);
 		}
 	}
 	else if (max_num_workers < 0)
 	{
-		fprintf(stderr, "number of threads must be > 0\n");
+		fprintf(stderr, bitool_tr("number of threads must be > 0\n"));
 		exit(1);
 	}
 	else if (band_height != 0)
 	{
-		fprintf(stderr, "banding without multiple threads is pointless\n");
+		fprintf(stderr, bitool_tr("banding without multiple threads is pointless\n"));
 		exit(1);
 	}
 
@@ -2301,7 +2302,7 @@ int mudraw_main(int argc, char **argv)
 	{
 		if (uselist == 0)
 		{
-			fprintf(stderr, "cannot bgprint without using display list\n");
+			fprintf(stderr, bitool_tr("cannot bgprint without using display list\n"));
 			exit(1);
 		}
 	}
@@ -2310,7 +2311,7 @@ int mudraw_main(int argc, char **argv)
 	locks = init_mudraw_locks();
 	if (locks == NULL)
 	{
-		fprintf(stderr, "mutex initialisation failed\n");
+		fprintf(stderr, bitool_tr("mutex initialisation failed\n"));
 		exit(1);
 	}
 #endif
@@ -2324,7 +2325,7 @@ int mudraw_main(int argc, char **argv)
 	ctx = fz_new_context(alloc_ctx, locks, max_store);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
@@ -2358,7 +2359,7 @@ int mudraw_main(int argc, char **argv)
 			fail |= mu_create_thread(&bgprint.thread, bgprint_worker, NULL);
 			if (fail)
 			{
-				fprintf(stderr, "bgprint startup failed\n");
+				fprintf(stderr, bitool_tr("bgprint startup failed\n"));
 				exit(1);
 			}
 		}
@@ -2384,7 +2385,7 @@ int mudraw_main(int argc, char **argv)
 					output_format = suffix_table[i].format;
 					if (spots == SPOTS_FULL && suffix_table[i].spots == 0)
 					{
-						fprintf(stderr, "Output format '%s' does not support spot rendering.\nDoing overprint simulation instead.\n", suffix_table[i].suffix+1);
+						fprintf(stderr, bitool_tr("Output format '%s' does not support spot rendering.\nDoing overprint simulation instead.\n"), suffix_table[i].suffix+1);
 						spots = SPOTS_OVERPRINT_SIM;
 					}
 					break;
@@ -2392,7 +2393,7 @@ int mudraw_main(int argc, char **argv)
 			}
 			if (i == (int)nelem(suffix_table))
 			{
-				fprintf(stderr, "Unknown output format '%s'\n", format);
+				fprintf(stderr, bitool_tr("Unknown output format '%s'\n"), format);
 				exit(1);
 			}
 		}
@@ -2411,7 +2412,7 @@ int mudraw_main(int argc, char **argv)
 					output_format = suffix_table[i].format;
 					if (spots == SPOTS_FULL && suffix_table[i].spots == 0)
 					{
-						fprintf(stderr, "Output format '%s' does not support spot rendering.\nDoing overprint simulation instead.\n", suffix_table[i].suffix+1);
+						fprintf(stderr, bitool_tr("Output format '%s' does not support spot rendering.\nDoing overprint simulation instead.\n"), suffix_table[i].suffix+1);
 						spots = SPOTS_OVERPRINT_SIM;
 					}
 					i = -1;
@@ -2420,7 +2421,7 @@ int mudraw_main(int argc, char **argv)
 
 			if (output_format == OUT_NONE)
 			{
-				fprintf(stderr, "Output format could not be determined.\n");
+				fprintf(stderr, bitool_tr("Output format could not be determined.\n"));
 				exit(1);
 			}
 		}
@@ -2443,12 +2444,12 @@ int mudraw_main(int argc, char **argv)
 				output_format != OUT_PSD &&
 				output_format != OUT_OCR_PDF)
 			{
-				fprintf(stderr, "Banded operation only possible with PxM, PCL, PCLM, PDFOCR, PS, PSD, and PNG outputs\n");
+				fprintf(stderr, bitool_tr("Banded operation only possible with PxM, PCL, PCLM, PDFOCR, PS, PSD, and PNG outputs\n"));
 				exit(1);
 			}
 			if (showmd5)
 			{
-				fprintf(stderr, "Banded operation not compatible with MD5\n");
+				fprintf(stderr, bitool_tr("Banded operation not compatible with MD5\n"));
 				exit(1);
 			}
 		}
@@ -2469,7 +2470,7 @@ int mudraw_main(int argc, char **argv)
 					}
 					if (j == (int)nelem(format_cs_table[i].permitted_cs))
 					{
-						fprintf(stderr, "Unsupported colorspace for this format\n");
+						fprintf(stderr, bitool_tr("Unsupported colorspace for this format\n"));
 						exit(1);
 					}
 				}
@@ -2504,18 +2505,18 @@ int mudraw_main(int argc, char **argv)
 				}
 				fz_catch(ctx)
 				{
-					fprintf(stderr, "Invalid ICC destination color space\n");
+					fprintf(stderr, bitool_tr("Invalid ICC destination color space\n"));
 					exit(1);
 				}
 				if (colorspace == NULL)
 				{
-					fprintf(stderr, "Invalid ICC destination color space\n");
+					fprintf(stderr, bitool_tr("Invalid ICC destination color space\n"));
 					exit(1);
 				}
 				alpha = 0;
 				break;
 			default:
-				fprintf(stderr, "Unknown colorspace!\n");
+				fprintf(stderr, bitool_tr("Unknown colorspace!\n"));
 				exit(1);
 				break;
 		}
@@ -2559,7 +2560,7 @@ int mudraw_main(int argc, char **argv)
 
 			if (!okay)
 			{
-				fprintf(stderr, "ICC profile uses a colorspace that cannot be used for this format\n");
+				fprintf(stderr, bitool_tr("ICC profile uses a colorspace that cannot be used for this format\n"));
 				exit(1);
 			}
 		}
@@ -2686,7 +2687,7 @@ int mudraw_main(int argc, char **argv)
 					if (fz_needs_password(ctx, doc))
 					{
 						if (!fz_authenticate_password(ctx, doc, password))
-							fz_throw(ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", filename);
+							fz_throw(ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), filename);
 					}
 
 #ifdef CLUSTER
@@ -2750,7 +2751,7 @@ int mudraw_main(int argc, char **argv)
 
 					bgprint_flush();
 					if (bgprint.error)
-						fz_throw(ctx, FZ_ERROR_GENERIC, "failed to parse page");
+						fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("failed to parse page"));
 
 					if (useaccel)
 						save_accelerator(ctx, doc, filename);
@@ -2768,7 +2769,7 @@ int mudraw_main(int argc, char **argv)
 
 					bgprint_flush();
 					fz_report_error(ctx);
-					fz_warn(ctx, "ignoring error in '%s'", filename);
+					fz_warn(ctx, bitool_tr("ignoring error in '%s'"), filename);
 				}
 			}
 		}
@@ -2776,7 +2777,7 @@ int mudraw_main(int argc, char **argv)
 		{
 			bgprint_flush();
 			fz_report_error(ctx);
-			fz_log_error_printf(ctx, "cannot draw '%s'", filename);
+			fz_log_error_printf(ctx, bitool_tr("cannot draw '%s'"), filename);
 			errored = 1;
 		}
 
@@ -2807,29 +2808,29 @@ int mudraw_main(int argc, char **argv)
 
 			if (files == 1)
 			{
-				fprintf(stderr, "total %dms (%dms layout) / %d pages for an average of %dms\n",
+				fprintf(stderr, bitool_tr("total %dms (%dms layout) / %d pages for an average of %dms\n"),
 						timing.total, timing.layout, timing.count, timing.total / timing.count);
 				if (bgprint.active)
 				{
-					fprintf(stderr, "fastest page %d: %dms (interpretation) %dms (rendering) %dms(total)\n",
+					fprintf(stderr, bitool_tr("fastest page %d: %dms (interpretation) %dms (rendering) %dms(total)\n"),
 							timing.minpage, timing.mininterp, timing.min - timing.mininterp, timing.min);
-					fprintf(stderr, "slowest page %d: %dms (interpretation) %dms (rendering) %dms(total)\n",
+					fprintf(stderr, bitool_tr("slowest page %d: %dms (interpretation) %dms (rendering) %dms(total)\n"),
 							timing.maxpage, timing.maxinterp, timing.max - timing.maxinterp, timing.max);
 				}
 				else
 				{
-					fprintf(stderr, "fastest page %d: %dms\n", timing.minpage, timing.min);
-					fprintf(stderr, "slowest page %d: %dms\n", timing.maxpage, timing.max);
+					fprintf(stderr, bitool_tr("fastest page %d: %dms\n"), timing.minpage, timing.min);
+					fprintf(stderr, bitool_tr("slowest page %d: %dms\n"), timing.maxpage, timing.max);
 				}
 			}
 			else
 			{
-				fprintf(stderr, "total %dms (%dms layout) / %d pages for an average of %dms in %d files\n",
+				fprintf(stderr, bitool_tr("total %dms (%dms layout) / %d pages for an average of %dms in %d files\n"),
 						timing.total, timing.layout, timing.count, timing.total / timing.count, files);
-				fprintf(stderr, "fastest layout: %dms (%s)\n", timing.minlayout, timing.minlayoutfilename);
-				fprintf(stderr, "slowest layout: %dms (%s)\n", timing.maxlayout, timing.maxlayoutfilename);
-				fprintf(stderr, "fastest page %d: %dms (%s)\n", timing.minpage, timing.min, timing.minfilename);
-				fprintf(stderr, "slowest page %d: %dms (%s)\n", timing.maxpage, timing.max, timing.maxfilename);
+				fprintf(stderr, bitool_tr("fastest layout: %dms (%s)\n"), timing.minlayout, timing.minlayoutfilename);
+				fprintf(stderr, bitool_tr("slowest layout: %dms (%s)\n"), timing.maxlayout, timing.maxlayoutfilename);
+				fprintf(stderr, bitool_tr("fastest page %d: %dms (%s)\n"), timing.minpage, timing.min, timing.minfilename);
+				fprintf(stderr, bitool_tr("slowest page %d: %dms (%s)\n"), timing.maxpage, timing.max, timing.maxfilename);
 			}
 		}
 
@@ -2878,7 +2879,7 @@ int mudraw_main(int argc, char **argv)
 	{
 		fz_report_error(ctx);
 		if (!errored) {
-			fprintf(stderr, "Rendering failed\n");
+			fprintf(stderr, bitool_tr("Rendering failed\n"));
 			errored = 1;
 		}
 	}
@@ -2895,7 +2896,7 @@ int mudraw_main(int argc, char **argv)
 	{
 		char buf[200];
 		fz_snprintf(buf, sizeof buf, "Memory use total=%zu peak=%zu current=%zu\nAllocations total=%zu\n", info.total, info.peak, info.current, info.allocs);
-		fprintf(stderr, "%s", buf);
+		fprintf(stderr, bitool_tr("%s"), buf);
 	}
 
 	return (errored != 0);

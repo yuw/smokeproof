@@ -376,6 +376,7 @@ MUTOOL_SRC += source/tools/mutrace.c
 MUTOOL_SRC += source/tools/mugrep.c
 MUTOOL_SRC += source/tools/mubar.c
 MUTOOL_SRC += source/tools/cmapdump.c
+MUTOOL_SRC += source/tools/bitool-lang.c
 MUTOOL_SRC += $(sort $(wildcard source/tools/pdf*.c))
 MUTOOL_OBJ := $(MUTOOL_SRC:%.c=$(OUT)/%.o)
 MUTOOL_EXE := $(OUT)/mutool

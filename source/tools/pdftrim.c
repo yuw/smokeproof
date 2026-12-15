@@ -23,6 +23,7 @@
 /* PDF content trimming tool. */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <stdio.h>
@@ -104,12 +105,12 @@ rewrite_page_streams(fz_context *ctx, pdf_document *doc, int page_num, fz_box_ty
 
 		if (fz_is_empty_rect(cd.cullbox) && fallback && box != FZ_MEDIA_BOX)
 		{
-			fprintf(stderr, "Falling back to Mediabox for page %d\n", page_num);
+			fprintf(stderr, bitool_tr("Falling back to Mediabox for page %d\n"), page_num);
 			cd.cullbox = pdf_dict_get_rect(ctx, page->obj, PDF_NAME(MediaBox));
 		}
 		if (fz_is_empty_rect(cd.cullbox))
 		{
-			fprintf(stderr, "No box found for page %d\n", page_num);
+			fprintf(stderr, bitool_tr("No box found for page %d\n"), page_num);
 			break;
 		}
 
@@ -165,13 +166,13 @@ read_margins(float *margin, char *arg)
 static int
 usage(void)
 {
-	fprintf(stderr, "usage: mutool trim [options] <input filename>\n");
-	fprintf(stderr, "\t-b -\tWhich box to trim to (MediaBox(default), CropBox, BleedBox, TrimBox, ArtBox)\n");
-	fprintf(stderr, "\t-f\tFallback to mediabox if specified box not available\n");
-	fprintf(stderr, "\t-m -\tAdd margins to box (+ve for inwards, -ve outwards).\n");
-	fprintf(stderr, "\t\t\t<All> or <V>,<H> or <T>,<R>,<B>,<L>\n");
-	fprintf(stderr, "\t-e\tExclude contents of box, rather than include them\n");
-	fprintf(stderr, "\t-o -\tOutput file\n");
+	fprintf(stderr, bitool_tr("usage: mutool trim [options] <input filename>\n"));
+	fprintf(stderr, bitool_tr("\t-b -\tWhich box to trim to (MediaBox(default), CropBox, BleedBox, TrimBox, ArtBox)\n"));
+	fprintf(stderr, bitool_tr("\t-f\tFallback to mediabox if specified box not available\n"));
+	fprintf(stderr, bitool_tr("\t-m -\tAdd margins to box (+ve for inwards, -ve outwards).\n"));
+	fprintf(stderr, bitool_tr("\t\t\t<All> or <V>,<H> or <T>,<R>,<B>,<L>\n"));
+	fprintf(stderr, bitool_tr("\t-e\tExclude contents of box, rather than include them\n"));
+	fprintf(stderr, bitool_tr("\t-o -\tOutput file\n"));
 	return 1;
 }
 
@@ -216,7 +217,7 @@ int pdftrim_main(int argc, char **argv)
 		box = fz_box_type_from_string(boxname);
 		if (box == FZ_UNKNOWN_BOX)
 		{
-			fprintf(stderr, "Unknown box %s specified!\n", boxname);
+			fprintf(stderr, bitool_tr("Unknown box %s specified!\n"), boxname);
 			return 1;
 		}
 	}
@@ -241,7 +242,7 @@ int pdftrim_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_DEFAULT);
 	if (!ctx)
 	{
-		fprintf(stderr, "Could not create global context.\n");
+		fprintf(stderr, bitool_tr("Could not create global context.\n"));
 		return EXIT_FAILURE;
 	}
 

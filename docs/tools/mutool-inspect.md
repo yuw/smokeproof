@@ -82,7 +82,8 @@ subcommand.
 
 **-L** *language*
 : Write in this language: `ja` for Japanese, `en` for English. Accepted by
-every subcommand. Without this option the output is in Japanese in a Japanese
+every subcommand, and the same as **-L** before the command
+(`bitool -L en inspect ...`). Without this option the output is in Japanese in a Japanese
 environment and in English everywhere else, by the rule that
 [**bipdf-gl**(1)](mupdf-gl.md) describes for its own **-L** option. A script
 that reads the output should pass **-L en**. Names that belong to PDF, the

@@ -17,6 +17,63 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.2
+
+2026-12-15
+
+	* The viewer shows the page boxes as lines and no longer cuts the
+	page down to a box. The B key, and the option -b, outline all boxes
+	or one of them over the whole page (TrimBox green, CropBox yellow,
+	BleedBox blue, ArtBox red, MediaBox black), and a panel to the right
+	of the page names the boxes shown, with their sizes and coordinates.
+	The window grows wider for the panel, which does not cover the page.
+
+		platform/gl/gl-main.c
+		platform/gl/gl-lang.c
+		docs/tools/mupdf-gl.md
+
+	* The viewer sets its interface in a Japanese sans serif and a
+	monospaced Latin font taken from the system (Hiragino Sans and Menlo
+	on macOS), in place of the built-in Charis SIL and Source Han Serif,
+	which remain as the fallback.
+
+		platform/gl/gl-font.c
+
+	* All of bitool writes in Japanese in a Japanese environment and in
+	English everywhere else, not only "bitool inspect": the list of
+	commands, the usage texts, the messages of the commands and the
+	reports meant for a person to read. "bitool -L ja|en <command>"
+	chooses the language. The commands hand what they write to
+	bitool_tr, which translates it a line at a time from the table in
+	bitool-ja.h; a line that is not in the table, such as XML or a PDF
+	object, comes out as it is.
+
+		source/tools/bitool-lang.c (new)
+		source/tools/bitool-lang.h (new)
+		source/tools/bitool-ja.h (new)
+		source/tools/mutool.c
+		source/tools/mudraw.c
+		source/tools/muconvert.c
+		source/tools/mutrace.c
+		source/tools/mugrep.c
+		source/tools/pdfaudit.c
+		source/tools/pdfbake.c
+		source/tools/pdfclean.c
+		source/tools/pdfcreate.c
+		source/tools/pdfextract.c
+		source/tools/pdfinfo.c
+		source/tools/pdfmerge.c
+		source/tools/pdfpages.c
+		source/tools/pdfposter.c
+		source/tools/pdfrecolor.c
+		source/tools/pdfshow.c
+		source/tools/pdfsign.c
+		source/tools/pdftrim.c
+		Makefile
+		docs/tools/mutool.md
+		docs/tools/mutool-inspect.md
+
+
 List of changes in BiPDF 0.2.1
 
 2026-12-15

@@ -26,6 +26,7 @@
  */
 
 #include "mupdf/fitz.h"
+#include "bitool-lang.h"
 #include "mupdf/pdf.h"
 
 #include <string.h>
@@ -187,7 +188,7 @@ static void
 infousage(void)
 {
 	fprintf(stderr,
-		"usage: mutool info [options] file.pdf [pages]\n"
+		bitool_tr("usage: mutool info [options] file.pdf [pages]\n"
 		"\t-p -\tpassword for decryption\n"
 		"\t-F\tlist fonts\n"
 		"\t-I\tlist images\n"
@@ -196,7 +197,7 @@ infousage(void)
 		"\t-S\tlist shadings\n"
 		"\t-X\tlist form and postscript xobjects\n"
 		"\t-Z\tlist ZUGFeRD info\n"
-		"\tpages\tcomma separated list of page numbers and ranges\n"
+		"\tpages\tcomma separated list of page numbers and ranges\n")
 		);
 }
 
@@ -208,23 +209,23 @@ showglobalinfo(fz_context *ctx, globals *glo)
 	pdf_document *doc = glo->doc;
 	int version = pdf_version(ctx, doc);
 
-	fz_write_printf(ctx, out, "\nPDF-%d.%d\n", version / 10, version % 10);
+	fz_write_printf(ctx, out, bitool_tr("\nPDF-%d.%d\n"), version / 10, version % 10);
 
 	obj = pdf_dict_get(ctx, pdf_trailer(ctx, doc), PDF_NAME(Info));
 	if (obj)
 	{
-		fz_write_printf(ctx, out, "Info object (%d 0 R):\n", pdf_to_num(ctx, obj));
+		fz_write_printf(ctx, out, bitool_tr("Info object (%d 0 R):\n"), pdf_to_num(ctx, obj));
 		pdf_print_obj(ctx, out, pdf_resolve_indirect(ctx, obj), 1, 1);
 	}
 
 	obj = pdf_dict_get(ctx, pdf_trailer(ctx, doc), PDF_NAME(Encrypt));
 	if (obj)
 	{
-		fz_write_printf(ctx, out, "\nEncryption object (%d 0 R):\n", pdf_to_num(ctx, obj));
+		fz_write_printf(ctx, out, bitool_tr("\nEncryption object (%d 0 R):\n"), pdf_to_num(ctx, obj));
 		pdf_print_obj(ctx, out, pdf_resolve_indirect(ctx, obj), 1, 1);
 	}
 
-	fz_write_printf(ctx, out, "\nPages: %d\n\n", glo->pagecount);
+	fz_write_printf(ctx, out, bitool_tr("\nPages: %d\n\n"), glo->pagecount);
 }
 
 static void
@@ -284,7 +285,7 @@ gatherfonts(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_obj *
 		fontdict = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, fontdict))
 		{
-			fz_warn(ctx, "not a font dict (%d 0 R)", pdf_to_num(ctx, fontdict));
+			fz_warn(ctx, bitool_tr("not a font dict (%d 0 R)"), pdf_to_num(ctx, fontdict));
 			continue;
 		}
 
@@ -337,7 +338,7 @@ gatherimages(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_obj 
 		imagedict = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, imagedict))
 		{
-			fz_warn(ctx, "not an image dict (%d 0 R)", pdf_to_num(ctx, imagedict));
+			fz_warn(ctx, bitool_tr("not an image dict (%d 0 R)"), pdf_to_num(ctx, imagedict));
 			continue;
 		}
 
@@ -411,7 +412,7 @@ gatherforms(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_obj *
 		xobjdict = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, xobjdict))
 		{
-			fz_warn(ctx, "not a xobject dict (%d 0 R)", pdf_to_num(ctx, xobjdict));
+			fz_warn(ctx, bitool_tr("not a xobject dict (%d 0 R)"), pdf_to_num(ctx, xobjdict));
 			continue;
 		}
 
@@ -461,7 +462,7 @@ gatherpsobjs(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_obj 
 		xobjdict = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, xobjdict))
 		{
-			fz_warn(ctx, "not a xobject dict (%d 0 R)", pdf_to_num(ctx, xobjdict));
+			fz_warn(ctx, bitool_tr("not a xobject dict (%d 0 R)"), pdf_to_num(ctx, xobjdict));
 			continue;
 		}
 
@@ -502,14 +503,14 @@ gathershadings(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_ob
 		shade = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, shade))
 		{
-			fz_warn(ctx, "not a shading dict (%d 0 R)", pdf_to_num(ctx, shade));
+			fz_warn(ctx, bitool_tr("not a shading dict (%d 0 R)"), pdf_to_num(ctx, shade));
 			continue;
 		}
 
 		type = pdf_dict_get(ctx, shade, PDF_NAME(ShadingType));
 		if (!pdf_is_int(ctx, type) || pdf_to_int(ctx, type) < 1 || pdf_to_int(ctx, type) > 7)
 		{
-			fz_warn(ctx, "not a shading type (%d 0 R)", pdf_to_num(ctx, shade));
+			fz_warn(ctx, bitool_tr("not a shading type (%d 0 R)"), pdf_to_num(ctx, shade));
 			type = NULL;
 		}
 
@@ -548,14 +549,14 @@ gatherpatterns(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_ob
 		patterndict = pdf_dict_get_val(ctx, dict, i);
 		if (!pdf_is_dict(ctx, patterndict))
 		{
-			fz_warn(ctx, "not a pattern dict (%d 0 R)", pdf_to_num(ctx, patterndict));
+			fz_warn(ctx, bitool_tr("not a pattern dict (%d 0 R)"), pdf_to_num(ctx, patterndict));
 			continue;
 		}
 
 		type = pdf_dict_get(ctx, patterndict, PDF_NAME(PatternType));
 		if (!pdf_is_int(ctx, type) || pdf_to_int(ctx, type) < 1 || pdf_to_int(ctx, type) > 2)
 		{
-			fz_warn(ctx, "not a pattern type (%d 0 R)", pdf_to_num(ctx, patterndict));
+			fz_warn(ctx, bitool_tr("not a pattern type (%d 0 R)"), pdf_to_num(ctx, patterndict));
 			type = NULL;
 		}
 
@@ -564,14 +565,14 @@ gatherpatterns(fz_context *ctx, globals *glo, int page, pdf_obj *pageref, pdf_ob
 			paint = pdf_dict_get(ctx, patterndict, PDF_NAME(PaintType));
 			if (!pdf_is_int(ctx, paint) || pdf_to_int(ctx, paint) < 1 || pdf_to_int(ctx, paint) > 2)
 			{
-				fz_warn(ctx, "not a pattern paint type (%d 0 R)", pdf_to_num(ctx, patterndict));
+				fz_warn(ctx, bitool_tr("not a pattern paint type (%d 0 R)"), pdf_to_num(ctx, patterndict));
 				paint = NULL;
 			}
 
 			tiling = pdf_dict_get(ctx, patterndict, PDF_NAME(TilingType));
 			if (!pdf_is_int(ctx, tiling) || pdf_to_int(ctx, tiling) < 1 || pdf_to_int(ctx, tiling) > 3)
 			{
-				fz_warn(ctx, "not a pattern tiling type (%d 0 R)", pdf_to_num(ctx, patterndict));
+				fz_warn(ctx, bitool_tr("not a pattern tiling type (%d 0 R)"), pdf_to_num(ctx, patterndict));
 				tiling = NULL;
 			}
 		}
@@ -619,7 +620,7 @@ gatherresourceinfo(fz_context *ctx, pdf_mark_list *mark_list, globals *glo, int 
 
 	pageref = pdf_lookup_page_obj(ctx, glo->doc, page-1);
 	if (!pageref)
-		fz_throw(ctx, FZ_ERROR_GENERIC, "cannot retrieve info from page %d", page);
+		fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("cannot retrieve info from page %d"), page);
 
 	font = pdf_dict_get(ctx, rsrc, PDF_NAME(Font));
 	if (show & FONTS && font && !pdf_mark_list_push(ctx, mark_list, font))
@@ -679,7 +680,7 @@ gatherpageinfo(fz_context *ctx, globals *glo, int page, int show)
 	pageref = pdf_lookup_page_obj(ctx, glo->doc, page-1);
 
 	if (!pageref)
-		fz_throw(ctx, FZ_ERROR_GENERIC, "cannot retrieve info from page %d", page);
+		fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("cannot retrieve info from page %d"), page);
 
 	gatherdimensions(ctx, glo, page, pageref);
 
@@ -703,7 +704,7 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 
 	if (show & DIMENSIONS && glo->dims > 0)
 	{
-		fz_write_printf(ctx, out, "Mediaboxes (%d):\n", glo->dims);
+		fz_write_printf(ctx, out, bitool_tr("Mediaboxes (%d):\n"), glo->dims);
 		for (i = 0; i < glo->dims; i++)
 		{
 			fz_write_printf(ctx, out, PAGE_FMT_zu "[ %g %g %g %g ]\n",
@@ -714,12 +715,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				glo->dim[i].u.dim.bbox->x1,
 				glo->dim[i].u.dim.bbox->y1);
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & FONTS && glo->fonts > 0)
 	{
-		fz_write_printf(ctx, out, "Fonts (%d):\n", glo->fonts);
+		fz_write_printf(ctx, out, bitool_tr("Fonts (%d):\n"), glo->fonts);
 		for (i = 0; i < glo->fonts; i++)
 		{
 			fz_write_printf(ctx, out, PAGE_FMT_zu "%0q %q %0q%s(%d 0 R)\n",
@@ -731,12 +732,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				glo->font[i].u.font.encoding ? " " : "",
 				pdf_to_num(ctx, glo->font[i].u.font.obj));
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & IMAGES && glo->images > 0)
 	{
-		fz_write_printf(ctx, out, "Images (%d):\n", glo->images);
+		fz_write_printf(ctx, out, bitool_tr("Images (%d):\n"), glo->images);
 		for (i = 0; i < glo->images; i++)
 		{
 			char *cs = NULL;
@@ -757,7 +758,7 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 					if (strstr(filter, "Decode"))
 						*(strstr(filter, "Decode")) = '\0';
 
-					fz_write_printf(ctx, out, "%s%s",
+					fz_write_printf(ctx, out, bitool_tr("%s%s"),
 						filter,
 						j == pdf_array_len(ctx, glo->image[i].u.image.filter) - 1 ? "" : " ");
 					fz_free(ctx, filter);
@@ -771,11 +772,11 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				if (strstr(filter, "Decode"))
 					*(strstr(filter, "Decode")) = '\0';
 
-				fz_write_printf(ctx, out, "%s", filter);
+				fz_write_printf(ctx, out, bitool_tr("%s"), filter);
 				fz_free(ctx, filter);
 			}
 			else
-				fz_write_printf(ctx, out, "Raw");
+				fz_write_printf(ctx, out, bitool_tr("Raw"));
 
 			if (glo->image[i].u.image.cs)
 			{
@@ -816,7 +817,7 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 					fz_strlcpy(altcs, "Sep", 4);
 			}
 
-			fz_write_printf(ctx, out, " ] %dx%d %dbpc %s%s%s %s (%d 0 R)\n",
+			fz_write_printf(ctx, out, bitool_tr(" ] %dx%d %dbpc %s%s%s %s (%d 0 R)\n"),
 				pdf_to_int(ctx, glo->image[i].u.image.width),
 				pdf_to_int(ctx, glo->image[i].u.image.height),
 				glo->image[i].u.image.bpc ? pdf_to_int(ctx, glo->image[i].u.image.bpc) : 1,
@@ -829,12 +830,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 			fz_free(ctx, cs);
 			fz_free(ctx, altcs);
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & SHADINGS && glo->shadings > 0)
 	{
-		fz_write_printf(ctx, out, "Shading patterns (%d):\n", glo->shadings);
+		fz_write_printf(ctx, out, bitool_tr("Shading patterns (%d):\n"), glo->shadings);
 		for (i = 0; i < glo->shadings; i++)
 		{
 			char *shadingtype[] =
@@ -855,12 +856,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				shadingtype[pdf_to_int(ctx, glo->shading[i].u.shading.type)],
 				pdf_to_num(ctx, glo->shading[i].u.shading.obj));
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & PATTERNS && glo->patterns > 0)
 	{
-		fz_write_printf(ctx, out, "Patterns (%d):\n", glo->patterns);
+		fz_write_printf(ctx, out, bitool_tr("Patterns (%d):\n"), glo->patterns);
 		for (i = 0; i < glo->patterns; i++)
 		{
 			if (pdf_to_int(ctx, glo->pattern[i].u.pattern.type) == 1)
@@ -895,12 +896,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 						pdf_to_num(ctx, glo->pattern[i].u.pattern.obj));
 			}
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & XOBJS && glo->forms > 0)
 	{
-		fz_write_printf(ctx, out, "Form xobjects (%d):\n", glo->forms);
+		fz_write_printf(ctx, out, bitool_tr("Form xobjects (%d):\n"), glo->forms);
 		for (i = 0; i < glo->forms; i++)
 		{
 			fz_write_printf(ctx, out, PAGE_FMT_zu "Form%s%s%s%s (%d 0 R)\n",
@@ -912,12 +913,12 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				glo->form[i].u.form.reference ? " Reference" : "",
 				pdf_to_num(ctx, glo->form[i].u.form.obj));
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 
 	if (show & XOBJS && glo->psobjs > 0)
 	{
-		fz_write_printf(ctx, out, "Postscript xobjects (%d):\n", glo->psobjs);
+		fz_write_printf(ctx, out, bitool_tr("Postscript xobjects (%d):\n"), glo->psobjs);
 		for (i = 0; i < glo->psobjs; i++)
 		{
 			fz_write_printf(ctx, out, PAGE_FMT_zu "(%d 0 R)\n",
@@ -925,7 +926,7 @@ printinfo(fz_context *ctx, globals *glo, char *filename, int show, int page)
 				pdf_to_num(ctx, glo->psobj[i].pageref),
 				pdf_to_num(ctx, glo->psobj[i].u.form.obj));
 		}
-		fz_write_printf(ctx, out, "\n");
+		fz_write_printf(ctx, out, bitool_tr("\n"));
 	}
 }
 
@@ -940,7 +941,7 @@ showinfo(fz_context *ctx, globals *glo, char *filename, int show, const char *pa
 	if (!glo->doc)
 	{
 		infousage();
-		fz_throw(ctx, FZ_ERROR_GENERIC, "Cannot show info without document");
+		fz_throw(ctx, FZ_ERROR_GENERIC, bitool_tr("Cannot show info without document"));
 	}
 
 	allpages = !strcmp(pagelist, "1-N");
@@ -950,15 +951,15 @@ showinfo(fz_context *ctx, globals *glo, char *filename, int show, const char *pa
 	while ((pagelist = fz_parse_page_range(ctx, pagelist, &spage, &epage, pagecount)))
 	{
 		if (allpages)
-			fz_write_printf(ctx, out, "Retrieving info from pages %d-%d...\n", spage, epage);
+			fz_write_printf(ctx, out, bitool_tr("Retrieving info from pages %d-%d...\n"), spage, epage);
 		for (page = spage; page <= epage; page++)
 		{
 			gatherpageinfo(ctx, glo, page, show);
 			if (!allpages)
 			{
-				fz_write_printf(ctx, out, "Page %d:\n", page);
+				fz_write_printf(ctx, out, bitool_tr("Page %d:\n"), page);
 				printinfo(ctx, glo, filename, show, page);
-				fz_write_printf(ctx, out, "\n");
+				fz_write_printf(ctx, out, bitool_tr("\n"));
 				clearinfo(ctx, glo);
 			}
 		}
@@ -978,18 +979,18 @@ showzugferd(fz_context *ctx, globals *glo)
 
 	if (profile == PDF_NOT_ZUGFERD)
 	{
-		fz_write_printf(ctx, out, "Not a ZUGFeRD file.\n");
+		fz_write_printf(ctx, out, bitool_tr("Not a ZUGFeRD file.\n"));
 		return;
 	}
 
-	fz_write_printf(ctx, out, "ZUGFeRD version %g\n", version);
-	fz_write_printf(ctx, out, "%s profile\n", pdf_zugferd_profile_to_string(ctx, profile));
+	fz_write_printf(ctx, out, bitool_tr("ZUGFeRD version %g\n"), version);
+	fz_write_printf(ctx, out, bitool_tr("%s profile\n"), pdf_zugferd_profile_to_string(ctx, profile));
 
-	fz_write_printf(ctx, out, "Embedded XML:\n");
+	fz_write_printf(ctx, out, bitool_tr("Embedded XML:\n"));
 	buf = pdf_zugferd_xml(ctx, glo->doc);
 	fz_write_buffer(ctx, out, buf);
 	fz_drop_buffer(ctx, buf);
-	fz_write_printf(ctx, out, "\n\n");
+	fz_write_printf(ctx, out, bitool_tr("\n\n"));
 }
 
 static void
@@ -1018,11 +1019,11 @@ pdfinfo_info(fz_context *ctx, fz_output *out, char *filename, char *password, in
 				closexref(ctx, &glo);
 
 				filename = argv[argidx];
-				fz_write_printf(ctx, out, "%s:\n", filename);
+				fz_write_printf(ctx, out, bitool_tr("%s:\n"), filename);
 				glo.doc = pdf_open_document(glo.ctx, filename);
 				if (pdf_needs_password(ctx, glo.doc))
 					if (!pdf_authenticate_password(ctx, glo.doc, password))
-						fz_throw(glo.ctx, FZ_ERROR_ARGUMENT, "cannot authenticate password: %s", filename);
+						fz_throw(glo.ctx, FZ_ERROR_ARGUMENT, bitool_tr("cannot authenticate password: %s"), filename);
 				glo.pagecount = pdf_count_pages(ctx, glo.doc);
 
 				showglobalinfo(ctx, &glo);
@@ -1085,7 +1086,7 @@ int pdfinfo_main(int argc, char **argv)
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_UNLIMITED);
 	if (!ctx)
 	{
-		fprintf(stderr, "cannot initialise context\n");
+		fprintf(stderr, bitool_tr("cannot initialise context\n"));
 		exit(1);
 	}
 
