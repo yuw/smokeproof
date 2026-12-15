@@ -264,6 +264,12 @@ static int showlayers = 0;
 static int showlinks = 0;
 static int showsearch = 0;
 static int showcoord = 0;
+/* BiPDF: the page at its actual size: 10 cm of the page is 10 cm of the
+ * screen, as far as the screen knows its own size. */
+static int actualsize = 0;
+static float actual_ppi = 0; /* the resolution it was last set to */
+static float actual_before = 0; /* the resolution to go back to */
+static float screen_ppi_given = 0; /* -D: measured by the user */
 static int showboxes = 0; /* BiPDF: outline the page boxes: 0 none, 1 all, 2 to 6 one of them */
 #define SHOWBOXES_MODES 7
 static int boxes_w = 22; /* width of the panel that names them; to be scaled by lineheight */
@@ -654,6 +660,7 @@ static char *help_dialog_text =
 	"< - decrease E-book font size\n"
 	"> - increase E-book font size\n"
 	"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
+	"P - show the page at its actual size, as large as on paper\n"
 	"A - toggle anti-aliasing\n"
 	"I - toggle inverted color mode\n"
 	"C - toggle tinted color mode\n"
@@ -898,6 +905,11 @@ void update_title(void)
 			sprintf(buf, "%s%s - %d/%d - %d/%d - BiPDF", title, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
+	}
+	if (actualsize)
+	{
+		n = strlen(buf);
+		fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - actual size (%g ppi)"), roundf(actual_ppi * 10) / 10);
 	}
 	glutSetWindowTitle(buf);
 	glutSetIconTitle(buf);
@@ -3091,12 +3103,65 @@ static void do_inspect_panel(void)
 	}
 }
 
-static void set_zoom(int z, int cx, int cy)
+static void set_zoom(float z, int cx, int cy)
 {
 	z = fz_clamp(z, MINRES, MAXRES);
 	scroll_x = (scroll_x + cx - canvas_x) * z / currentzoom - cx + canvas_x;
 	scroll_y = (scroll_y + cy - canvas_y) * z / currentzoom - cy + canvas_y;
 	currentzoom = z;
+}
+
+/* BiPDF: the resolution at which the page is as large as on paper. */
+static float actual_size_ppi(void)
+{
+	float ppi = screen_ppi_given > 0 ? screen_ppi_given : ui_screen_ppi();
+	return ppi > 0 ? fz_clamp(ppi, MINRES, MAXRES) : 0;
+}
+
+static void toggle_actual_size(void)
+{
+	if (!actualsize)
+	{
+		float ppi = actual_size_ppi();
+		if (ppi <= 0)
+		{
+			fz_warn(ctx, "the size of the screen is not known: give its resolution with -D");
+			return;
+		}
+		actual_before = currentzoom;
+		actualsize = 1;
+		actual_ppi = ppi;
+		set_zoom(ppi, canvas_w/2, canvas_h/2);
+	}
+	else
+	{
+		actualsize = 0;
+		if (actual_before > 0)
+			set_zoom(actual_before, canvas_w/2, canvas_h/2);
+	}
+	update_title();
+}
+
+/* Every frame: another command may have changed the zoom, which ends the
+ * mode; or the window may be on another screen now, which the mode follows. */
+static void check_actual_size(void)
+{
+	float ppi;
+	if (!actualsize)
+		return;
+	if (currentzoom != actual_ppi)
+	{
+		actualsize = 0;
+		update_title();
+		return;
+	}
+	ppi = actual_size_ppi();
+	if (ppi > 0 && ppi != actual_ppi)
+	{
+		actual_ppi = ppi;
+		set_zoom(ppi, canvas_w/2, canvas_h/2);
+		update_title();
+	}
 }
 
 static void auto_zoom_w(void)
@@ -3436,6 +3501,7 @@ static void do_app(void)
 		case 'e': currentseparations = !currentseparations; break;
 		case 'E': currenticc = !currenticc; break;
 		case 'f': toggle_fullscreen(); break;
+		case 'P': toggle_actual_size(); break;
 		case 'w': shrinkwrap(); break;
 		case 'W': auto_zoom_w(); break;
 		case 'H': auto_zoom_h(); break;
@@ -4352,6 +4418,8 @@ void do_main(void)
 		inspect_goto = -1;
 	}
 
+	check_actual_size();
+
 	if (!eqloc(oldpage, currentpage) || oldseparations != currentseparations || oldicc != currenticc)
 	{
 		load_page();
@@ -4444,7 +4512,19 @@ void ui_density_changed(float factor)
 	scroll_y = (int)(scroll_y * factor);
 	screen_w = ui_glut_get(GLUT_SCREEN_WIDTH) - (int)(SCREEN_FURNITURE_W * ui_pixels_per_point);
 	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
-	currentzoom = fz_clamp(currentzoom * factor, MINRES, MAXRES);
+	if (actualsize)
+	{
+		/* The size on the screen is what is kept, not the zoom. */
+		float ppi = actual_size_ppi();
+		if (ppi > 0)
+			actual_ppi = ppi;
+		currentzoom = actual_ppi;
+		actual_before *= factor;
+		if (doc)
+			update_title();
+	}
+	else
+		currentzoom = fz_clamp(currentzoom * factor, MINRES, MAXRES);
 }
 
 static void usage(const char *argv0)
@@ -4466,6 +4546,8 @@ static void usage(const char *argv0)
 	fprintf(stderr, "\t-B -\tset black tint color (default: 303030)\n");
 	fprintf(stderr, "\t-C -\tset white tint color (default: FFFFF0)\n");
 	fprintf(stderr, "\t-Y -\tset the UI scaling factor\n");
+	fprintf(stderr, "\t-P\tshow the page at its actual size, as large as on paper\n");
+	fprintf(stderr, "\t-D -\tthe resolution of the screen in pixels per inch, for -P, if measured\n");
 	fprintf(stderr, "\t-L -\tlanguage of the interface: ja or en (default: Japanese in a Japanese environment, else English)\n");
 	fprintf(stderr, "\t-R -\tenable reflow and set the text extraction options\n");
 	fprintf(stderr, "\t--external-access\tallow access to directory containing file for external resources\n");
@@ -4587,7 +4669,7 @@ int main(int argc, char **argv)
 #define SWITCH(x) switch ((intptr_t)(x))
 #define CASE(x) case ((intptr_t)(x))
 
-	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vfL:", longopts)) != -1)
+	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vfL:PD:", longopts)) != -1)
 	{
 		switch (c)
 		{
@@ -4638,6 +4720,8 @@ int main(int argc, char **argv)
 			}
 			break;
 		case 'f': isfullscreen = 1; break;
+		case 'P': actualsize = 1; break;
+		case 'D': screen_ppi_given = fz_atof(fz_optarg); break;
 		}
 	}
 
@@ -4649,6 +4733,16 @@ int main(int argc, char **argv)
 	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
 
 	oldzoom = currentzoom = currentzoom * ui.scale;
+	if (actualsize)
+	{
+		/* BiPDF: -P. The main screen is what is known before the window. */
+		float ppi = actual_size_ppi();
+		actual_before = currentzoom;
+		if (ppi > 0)
+			oldzoom = currentzoom = actual_ppi = ppi;
+		else
+			actualsize = 0;
+	}
 
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_DEFAULT);
 

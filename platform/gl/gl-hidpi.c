@@ -112,6 +112,35 @@ void ui_enable_hidpi(void)
 	}
 }
 
+/* How many of the pixels the viewer draws lie in an inch of the screen that
+ * the window is on, from the size the screen says it has. The width is used:
+ * the larger a length, the less its rounding matters. 0 if not known. */
+float ui_screen_ppi(void)
+{
+	id window = glut_window();
+	id screen = window ? msg_id(window, "screen") : NULL;
+	id desc, key, number;
+	unsigned int display;
+	CGSize mm;
+	CGRect frame;
+
+	if (!screen)
+		screen = msg_id((id)objc_getClass("NSScreen"), "mainScreen");
+	if (!screen)
+		return 0;
+	desc = msg_id(screen, "deviceDescription");
+	key = ((id (*)(id, SEL, const char *))objc_msgSend)((id)objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), "NSScreenNumber");
+	number = desc ? ((id (*)(id, SEL, id))objc_msgSend)(desc, sel_registerName("objectForKey:"), key) : NULL;
+	if (!number)
+		return 0;
+	display = ((unsigned int (*)(id, SEL))objc_msgSend)(number, sel_registerName("unsignedIntValue"));
+	mm = CGDisplayScreenSize(display);
+	frame = msg_rect(screen, "frame");
+	if (mm.width <= 0 || frame.size.width <= 0)
+		return 0;
+	return (float)(frame.size.width * ui_pixels_per_point / (mm.width / 25.4));
+}
+
 /* The surface has changed: tell the OpenGL context, or it goes on drawing
  * into a surface of the old size, which shows as a picture in one corner. */
 void ui_hidpi_surface_changed(void)
@@ -158,6 +187,15 @@ int ui_measure_hidpi(int glut_w, int glut_h, float *density, float *pixels_per_p
 float ui_screen_density(void)
 {
 	return 1;
+}
+
+float ui_screen_ppi(void)
+{
+	int w = glutGet(GLUT_SCREEN_WIDTH);
+	int mm = glutGet(GLUT_SCREEN_WIDTH_MM);
+	if (w <= 0 || mm <= 0)
+		return 0;
+	return w * 25.4f / mm;
 }
 
 void ui_enable_hidpi(void)

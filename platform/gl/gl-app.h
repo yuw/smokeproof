@@ -155,6 +155,7 @@ void ui_finish_fonts(void);
 extern float ui_pixels_per_point;
 extern float ui_density;
 float ui_screen_density(void);
+float ui_screen_ppi(void);
 void ui_enable_hidpi(void);
 void ui_hidpi_surface_changed(void);
 int ui_measure_hidpi(int glut_w, int glut_h, float *density, float *pixels_per_point);

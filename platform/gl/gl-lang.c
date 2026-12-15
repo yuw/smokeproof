@@ -127,6 +127,7 @@ static struct pair table[] = {
 	{ "Page boxes shown: all", "表示中のページボックス：すべて" },
 	{ "Page boxes shown: %s", "表示中のページボックス：%s" },
 	{ "Not set", "設定なし" },
+	{ " - actual size (%g ppi)", " - 原寸（%g ppi）" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
 	{ "on", "オン" },
@@ -368,6 +369,7 @@ static struct pair table[] = {
 		"< - decrease E-book font size\n"
 		"> - increase E-book font size\n"
 		"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
+		"P - show the page at its actual size, as large as on paper\n"
 		"A - toggle anti-aliasing\n"
 		"I - toggle inverted color mode\n"
 		"C - toggle tinted color mode\n"
@@ -431,6 +433,7 @@ static struct pair table[] = {
 		"< - 電子書籍の文字を小さく\n"
 		"> - 電子書籍の文字を大きく\n"
 		"B - ページボックスを線で表示：すべて，TrimBox，CropBox，BleedBox，ArtBox，MediaBoxの順\n"
+		"P - ページを原寸で表示（紙の上と同じ大きさ）\n"
 		"A - アンチエイリアスの切り替え\n"
 		"I - 色の反転の切り替え\n"
 		"C - 色味をつけた表示の切り替え\n"

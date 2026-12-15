@@ -23,7 +23,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say BiPDF.** The Producer of a PDF written by BiPDF is
-  `BiPDF 0.2.3 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `BiPDF 0.2.4 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -169,6 +169,8 @@ Started without a document, it shows a file browser.
 | `-p password` | The password of the document |
 | `-r dpi` | Resolution to show the pages at |
 | `-b box` | Outline page boxes from the start: `all`, `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` or `MediaBox` |
+| `-P` | Start with the page at its actual size, as the `P` key does |
+| `-D ppi` | The resolution of the screen in pixels per inch, for the actual size, when you have measured it |
 | `-c profile` | ICC profile of the display |
 | `-A level` | Anti-aliasing level (0 to 8) |
 | `-I` | Start with inverted colors |
@@ -195,6 +197,14 @@ names the sizes in the same way.
 monospaced font, both taken from the system: Hiragino Sans and Menlo on macOS,
 Yu Gothic or Meiryo and Consolas on Windows, Noto Sans CJK and DejaVu Sans Mono
 elsewhere. Where one is not installed, a built-in font takes its place.
+
+**Actual size.** `P` shows the page as large as it is on paper: 10 cm of the page
+is 10 cm of the screen. The viewer works this out from the size that the screen
+reports for itself, and the title of the window says the resolution it used,
+as in `actual size (163 ppi)`. A window moved to another screen follows that
+screen. Any other change of zoom ends the mode. What a screen reports can be
+off by a fraction of a percent; if you measure your screen, give the result
+with `-D` (pixels across the screen ÷ its width in inches).
 
 **High resolution screens.** On a Mac with a Retina screen the viewer draws the
 page and its interface at the full resolution of the screen. Set
@@ -225,6 +235,7 @@ goes to page 12, `150z` shows the page at 150 dpi.
 | `f` | Fullscreen |
 | `[`, `]` | Rotate counter-clockwise and clockwise |
 | `B` | Outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox, then none |
+| `P` | Show the page at its actual size, as large as on paper; again to go back |
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
@@ -259,7 +270,7 @@ based on. The tools print both:
 
 ```text
 $ bitool -v
-bitool version 0.2.3 (a fork of mutool from MuPDF 1.29.0)
+bitool version 0.2.4 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 BiPDF's version is defined in

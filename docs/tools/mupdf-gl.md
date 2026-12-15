@@ -75,6 +75,14 @@ The options are:
 **-Y** *factor*
 : Set UI scaling factor (default calculated from screen DPI).
 
+**-P**
+: (BiPDF) Start with the page at its actual size, as the **P** key does.
+
+**-D** *ppi*
+: (BiPDF) The resolution of the screen in pixels per inch, used for the actual
+size in place of what the screen reports: the number of pixels across the
+screen divided by its width in inches.
+
 **-b** *box*
 : (BiPDF) Start with the page boxes outlined, as the **B** key does: `all`, or
 one of `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` and `MediaBox`. In MuPDF this
@@ -135,6 +143,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | a	| Show annotation editor.	|
 | D	| Show the inspection panel (BiPDF). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
 | B	| Outline the page boxes (BiPDF): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page.	|
+| P	| Show the page at its actual size (BiPDF): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
 | r	| Reload document.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|

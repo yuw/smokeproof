@@ -17,6 +17,26 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.4
+
+2026-12-15
+
+	* The viewer can show a page at its actual size: 10 cm of the page
+	is 10 cm of the screen. The P key turns this on and off, -P starts
+	with it. The resolution is worked out from the size that the screen
+	reports for itself (on macOS, of the screen the window is on, and
+	in the pixels of a high resolution surface), or is given with -D.
+	The title of the window says the resolution used. A window moved
+	to another screen follows it.
+
+		platform/gl/gl-hidpi.c
+		platform/gl/gl-app.h
+		platform/gl/gl-main.c
+		platform/gl/gl-lang.c
+		Makerules
+		docs/tools/mupdf-gl.md
+
+
 List of changes in BiPDF 0.2.3
 
 2026-12-15
