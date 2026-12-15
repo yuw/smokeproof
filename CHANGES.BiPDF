@@ -17,6 +17,19 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.2.7
+
+2026-12-15
+
+	* The help of the viewer (F1) says what was missing from it: the
+	modifiers of a selection with the mouse, the number typed before a
+	key and the keys that take one, Esc, Alt with the arrows, and the
+	keys of a text field.
+
+		platform/gl/gl-main.c
+		platform/gl/gl-lang.c
+
+
 List of changes in BiPDF 0.2.6
 
 2026-12-15
