@@ -3,11 +3,14 @@
 SmokeProof is a PDF viewer and a set of command-line tools. It is a fork of
 [MuPDF](https://mupdf.com/).
 
+SmokeProofは，PDFビューアー（`smokeproof`）とコマンドラインツール（`sptool`）の一式で，
+[MuPDF](https://mupdf.com/)のフォークである．PDFの中身（ページボックス，フォント，描画命令，
+印刷用のチェック）を調べる機能を持ち，表示と出力は日本語と英語に対応する．
+日本語版のREADMEは[README.ja.md](README.ja.md)にある．
+
 SmokeProof was called BiPDF up to version 0.2.7. Its commands were `bipdf`
 and `bitool` then, and are `smokeproof` and `sptool` now; the environment
 variables that began with `BIPDF_` begin with `SMOKEPROOF_`.
-
-日本語版は[README.ja.md](README.ja.md)にある．
 
 SmokeProof is not affiliated with or endorsed by Artifex Software, Inc., the
 developers of MuPDF. MuPDF's own README is kept unchanged in this repository
