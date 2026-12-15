@@ -17,6 +17,19 @@ Everything not listed below is unmodified MuPDF.
 MuPDF's own change log is in CHANGES.
 
 
+List of changes in BiPDF 0.1.2
+
+2026-12-15
+
+	* On macOS, mupdf-gl ("bipdf-gl") copies to and pastes from the system
+	clipboard. Apple's GLUT has no clipboard functions, so text was kept
+	in a buffer private to the viewer; it now goes through the system's
+	pbcopy and pbpaste tools. The warning printed at startup no longer
+	says that clipboard support is missing on macOS.
+
+		platform/gl/gl-ui.c
+
+
 List of changes in BiPDF 0.1.1
 
 2026-12-15

@@ -63,6 +63,95 @@ const char *ui_get_clipboard(void)
 
 static char *clipboard_buffer = NULL;
 
+#ifdef __APPLE__
+
+/*
+	Apple's GLUT has no clipboard functions, so go through the system's own
+	pbcopy and pbpaste tools to reach the system clipboard. Both are told to
+	treat the text as UTF-8, whatever locale we were started in.
+
+	If the tools cannot be run we fall back on the private buffer, so that
+	copy and paste at least keep working within the viewer.
+*/
+#ifndef BIPDF_PBCOPY
+#define BIPDF_PBCOPY "LC_CTYPE=UTF-8 /usr/bin/pbcopy"
+#endif
+#ifndef BIPDF_PBPASTE
+#define BIPDF_PBPASTE "LC_CTYPE=UTF-8 /usr/bin/pbpaste"
+#endif
+
+void ui_set_clipboard(const char *buf)
+{
+	FILE *pipe;
+
+	if (!buf)
+		buf = "";
+
+	fz_free(ctx, clipboard_buffer);
+	clipboard_buffer = fz_strdup(ctx, buf);
+
+	pipe = popen(BIPDF_PBCOPY, "w");
+	if (pipe)
+	{
+		fwrite(buf, 1, strlen(buf), pipe);
+		pclose(pipe);
+	}
+}
+
+const char *ui_get_clipboard(void)
+{
+	FILE *pipe = popen(BIPDF_PBPASTE, "r");
+	if (pipe)
+	{
+		char *text = NULL;
+		size_t len = 0, cap = 0;
+		int ok = 1;
+		int status;
+
+		fz_var(text);
+
+		fz_try(ctx)
+		{
+			for (;;)
+			{
+				size_t n;
+				if (len + 4096 + 1 > cap)
+				{
+					cap = cap ? cap * 2 : 8192;
+					text = fz_realloc(ctx, text, cap);
+				}
+				n = fread(text + len, 1, 4096, pipe);
+				if (n == 0)
+					break;
+				len += n;
+			}
+			text[len] = 0;
+		}
+		fz_catch(ctx)
+		{
+			ok = 0;
+		}
+
+		/* The exit status may be unavailable (-1) when SIGCHLD is ignored;
+		 * only a status that says the tool failed makes us discard the text. */
+		status = pclose(pipe);
+		if (status != -1 && status != 0)
+			ok = 0;
+
+		if (ok)
+		{
+			fz_free(ctx, clipboard_buffer);
+			clipboard_buffer = text;
+		}
+		else
+			fz_free(ctx, text);
+	}
+
+	return clipboard_buffer;
+}
+
+#else
+
 void ui_set_clipboard(const char *buf)
 {
 	fz_free(ctx, clipboard_buffer);
@@ -73,6 +162,8 @@ const char *ui_get_clipboard(void)
 {
 	return clipboard_buffer;
 }
+
+#endif
 
 #endif
 
@@ -452,7 +543,11 @@ void ui_init(int w, int h, const char *title)
 #if defined(FREEGLUT) && (GLUT_API_VERSION >= 6)
 	glutKeyboardExtFunc(on_keyboard);
 #else
+#ifdef __APPLE__
+	fz_warn(ctx, "This version of BiPDF has been built WITHOUT unicode input support!");
+#else
 	fz_warn(ctx, "This version of BiPDF has been built WITHOUT clipboard or unicode input support!");
+#endif
 	fz_warn(ctx, "Please file a complaint with your friendly local distribution manager.");
 	glutKeyboardFunc(on_keyboard);
 #endif
