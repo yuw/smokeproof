@@ -35,6 +35,7 @@
 #include FT_FREETYPE_H
 #include FT_ADVANCES_H
 #include FT_MODULE_H
+#include FT_OUTLINE_H
 #include FT_STROKER_H
 #include FT_SYSTEM_H
 #include FT_TRUETYPE_TABLES_H
@@ -1057,6 +1058,41 @@ fz_adjust_ft_glyph_width(fz_context *ctx, fz_font *font, int gid, fz_matrix *trm
 	return trm;
 }
 
+/*
+ * Load a glyph outline and transform it by the given matrix and offset.
+ *
+ * We deliberately do not use FT_Set_Transform for this. FT_Set_Transform
+ * rejects matrices it considers degenerate, and FreeType 2.15.0 has a bug
+ * in that check (an unparenthesised ULABS macro in FT_Matrix_Check) which
+ * makes it reject perfectly good matrices, such as a 45 degree rotation
+ * combined with a flip. The rejected matrix is silently replaced by the
+ * identity, so the glyph comes out untransformed (i.e. huge, since we load
+ * glyphs at a large size and scale down in the matrix).
+ *
+ * Transforming the outline ourselves gives the same result as
+ * FT_Set_Transform does for outline glyphs, without the check.
+ *
+ * Must be called with the freetype lock held.
+ */
+static FT_Error
+ft_load_transformed_glyph(FT_Face face, int gid, FT_Int32 load_flags, const FT_Matrix *m, const FT_Vector *v)
+{
+	FT_Error fterr;
+
+	FT_Set_Transform(face, NULL, NULL);
+	fterr = FT_Load_Glyph(face, gid, load_flags);
+	if (fterr)
+		return fterr;
+
+	if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE)
+	{
+		FT_Outline_Transform(&face->glyph->outline, m);
+		FT_Outline_Translate(&face->glyph->outline, v->x, v->y);
+	}
+
+	return 0;
+}
+
 static fz_glyph *
 glyph_from_ft_bitmap(fz_context *ctx, int left, int top, FT_Bitmap *bitmap)
 {
@@ -1109,8 +1145,7 @@ do_ft_render_glyph(fz_context *ctx, fz_font *font, int gid, fz_matrix trm, int a
 		fterr = FT_Set_Char_Size(face, 64 * scale, 64 * scale, 72, 72);
 		if (fterr)
 			fz_warn(ctx, "FT_Set_Char_Size(%s,%d,72): %s", font->name, (int)(64*scale), ft_error_string(fterr));
-		FT_Set_Transform(face, &m, &v);
-		fterr = FT_Load_Glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_MONO);
+		fterr = ft_load_transformed_glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_MONO, &m, &v);
 		if (fterr)
 		{
 			fz_warn(ctx, "FT_Load_Glyph(%s,%d,FT_LOAD_TARGET_MONO): %s", font->name, gid, ft_error_string(fterr));
@@ -1143,8 +1178,7 @@ retry_unhinted:
 		fterr = FT_Set_Char_Size(face, 65536, 65536, 72, 72); /* should be 64, 64 */
 		if (fterr)
 			fz_warn(ctx, "FT_Set_Char_Size(%s,65536,72): %s", font->name, ft_error_string(fterr));
-		FT_Set_Transform(face, &m, &v);
-		fterr = FT_Load_Glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING);
+		fterr = ft_load_transformed_glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING, &m, &v);
 		if (fterr)
 		{
 			fz_warn(ctx, "FT_Load_Glyph(%s,%d,FT_LOAD_NO_HINTING): %s", font->name, gid, ft_error_string(fterr));
@@ -1262,9 +1296,7 @@ do_render_ft_stroked_glyph(fz_context *ctx, fz_font *font, int gid, fz_matrix tr
 		return NULL;
 	}
 
-	FT_Set_Transform(face, &m, &v);
-
-	fterr = FT_Load_Glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING);
+	fterr = ft_load_transformed_glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING, &m, &v);
 	if (fterr)
 	{
 		fz_warn(ctx, "FT_Load_Glyph(%s,%d,FT_LOAD_NO_HINTING): %s", font->name, gid, ft_error_string(fterr));
@@ -1412,9 +1444,7 @@ fz_bound_ft_glyph(fz_context *ctx, fz_font *font, int gid)
 	fterr = FT_Set_Char_Size(face, scale, scale, 72, 72);
 	if (fterr)
 		fz_warn(ctx, "FT_Set_Char_Size(%s,%d,72): %s", font->name, scale, ft_error_string(fterr));
-	FT_Set_Transform(face, &m, &v);
-
-	fterr = FT_Load_Glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING);
+	fterr = ft_load_transformed_glyph(face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING, &m, &v);
 	if (fterr)
 	{
 		fz_warn(ctx, "FT_Load_Glyph(%s,%d,FT_LOAD_NO_HINTING): %s", font->name, gid, ft_error_string(fterr));
