@@ -172,7 +172,7 @@ Started without a document, it shows a file browser.
 | `-P` | Start with the page at its actual size, as the `P` key does |
 | `-D ppi` | The resolution of the screen in pixels per inch, for the actual size, when you have measured it |
 | `-c profile` | ICC profile of the display |
-| `-A level` | Anti-aliasing level (0 to 8) |
+| `-A level` | Anti-aliasing level: 0 (none) to 8; 9 and 10 turn smoothing off and paint a pixel when its center, or any part of it, is covered |
 | `-I` | Start with inverted colors |
 | `-B color`, `-C color` | Black and white of the tinted color mode, as hex (default `303030` and `FFFFF0`) |
 | `-f` | Start in fullscreen |
@@ -180,6 +180,10 @@ Started without a document, it shows a file browser.
 | `-L language` | Language of the interface: `ja` or `en` |
 | `-J` | Disable JavaScript in PDF forms |
 | `-W`, `-H`, `-S`, `-U`, `-X` | Layout of e-books: page width, page height, font size, user style sheet, no document styles |
+| `-R options` | Reflow the text of the pages as an e-book would, with these text extraction options (as in `-R dehyphenate,preserve-images`) |
+| `--external-access` | Let the document reach files in its own directory, for external resources |
+| `-T file` | Record the changes made to the document in the viewer as a JavaScript script, in this file (for `bitool run`) |
+| `-v` | Print the version and exit |
 
 **Page boxes.** `B` draws the page boxes as lines over the whole page; the page
 is not cut down to a box. TrimBox is green, CropBox yellow, BleedBox blue,
@@ -217,21 +221,26 @@ page and its interface at the full resolution of the screen. Set
 `BIPDF_NO_HIDPI=1` in the environment to turn this off.
 
 **Mouse.** The left button follows links, fills forms and selects annotations.
-The middle button (the wheel button) drags the page. The right button selects a
-region and copies its text to the clipboard. The wheel scrolls; with Control
-held down it zooms.
+The middle button (the wheel button) drags the page. The right button selects
+text and copies it to the clipboard when it is let go: with Control the
+selection grows by whole words, with Control and Shift by whole lines, and
+with Shift it is a rectangle. The wheel scrolls; with Control held down it
+zooms.
 
-**Keys.** A number typed before `g`, `z`, `m` or `t` is its argument: `12g`
-goes to page 12, `150z` shows the page at 150 dpi.
+**Keys.** A number typed before a key is its argument: `12g` goes to page 12,
+`150z` shows the page at 150 dpi, `3.` goes three pages on. The keys that take
+one are `g`, `z`, `m`, `t`, `A`, `<` and `>`, and, as a count of repetitions,
+`space`, `b`, `.` and `,`. These are the keys outside a text field; they work
+whatever the input method is.
 
 | Key | Action |
 |---|---|
 | **Moving** | |
-| `space`, `b` | Forward and backward by one screenful |
-| `.` or Page Down, `,` or Page Up | Next and previous page |
+| `space`, `b` | Forward and backward by one screenful (*n* times) |
+| `.` or Page Down, `,` or Page Up | Next and previous page (*n* pages) |
 | `g`, `G`, *n* `g` | First page, last page, page *n* |
 | arrow keys, `h` `j` `k` `l` | Scroll a little |
-| `m`, `t`, `T` | Remember this place; go back and forward in the places remembered |
+| `m`, `t`, `T` | Remember this place; go back and forward in the places remembered (also Alt+Left and Alt+Right) |
 | *n* `m`, *n* `t` | Set and go to bookmark *n* |
 | **Zoom and layout** | |
 | `+`, `-` | Zoom in and out |
@@ -245,6 +254,7 @@ goes to page 12, `150z` shows the page at 150 dpi.
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
+| `Esc` | Clear the search, and deselect the annotation |
 | **Panels and information** | |
 | `F1` | Help |
 | `i` | Information about the document |
@@ -261,13 +271,40 @@ goes to page 12, `150z` shows the page at 150 dpi.
 | `C` | Tinted colors |
 | `E` | ICC color management |
 | `e` | Emulation of spot colors |
-| `A` | Anti-aliasing |
+| `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
 | `r` | Reload the document |
 | `S` | Save (PDF only) |
 | `q` | Quit |
-| `<`, `>` | Smaller and larger font, in e-books |
+| `<`, `>`, *n* `<` | Smaller and larger font, in e-books; set its size to *n* |
 | `c` | Turn the document's and the user's style sheets on and off in turn, in e-books |
+
+In a text field (the search field, a form, an annotation, the name of a file):
+
+| Key | Action |
+|---|---|
+| arrow keys, Home, End | Move the caret; with Shift, select |
+| Control+Left, Control+Right | Move by a word |
+| Control+A, Control+E | To the start and the end of the text |
+| Control+W | Delete the word before the caret, or the selection |
+| Control+U | Delete everything |
+| Control+C, Control+X, Control+V | Copy, cut, paste (the system clipboard) |
+| Return, `Esc` | Accept (in a field of several lines, a new line); cancel |
+
+On macOS a key goes to the input method first, so one that the input method
+uses itself (Control+J in SKK, say) does what it does there.
+
+**Environment.**
+
+| Variable | Meaning |
+|---|---|
+| `LC_ALL`, `LC_MESSAGES`, `LANG` | The language, when `-L` is not given (see Language above) |
+| `BIPDF_NO_HIDPI=1` | Do not draw at the full resolution of a Retina screen |
+| `BIPDF_NO_IME=1` | Do not use the input method: keys go to the viewer alone |
+| `BIPDF_KEEP_STDERR=1` | Leave standard error alone (see `docs/tools/mupdf-gl.md`) |
+| `BIPDF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
+| `MUPDF_HISTORY` | The file in which the places last read are kept |
+| `BROWSER` | The program that opens the links that leave the document |
 
 ## Version
 
