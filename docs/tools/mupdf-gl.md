@@ -149,6 +149,16 @@ The middle mouse button (scroll wheel button) pans the document view.
 The right mouse button selects a region and copies the marked text to
 the clipboard.
 
+The wheel scrolls, and zooms with Control held down. Over a panel it scrolls
+the panel, or the list in it that the mouse is on and that has something to
+scroll.
+
+On macOS two fingers on a trackpad scroll as well (SmokeProof), by as much as
+the fingers move, and zoom with Control held down. Set
+`SMOKEPROOF_NO_TRACKPAD=1` in the environment to leave the trackpad to GLUT,
+which does nothing with it, and `SMOKEPROOF_SCROLL_DEBUG=1` to have the viewer
+say on standard error what each scroll of the trackpad sent.
+
 ## Key Bindings
 
 Several key bindings can take a number argument entered before the key,
