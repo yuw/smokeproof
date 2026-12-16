@@ -1730,16 +1730,24 @@ static void toggle_fullscreen(void)
 	}
 }
 
+static int inspect_grown; /* defined with the panels, below */
+static int panel_grown_h;
+
 static void shrinkwrap(void)
 {
 	int w = page_tex.w;
 	int h = page_tex.h;
 	if (showoutline || showundo || showlayers)
 		w += outline_w + 4;
-	if (showannotate)
+	/* SmokeProof: what the window grew by for the panel on the right,
+	 * when it did: a whole number of points, and the height too. */
+	if (inspect_grown > 0 && (showannotate || showinspect))
+		w += inspect_grown;
+	else if (showannotate)
 		w += annotate_w;
-	if (showinspect)
+	else if (showinspect)
 		w += inspect_w;
+	h += panel_grown_h;
 #if FZ_ENABLE_JS
 	if (showconsole)
 		h += console_h;
@@ -2241,6 +2249,90 @@ static smokeproof_item_list *inspect_items(void)
 static int inspect_grown = 0; /* how much wider the window is for the panel */
 static int inspect_moved = 0; /* how far left the window was moved for it */
 
+/* The panel must be seen down to its end too: a window that is not as tall
+ * as what the panel holds grows downwards, and upwards when there is no room
+ * left below. The page keeps the height it had: the canvas does not take the
+ * height that was added. What does not fit the screen even so is reached by
+ * scrolling the panel. */
+static struct ui_scroll_panel right_panel;
+static int panel_grown_h = 0; /* how much taller the window is for the panel */
+static int panel_moved_y = 0; /* how far up the window was moved for it */
+static int panel_needed = -1; /* the height the panel asked for when last fitted */
+static int fit_pending = 0, fit_from_w, fit_from_h, fit_time;
+
+static void fit_requested(void)
+{
+	fit_pending = 1;
+	fit_from_w = ui.window_w;
+	fit_from_h = ui.window_h;
+	fit_time = glutGet(GLUT_ELAPSED_TIME);
+}
+
+static void panel_fit_height(void)
+{
+	int unit = (int)ceilf(ui_pixels_per_point);
+	int x, y, w, h, needed, want, grow;
+
+	if (isfullscreen || !(showinspect || showannotate) || right_panel.content_h <= 0)
+		return;
+	if (fit_pending)
+	{
+		/* A size asked for is not there yet. */
+		if (ui.window_w == fit_from_w && ui.window_h == fit_from_h && glutGet(GLUT_ELAPSED_TIME) - fit_time < 500)
+		{
+			glutPostRedisplay();
+			return;
+		}
+		fit_pending = 0;
+	}
+
+	needed = right_panel.content_h + ui.padsize * 4;
+	/* Only what the panel needs moves the window: a window the user
+	 * made taller or shorter is left as it is. */
+	if (needed == panel_needed)
+		return;
+	panel_needed = needed;
+
+	x = ui_glut_get(GLUT_WINDOW_X);
+	y = ui_glut_get(GLUT_WINDOW_Y);
+	w = ui_glut_get(GLUT_WINDOW_WIDTH);
+	h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+
+	want = fz_maxi(0, needed - (h - panel_grown_h));
+	if (unit > 1)
+		want = (want + unit - 1) / unit * unit;
+	grow = want - panel_grown_h;
+	if (grow > 0)
+	{
+		int above, below;
+		ui_window_room_v(&above, &below);
+		above = above / unit * unit;
+		below = below / unit * unit;
+		if (grow > below)
+		{
+			int move = fz_mini(grow - below, above);
+			grow = below + move;
+			if (move > 0)
+			{
+				panel_moved_y += move;
+				ui_position_window(x, y - move);
+			}
+		}
+	}
+	else if (grow < 0 && panel_moved_y > 0)
+	{
+		int back = fz_mini(panel_moved_y, -grow);
+		panel_moved_y -= back;
+		ui_position_window(x, y + back);
+	}
+	if (grow != 0)
+	{
+		panel_grown_h += grow;
+		ui_reshape_window(w, h + grow);
+		fit_requested();
+	}
+}
+
 static void inspect_fit_window(void)
 {
 	int want = showinspect ? inspect_w : (showannotate ? annotate_w : 0);
@@ -2285,14 +2377,23 @@ static void inspect_fit_window(void)
 		}
 		inspect_grown += grow;
 		ui_reshape_window(w + grow, h);
+		/* Another panel, of another height: measured afresh. */
+		right_panel.content_h = 0;
+		right_panel.scroll = 0;
+		panel_needed = -1;
 	}
 	else
 	{
-		ui_reshape_window(fz_maxi(w - inspect_grown, 100), h);
-		if (inspect_moved > 0)
-			ui_position_window(x + inspect_moved, y);
+		ui_reshape_window(fz_maxi(w - inspect_grown, 100), fz_maxi(h - panel_grown_h, 100));
+		if (inspect_moved > 0 || panel_moved_y > 0)
+			ui_position_window(x + inspect_moved, y + panel_moved_y);
 		inspect_grown = inspect_moved = 0;
+		panel_grown_h = panel_moved_y = 0;
+		right_panel.content_h = 0;
+		right_panel.scroll = 0;
+		panel_needed = -1;
 	}
+	fit_requested();
 }
 
 static void close_inspect(void)
@@ -4483,19 +4584,21 @@ void do_main(void)
 	{
 		int close = 0;
 		ui_layout(R, BOTH, NW, 0, 0);
-		ui_panel_begin(inspect_w, 0, ui.padsize*2, ui.padsize*2, 1);
+		ui_scroll_panel_begin(&right_panel, inspect_w, ui.padsize*2, ui.padsize*2, 10 * ui.lineheight);
 		ui_layout(T, X, NW, ui.padsize, ui.padsize);
 		close = ui_button("Close panel (Esc)");
 		do_inspect_panel();
-		ui_panel_end();
+		ui_scroll_panel_end(&right_panel);
 		if (close)
 			close_inspect();
+		else
+			panel_fit_height();
 	}
 	else if (showannotate)
 	{
 		int close = 0;
 		ui_layout(R, BOTH, NW, 0, 0);
-		ui_panel_begin(annotate_w, 0, ui.padsize*2, ui.padsize*2, 1);
+		ui_scroll_panel_begin(&right_panel, annotate_w, ui.padsize*2, ui.padsize*2, 0);
 		/* SmokeProof: the way back to the window alone. */
 		ui_layout(T, X, NW, ui.padsize, ui.padsize);
 		close = ui_button("Close panel (Esc)");
@@ -4503,12 +4606,14 @@ void do_main(void)
 			do_annotate_panel();
 		else
 			do_redact_panel();
-		ui_panel_end();
+		ui_scroll_panel_end(&right_panel);
 		if (close)
 		{
 			ui_select_annot(NULL);
 			close_annotate();
 		}
+		else
+			panel_fit_height();
 	}
 
 #if FZ_ENABLE_JS
@@ -4518,6 +4623,11 @@ void do_main(void)
 		ui_splitter(&console_start_y, &console_h, 6*ui.lineheight, 25*ui.lineheight, T);
 	}
 #endif
+
+	/* SmokeProof: the height the window gained for the panel is not the
+	 * page's: the page stays where it was, as large as it was. */
+	if (panel_grown_h > 0 && !isfullscreen)
+		ui.cavity->y1 = fz_maxi(ui.cavity->y0, ui.cavity->y1 - panel_grown_h);
 
 	if (showboxes)
 	{
@@ -4570,6 +4680,10 @@ void ui_density_changed(float factor)
 #endif
 	inspect_grown = (int)(inspect_grown * factor);
 	inspect_moved = (int)(inspect_moved * factor);
+	panel_grown_h = (int)(panel_grown_h * factor);
+	panel_moved_y = (int)(panel_moved_y * factor);
+	right_panel.content_h = 0;
+	panel_needed = -1;
 	boxes_grown = (int)(boxes_grown * factor);
 	win_x = (int)(win_x * factor);
 	win_y = (int)(win_y * factor);

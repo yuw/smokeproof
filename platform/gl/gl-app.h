@@ -249,6 +249,19 @@ void ui_dialog_end(void);
 void ui_panel_begin(int w, int h, int padx, int pady, int opaque);
 void ui_panel_end(void);
 
+/* SmokeProof: a panel down the side of the window that knows how tall what
+ * is in it is, and scrolls when the window is not that tall. */
+struct ui_scroll_panel
+{
+	int scroll;	/* how far down it is scrolled */
+	int content_h;	/* the height of what is in it, as last laid out; 0 before */
+	int virt_h, fill_min;
+	fz_irect area;
+};
+void ui_scroll_panel_begin(struct ui_scroll_panel *sp, int w, int padx, int pady, int fill_min);
+void ui_scroll_panel_end(struct ui_scroll_panel *sp);
+void ui_window_room_v(int *above, int *below);
+
 void ui_spacer(void);
 void ui_splitter(int *start, int *x, int min, int max, enum side side);
 void ui_label(const char *fmt, ...);

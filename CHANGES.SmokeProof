@@ -21,6 +21,31 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.3
+
+2026-12-16
+
+	* Viewer: the panel on the right (annotations, redactions,
+	inspection) is seen down to its end in a small window. A window that
+	is not as tall as what the panel holds grows downwards; one that has
+	no room below is moved up first. It gets its size and its place back
+	when the panel closes. The page does not change: it stays where it
+	was, as large as it was, and the height that was added is left empty
+	below it.
+
+	* Viewer: where the screen has no room for the whole panel, the
+	panel scrolls, with the wheel over it or with a scrollbar on its
+	right. A list or a text inside the panel that scrolls takes the wheel
+	first.
+
+		platform/gl/gl-ui.c
+		platform/gl/gl-app.h
+		platform/gl/gl-hidpi.c
+		platform/gl/gl-main.c
+		README.md, README.ja.md
+		docs/tools/mupdf-gl.md
+
+
 List of changes in SmokeProof 0.3.2
 
 2026-12-16

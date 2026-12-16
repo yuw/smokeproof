@@ -745,6 +745,11 @@ int ui_mouse_inside(fz_irect area)
 	return 0;
 }
 
+/* SmokeProof: what is packed into the cavity of a scrolling panel is
+ * measured: how far it would reach past the end, and how much a slave that
+ * fills the rest was given. */
+static struct { fz_irect *cavity; int extra; int fill; int fills; } ui_measure;
+
 fz_irect ui_pack_layout(int slave_w, int slave_h, enum side side, enum fill fill, enum anchor anchor, int padx, int pady)
 {
 	fz_irect parcel, slave;
@@ -759,6 +764,11 @@ fz_irect ui_pack_layout(int slave_w, int slave_h, enum side side, enum fill fill
 		parcel.x1 = ui.cavity->x1 - padx;
 		parcel.y0 = ui.cavity->y0 + pady;
 		parcel.y1 = ui.cavity->y1 - pady;
+		if (ui.cavity == ui_measure.cavity)
+		{
+			ui_measure.fill += fz_maxi(0, ui.cavity->y1 - ui.cavity->y0);
+			ui_measure.fills++;
+		}
 		ui.cavity->x0 = ui.cavity->x1;
 		ui.cavity->y0 = ui.cavity->y1;
 		break;
@@ -767,6 +777,8 @@ fz_irect ui_pack_layout(int slave_w, int slave_h, enum side side, enum fill fill
 		parcel.x1 = ui.cavity->x1 - padx;
 		parcel.y0 = ui.cavity->y0 + pady;
 		parcel.y1 = ui.cavity->y0 + pady + slave_h;
+		if (ui.cavity == ui_measure.cavity && parcel.y1 + pady > ui.cavity->y1)
+			ui_measure.extra += parcel.y1 + pady - ui.cavity->y1;
 		ui.cavity->y0 = fz_clampi(parcel.y1 + pady, ui.cavity->y0, ui.cavity->y1);
 		break;
 	case B:
@@ -774,6 +786,8 @@ fz_irect ui_pack_layout(int slave_w, int slave_h, enum side side, enum fill fill
 		parcel.x1 = ui.cavity->x1 - padx;
 		parcel.y0 = ui.cavity->y1 - pady - slave_h;
 		parcel.y1 = ui.cavity->y1 - pady;
+		if (ui.cavity == ui_measure.cavity && parcel.y0 - pady < ui.cavity->y0)
+			ui_measure.extra += ui.cavity->y0 - (parcel.y0 - pady);
 		ui.cavity->y1 = fz_clampi(parcel.y0 - pady, ui.cavity->y0, ui.cavity->y1);
 		break;
 	case L:
@@ -907,6 +921,61 @@ void ui_panel_begin(int w, int h, int padx, int pady, int opaque)
 void ui_panel_end(void)
 {
 	ui_pack_pop();
+}
+
+/* SmokeProof: the panel takes the whole height of what is left of the
+ * window. What is in it is laid out in a cavity as tall as it needs, moved
+ * up by how far the panel is scrolled; a scrollbar appears on the right when
+ * that is taller than the panel. fill_min is the least height for a slave
+ * that fills the rest of the panel. */
+void ui_scroll_panel_begin(struct ui_scroll_panel *sp, int w, int padx, int pady, int fill_min)
+{
+	fz_irect area = ui_pack(w, 0);
+	int visible = area.y1 - area.y0 - pady * 2;
+	int virt = fz_maxi(visible, sp->content_h);
+
+	glColorHex(UI_COLOR_PANEL);
+	glRectf(area.x0, area.y0, area.x1, area.y1);
+	sp->area = area;
+	sp->fill_min = fill_min;
+	sp->virt_h = virt;
+
+	if (virt > visible && visible > 0)
+	{
+		ui_scrollbar(area.x1 - 16, area.y0, area.x1, area.y1, &sp->scroll, visible, virt, NULL);
+		area.x1 -= 16;
+	}
+	else
+		sp->scroll = 0;
+
+	area.x0 += padx;
+	area.x1 -= padx;
+	area.y0 += pady - sp->scroll;
+	area.y1 = area.y0 + virt;
+	ui_pack_push(area);
+
+	ui_measure.cavity = ui.cavity;
+	ui_measure.extra = ui_measure.fill = ui_measure.fills = 0;
+}
+
+void ui_scroll_panel_end(struct ui_scroll_panel *sp)
+{
+	int slack = ui.cavity->y1 - ui.cavity->y0;
+	int content = sp->virt_h - slack - ui_measure.fill + ui_measure.extra;
+	if (ui_measure.fills > 0)
+		content += sp->fill_min;
+	sp->content_h = fz_maxi(content, 1);
+	ui_measure.cavity = NULL;
+	ui_pack_pop();
+
+	/* The wheel, where nothing in the panel took it. */
+	if (ui.scroll_y != 0 && ui_mouse_inside(sp->area))
+	{
+		sp->scroll -= ui.scroll_y * ui.lineheight * 3;
+		if (sp->scroll < 0)
+			sp->scroll = 0;
+		ui.scroll_y = 0;
+	}
 }
 
 void ui_dialog_begin(int w, int h)
@@ -1260,7 +1329,10 @@ void ui_tree_begin(struct list *list, int count, int req_w, int req_h, int is_tr
 
 	/* scroll wheel events */
 	if (ui.hot == list)
+	{
 		list->scroll_y -= ui.scroll_y * ui.lineheight * 3;
+		ui.scroll_y = 0; /* SmokeProof: taken, not for the panel around */
+	}
 
 	/* keyboard keys */
 	if (ui.hot == list && ui.key == KEY_HOME)
@@ -1381,6 +1453,7 @@ void ui_label_with_scrollbar(char *text, int width, int height, int *scroll, int
 			*scroll -= ui.scroll_y * ui.lineheight * 3;
 			if (ui.scroll_y != 0 && sticky)
 				*sticky = 0;
+			ui.scroll_y = 0; /* SmokeProof: taken, not for the panel around */
 		}
 		ui_scrollbar(area.x1-16, area.y0, area.x1, area.y1,
 				scroll, area.y1-area.y0, n * ui.lineheight, sticky);

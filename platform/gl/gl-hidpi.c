@@ -216,6 +216,39 @@ int ui_measure_hidpi(int glut_w, int glut_h, float *density, float *pixels_per_p
 
 /* GLUT's, in pixels. */
 
+/* How far the window can grow upwards and downwards on its screen, in
+ * pixels of the interface. */
+void ui_window_room_v(int *above, int *below)
+{
+#ifdef __APPLE__
+	id window = glut_window();
+	id screen = window ? msg_id(window, "screen") : NULL;
+	if (window && screen)
+	{
+		CGRect frame = msg_rect(window, "frame");
+		CGRect visible = msg_rect(screen, "visibleFrame");
+		*above = (int)((visible.origin.y + visible.size.height - (frame.origin.y + frame.size.height)) * ui_pixels_per_point);
+		*below = (int)((frame.origin.y - visible.origin.y) * ui_pixels_per_point);
+	}
+	else
+#endif
+	{
+		int y = ui_glut_get(GLUT_WINDOW_Y);
+		int h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+		int full = ui_glut_get(GLUT_SCREEN_HEIGHT);
+		*above = y;
+		*below = full > 0 ? full - (y + h) : 0;
+	}
+	if (*above < 0) *above = 0;
+	if (*below < 0) *below = 0;
+	/* For testing a screen with little room: so many pixels below, none above. */
+	if (getenv("SMOKEPROOF_PANEL_ROOM"))
+	{
+		*above = 0;
+		*below = fz_mini(*below, atoi(getenv("SMOKEPROOF_PANEL_ROOM")));
+	}
+}
+
 int ui_glut_get(int what)
 {
 	int v = glutGet(what);
