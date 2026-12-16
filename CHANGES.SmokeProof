@@ -21,6 +21,30 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.9
+
+2026-12-16
+
+	* Build: the programs have SmokeProof's names when built from source,
+	and not only in the Homebrew package. The Makefile builds sptool
+	(MuPDF's mutool) and smokeproof-gl (MuPDF's mupdf-gl), with
+	smokeproof as a link to the viewer; "make install-apps" installs
+	them so. "make man" writes sptool.1, sptool-draw.1 and the others,
+	smokeproof-gl.1 and smokeproof.1, and the documents go to
+	share/doc/smokeproof. The library and its headers keep MuPDF's
+	names (libmupdf, include/mupdf): they are MuPDF's interface. The
+	sources of the manual pages keep their file names too
+	(docs/tools/mutool*.md, mupdf-gl.md).
+
+	* Manual pages and usage texts: they say sptool and smokeproof-gl,
+	where they said mutool and mupdf-gl, and "SmokeProof manual" in the
+	header. The line of MuPDF's copyright is as it was.
+
+	* Build, Windows: the projects mutool and mupdf-gl of the Visual
+	Studio solution build sptool.exe and smokeproof-gl.exe (TargetName).
+	Not tried on Windows.
+
+
 List of changes in SmokeProof 0.3.8
 
 2026-12-16

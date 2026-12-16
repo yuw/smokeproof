@@ -46,7 +46,7 @@ static int external_access = 0;
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool show [options] file.pdf ( trailer | xref | pages | grep | outline | js | form | <path> ) *\n"
+		sptool_tr("usage: sptool show [options] file.pdf ( trailer | xref | pages | grep | outline | js | form | <path> ) *\n"
 		"\t-p -\tpassword\n"
 		"\t-o -\toutput file\n"
 		"\t-e\tleave stream contents in their original form\n"

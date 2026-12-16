@@ -54,7 +54,7 @@ static int count;
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("Usage: mutool convert [options] file [pages]\n"
+		sptool_tr("Usage: sptool convert [options] file [pages]\n"
 		"\t-p -\tpassword\n"
 		"\n"
 		"\t-o -\toutput file name (%%d for page number)\n"

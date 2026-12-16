@@ -34,7 +34,7 @@
 static int
 usage(void)
 {
-	fprintf(stderr, sptool_tr("usage: mutool recolor [options] <input filename>\n"));
+	fprintf(stderr, sptool_tr("usage: sptool recolor [options] <input filename>\n"));
 	fprintf(stderr, sptool_tr("\t-c -\tOutput colorspace (gray(default), rgb, cmyk)\n"));
 	fprintf(stderr, sptool_tr("\t-o -\tOutput file\n"));
 	fprintf(stderr, sptool_tr("\t-r\tRemove OutputIntent(s)\n"));

@@ -1,11 +1,11 @@
 ---
-title: MUTOOL-SEARCH-OPTIONS(1)
-header: MuPDF tool manual
+title: SPTOOL-SEARCH-OPTIONS(1)
+header: SmokeProof tool manual
 author: MuPDF is Copyright 2004-2026 Artifex Software
 date: June 3, 2026
 name: MuPDF search options
 seealso:
-- "**mutool-option-strings**(1)"
+- "**sptool-option-strings**(1)"
 ---
 
 # Search Options

@@ -1,15 +1,15 @@
-% MUTOOL-SIGN(1) | MuPDF tool manual
+% SPTOOL-SIGN(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
 # mtuool sign
 
 ## NAME
-mutool-sign - show and sign signature annotations in a PDF file
+sptool-sign - show and sign signature annotations in a PDF file
 
 ## SYNOPSIS
 
-> **mutool sign** [*options*] *input.pdf* [*signature object number* *...*]
+> **sptool sign** [*options*] *input.pdf* [*signature object number* *...*]
 
 ## DESCRIPTION
 
@@ -73,17 +73,17 @@ following these steps:
 The following command should show all signature fields in the PDF
 whether signed or unsigned:
 
-	mutool sign -v unsigned.pdf
+	sptool sign -v unsigned.pdf
 
 Once you know the object number of an unsigned signature field, then do
 the following:
 
-	mutool sign -s certificate.pfx -P password123 -o signed.pdf unsigned.pdf 4242
+	sptool sign -s certificate.pfx -P password123 -o signed.pdf unsigned.pdf 4242
 
 This assumes that object `4242 0 R` is the signature field.
-Re-running `mutool sign -v signed.pdf` should then show that the signature was
+Re-running `sptool sign -v signed.pdf` should then show that the signature was
 signed.
 
 To clear a signature use the -c option:
 
-	mutool sign -c -o unsigned.pdf signed.pdf 4242
+	sptool sign -c -o unsigned.pdf signed.pdf 4242

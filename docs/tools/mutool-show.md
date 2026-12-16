@@ -1,15 +1,15 @@
-% MUTOOL-SHOW(1) | MuPDF tool manual
+% SPTOOL-SHOW(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool show
+# sptool show
 
 ## NAME
-mutool-show - pretty-print PDF objects from a PDF file
+sptool-show - pretty-print PDF objects from a PDF file
 
 ## SYNOPSIS
 
-> **mutool show** [*options*] *input.pdf* *...*
+> **sptool show** [*options*] *input.pdf* *...*
 
 ## DESCRIPTION
 
@@ -86,16 +86,16 @@ dictionary properties in an object.
 
 Find the number of pages in a document:
 
-	mutool show input.pdf trailer/Root/Pages/Count
+	sptool show input.pdf trailer/Root/Pages/Count
 
 Print the content stream data of the first page:
 
-	mutool show -b input.pdf pages/1/Contents
+	sptool show -b input.pdf pages/1/Contents
 
 Print the names of all the font resources on all the pages:
 
-	mutool show input.pdf pages/*/Resources/Font/*/BaseFont
+	sptool show input.pdf pages/*/Resources/Font/*/BaseFont
 
 Show all JPEG compressed stream objects:
 
-	mutool show input.pdf grep | grep '/Filter/DCTDecode'
+	sptool show input.pdf grep | grep '/Filter/DCTDecode'

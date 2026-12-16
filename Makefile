@@ -379,7 +379,8 @@ MUTOOL_SRC += source/tools/cmapdump.c
 MUTOOL_SRC += source/tools/sptool-lang.c
 MUTOOL_SRC += $(sort $(wildcard source/tools/pdf*.c))
 MUTOOL_OBJ := $(MUTOOL_SRC:%.c=$(OUT)/%.o)
-MUTOOL_EXE := $(OUT)/mutool
+# SmokeProof: the tool is built as sptool (MuPDF's mutool).
+MUTOOL_EXE := $(OUT)/sptool
 $(MUTOOL_EXE) : $(MUTOOL_OBJ) $(MUPDF_LIB) $(THIRD_LIB) $(PKCS7_LIB) $(THREAD_LIB)
 	$(LINK_CMD) $(THIRD_LIBS) $(THREADING_LIBS) $(LIBCRYPTO_LIBS)
 TOOL_APPS += $(MUTOOL_EXE)
@@ -393,10 +394,16 @@ EXTRA_TOOL_APPS += $(MURASTER_EXE)
 ifeq ($(HAVE_GLUT),yes)
   MUVIEW_GLUT_SRC += $(sort $(wildcard platform/gl/*.c))
   MUVIEW_GLUT_OBJ := $(MUVIEW_GLUT_SRC:%.c=$(OUT)/%.o)
-  MUVIEW_GLUT_EXE := $(OUT)/mupdf-gl
+  # SmokeProof: the viewer is built as smokeproof-gl (MuPDF's mupdf-gl),
+  # and smokeproof is a shorter name of it.
+  MUVIEW_GLUT_EXE := $(OUT)/smokeproof-gl
+  MUVIEW_GLUT_ALIAS := $(OUT)/smokeproof
+  $(MUVIEW_GLUT_ALIAS) : $(MUVIEW_GLUT_EXE)
+	ln -sf $(notdir $(MUVIEW_GLUT_EXE)) $@
   $(MUVIEW_GLUT_EXE) : $(MUVIEW_GLUT_OBJ) $(MUPDF_LIB) $(THIRD_LIB) $(THIRD_GLUT_LIB) $(PKCS7_LIB)
 	$(LINK_CMD) $(THIRD_LIBS) $(LIBCRYPTO_LIBS) $(THIRD_GLUT_LIBS)
   VIEW_APPS += $(MUVIEW_GLUT_EXE)
+  VIEW_ALIASES += $(MUVIEW_GLUT_ALIAS)
 endif
 
 ifeq ($(HAVE_X11),yes)
@@ -535,31 +542,42 @@ docs-clean: sphinx-clean
 
 # --- MAN PAGES ---
 
-build/man/%.1: docs/tools/%.md scripts/docs/options.man
+# SmokeProof: the pages have the names of the commands as they are built:
+# docs/tools/mutool*.md make sptool*.1, and docs/tools/mupdf-gl.md makes
+# smokeproof-gl.1 and smokeproof.1.
+build/man/sptool%.1: docs/tools/mutool%.md scripts/docs/options.man
+	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --standalone=true --from=markdown --to=man --shift-heading-level-by=-1 -o $@
+build/man/sptool.1: docs/tools/mutool.md scripts/docs/options.man
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --standalone=true --from=markdown --to=man --shift-heading-level-by=-1 -o $@
 
-DOCS_MAN += $(patsubst docs/tools/%.md,build/man/%.1,$(shell find docs/tools -type f -name '*.md'))
+build/man/smokeproof-gl.1: docs/tools/mupdf-gl.md scripts/docs/options.man
+	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --standalone=true --from=markdown --to=man --shift-heading-level-by=-1 -o $@
+build/man/smokeproof.1: build/man/smokeproof-gl.1
+	$(QUIET_GEN) cp -f $< $@
 
-build/man/mutool-stext-options.1: docs/reference/common/stext-options.md
+DOCS_MAN += $(patsubst docs/tools/mutool%.md,build/man/sptool%.1,$(sort $(wildcard docs/tools/mutool*.md)))
+DOCS_MAN += build/man/smokeproof-gl.1 build/man/smokeproof.1
+
+build/man/sptool-stext-options.1: docs/reference/common/stext-options.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
-build/man/mutool-docwriter-options.1: docs/reference/common/document-writer-options.md
+build/man/sptool-docwriter-options.1: docs/reference/common/document-writer-options.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
-build/man/mutool-pdfwrite-options.1: docs/reference/common/pdf-write-options.md
+build/man/sptool-pdfwrite-options.1: docs/reference/common/pdf-write-options.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
-build/man/mutool-search-options.1: docs/reference/common/search-options.md
+build/man/sptool-search-options.1: docs/reference/common/search-options.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
-build/man/mutool-tablehunt-options.1: docs/reference/common/table-hunt-options.md
+build/man/sptool-tablehunt-options.1: docs/reference/common/table-hunt-options.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
-build/man/mutool-option-strings.1: docs/reference/common/option-strings.md
+build/man/sptool-option-strings.1: docs/reference/common/option-strings.md
 	$(QUIET_GEN) $(MKTGTDIR) ; sed -e '/^# /d' $< | pandoc --template=scripts/docs/options.man --from=markdown --to=man -o $@
 
-DOCS_MAN += build/man/mutool-stext-options.1
-DOCS_MAN += build/man/mutool-pdfwrite-options.1
-DOCS_MAN += build/man/mutool-docwriter-options.1
-DOCS_MAN += build/man/mutool-search-options.1
-DOCS_MAN += build/man/mutool-stext-options.1
-DOCS_MAN += build/man/mutool-tablehunt-options.1
-DOCS_MAN += build/man/mutool-option-strings.1
+DOCS_MAN += build/man/sptool-stext-options.1
+DOCS_MAN += build/man/sptool-pdfwrite-options.1
+DOCS_MAN += build/man/sptool-docwriter-options.1
+DOCS_MAN += build/man/sptool-search-options.1
+DOCS_MAN += build/man/sptool-stext-options.1
+DOCS_MAN += build/man/sptool-tablehunt-options.1
+DOCS_MAN += build/man/sptool-option-strings.1
 
 man: $(DOCS_MAN)
 
@@ -570,7 +588,7 @@ bindir ?= $(prefix)/bin
 libdir ?= $(prefix)/lib
 incdir ?= $(prefix)/include
 mandir ?= $(prefix)/share/man
-docdir ?= $(prefix)/share/doc/mupdf
+docdir ?= $(prefix)/share/doc/smokeproof
 pydir ?= $(shell python3 -c "import sysconfig; print(sysconfig.get_path('platlib'))")
 SO_INSTALL_MODE ?= 644
 
@@ -579,7 +597,7 @@ extra-libs: $(THIRD_GLUT_LIB)
 libs: $(MUPDF_LIB) $(THIRD_LIB) $(COMMERCIAL_LIBS)
 commercial-libs: $(COMMERCIAL_LIBS)
 tools: $(TOOL_APPS)
-apps: $(TOOL_APPS) $(VIEW_APPS)
+apps: $(TOOL_APPS) $(VIEW_APPS) $(VIEW_ALIASES)
 extra-apps: $(EXTRA_TOOL_APPS) $(EXTRA_VIEW_APPS)
 libmupdf-threads: $(THREAD_LIB)
 
@@ -611,6 +629,7 @@ install-tools: tools
 install-apps: apps
 	install -d $(DESTDIR)$(bindir)
 	install -m 755 $(TOOL_APPS) $(VIEW_APPS) $(DESTDIR)$(bindir)
+	for f in $(notdir $(VIEW_ALIASES)) ; do ln -sf smokeproof-gl $(DESTDIR)$(bindir)/$$f ; done
 
 install-extra-apps: install-apps extra-apps
 	install -d $(DESTDIR)$(bindir)
@@ -667,7 +686,7 @@ wasm-clean:
 
 extract-test:
 	$(MAKE) debug
-	$(MAKE) -C thirdparty/extract mutool=../../build/debug/mutool test-mutool
+	$(MAKE) -C thirdparty/extract mutool=../../build/debug/sptool test-mutool
 
 TAG_HDR_FILES=$(shell git ls-files | grep -v '^\(docs\|scripts\|generated\)' | grep '\.h$$')
 TAG_SRC_FILES=$(shell git ls-files | grep -v '^\(docs\|scripts\|generated\)' | grep -v '\.h$$')

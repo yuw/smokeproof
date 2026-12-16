@@ -1,14 +1,14 @@
-% MUTOOL-MERGE(1) | MuPDF tool manual
+% SPTOOL-MERGE(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool merge
+# sptool merge
 
 ## NAME
-mutool-merge - merge several documents into a new document
+sptool-merge - merge several documents into a new document
 
 ## SYNOPSIS
-> **mutool merge** [**-o** *output.pdf*] [**-O** *options*] (*input.pdf* [*pages*] )+
+> **sptool merge** [**-o** *output.pdf*] [**-O** *options*] (*input.pdf* [*pages*] )+
 
 ## DESCRIPTION
 
@@ -36,4 +36,4 @@ pages are specified, then all pages will be included.
 You may add as many additional input file and page-list pairs as required to merge multiple documents.
 
 ## SEE ALSO
-[**mutool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)
+[**sptool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)

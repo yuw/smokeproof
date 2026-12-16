@@ -37,7 +37,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool create [-o output.pdf] [-O options] page.txt [page2.txt ...]\n"
+		sptool_tr("usage: sptool create [-o output.pdf] [-O options] page.txt [page2.txt ...]\n"
 		"\t-o -\tname of PDF file to create\n"
 		"\t-O -\tcomma separated list of output options\n"
 		"\tpage.txt\tcontent stream with annotations for creating resources\n\n"

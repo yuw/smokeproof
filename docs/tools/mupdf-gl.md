@@ -1,25 +1,25 @@
-% MUPDF-GL(1) | MuPDF manual
+% SMOKEPROOF-GL(1) | SmokeProof manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mupdf-gl
+# smokeproof-gl
 
 ## NAME
-mupdf-gl - MuPDF document viewer using Open-GL
+smokeproof-gl, smokeproof - document viewer using OpenGL
 
 ## SYNOPSIS
 
-> **mupdf-gl** [*options*] *document* [*page*]
+> **smokeproof-gl** [*options*] *document* [*page*]
 
 ## SMOKEPROOF
 
-This is the manual of mupdf-gl as shipped with SmokeProof, a fork of MuPDF.
-SmokeProof's packages install **mupdf-gl** under the names **smokeproof-gl** and
-**smokeproof**, and this manual applies to them unchanged.
+**smokeproof-gl** is the viewer of SmokeProof, a fork of MuPDF. It is MuPDF's
+**mupdf-gl** under another name, with the changes that are marked (SmokeProof)
+in this page. **smokeproof** is a shorter name of the same program.
 
 ## DESCRIPTION
 
-The mupdf-gl viewer can show PDF, XPS, CBZ, EPUB, & FB2 documents as
+The smokeproof-gl viewer can show PDF, XPS, CBZ, EPUB, & FB2 documents as
 well as typical image formats including SVG.
 
 ## OPTIONS
@@ -106,11 +106,11 @@ are not translated.
 
 To open the viewer with a file browser, just start it:
 
-	mupdf-gl
+	smokeproof-gl
 
 To open a specific file, in inverted color mode, on page 10:
 
-	mupdf-gl -I mupdf_explored.pdf 10
+	smokeproof-gl -I mupdf_explored.pdf 10
 
 ## Typing Text
 

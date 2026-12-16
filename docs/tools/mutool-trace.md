@@ -1,15 +1,15 @@
-% MUTOOL-TRACE(1) | MuPDF tool manual
+% SPTOOL-TRACE(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool trace
+# sptool trace
 
 ## NAME
-mutool-trace - trace device calls made when rendering a document
+sptool-trace - trace device calls made when rendering a document
 
 ## SYNOPSIS
 
-> **mutool trace** [*options*] *file* [*pages*]
+> **sptool trace** [*options*] *file* [*pages*]
 
 ## DESCRIPTION
 

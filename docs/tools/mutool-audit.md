@@ -1,11 +1,11 @@
-% MUTOOL-AUDIT(1) | MuPDF tool manual
+% SPTOOL-AUDIT(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool audit
+# sptool audit
 
 ## NAME
-mutool-audit - report operator and space use
+sptool-audit - report operator and space use
 
 ## DESCRIPTION
 
@@ -14,7 +14,7 @@ PDF file.
 
 ## SYNOPSIS
 
-> **mutool audit** [*options*] *file*
+> **sptool audit** [*options*] *file*
 
 ## OPTIONS
 

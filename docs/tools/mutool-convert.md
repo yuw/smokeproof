@@ -1,15 +1,15 @@
-% MUTOOL-CONVERT(1) | MuPDF tool manual
+% SPTOOL-CONVERT(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool convert
+# sptool convert
 
 ## NAME
-mutool-convert - convert documents between formats
+sptool-convert - convert documents between formats
 
 ## SYNOPSIS
 
-> **mutool convert** [*options*] *file* [*pages*]
+> **sptool convert** [*options*] *file* [*pages*]
 
 ## DESCRIPTION
 

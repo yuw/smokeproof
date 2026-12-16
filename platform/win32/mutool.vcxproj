@@ -346,6 +346,10 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
+    <!-- SmokeProof: the program is sptool.exe (MuPDF's mutool.exe). -->
+    <TargetName>sptool</TargetName>
+  </PropertyGroup>
+  <PropertyGroup>
     <_ProjectFileVersion>15.0.28307.799</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugExtra|Win32'">

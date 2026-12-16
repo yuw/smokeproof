@@ -1,11 +1,11 @@
 ---
-title: MUTOOL-TABLEHUNT-OPTIONS(1)
-header: MuPDF tool manual
+title: SPTOOL-TABLEHUNT-OPTIONS(1)
+header: SmokeProof tool manual
 author: MuPDF is Copyright 2004-2026 Artifex Software
 date: June 3, 2026
 name: MuPDF table hunt options
 seealso:
-- "**mutool-output-options**(1)"
+- "**sptool-output-options**(1)"
 ---
 
 # Table Hunt Options

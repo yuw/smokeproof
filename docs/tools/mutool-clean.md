@@ -1,15 +1,15 @@
-% MUTOOL-CLEAN(1) | MuPDF tool manual
+% SPTOOL-CLEAN(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool clean
+# sptool clean
 
 ## NAME
-mutool-clean - rewrite and repair PDF files
+sptool-clean - rewrite and repair PDF files
 
 ## SYNOPSIS
 
-> **mutool clean** [*options*] *input.pdf* [*output.pdf*] [*pages*]
+> **sptool clean** [*options*] *input.pdf* [*output.pdf*] [*pages*]
 
 ## DESCRIPTION
 

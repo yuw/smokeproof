@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.8 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.9 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -106,8 +106,8 @@ sptool draw -r 300 -o page-%d.png document.pdf
 ```
 
 The manual pages have the same names: `man smokeproof`, `man sptool`,
-`man sptool-draw`. The usage texts and manual pages still say `mutool` and
-`mupdf-gl` in most places; read `sptool` and `smokeproof-gl` there.
+`man sptool-draw`. The usage texts and the manual pages say `sptool` and
+`smokeproof-gl` too.
 
 ## sptool at a glance
 
@@ -362,7 +362,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.8 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.9 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in
@@ -409,9 +409,18 @@ Then, on macOS:
 make build=release USE_SYSTEM_GLUT=yes apps
 ```
 
-This builds `build/release/mutool` and `build/release/mupdf-gl`. A build from
-source keeps MuPDF's file names; only the Homebrew package installs them as
-`sptool` and `smokeproof-gl`.
+This builds `build/release/sptool` and `build/release/smokeproof-gl`, and
+`build/release/smokeproof`, a link to the viewer under a shorter name.
+`make build=release USE_SYSTEM_GLUT=yes prefix=/some/where install-apps`
+installs the three, and `make man` writes the manual pages, `sptool.1`,
+`sptool-draw.1`, `smokeproof.1` and so on, to `build/man` (it needs pandoc).
+The library and its headers keep MuPDF's names, `libmupdf` and
+`include/mupdf`, because they are MuPDF's interface.
+
+On Windows, the Visual Studio solution `platform/win32/mupdf.sln` builds
+`sptool.exe` and `smokeproof-gl.exe`, from the projects `mutool` and
+`mupdf-gl`, which keep their names. This has not been tried: SmokeProof is
+developed and tested on macOS.
 
 For other platforms and build options, see MuPDF's build instructions:
 <https://mupdf.readthedocs.io/en/latest/guide/install.html>

@@ -1,15 +1,15 @@
-% MUTOOL-CLEAN(1) | MuPDF tool manual
+% SPTOOL-CLEAN(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool run
+# sptool run
 
 ## NAME
-mutool-run - run programs accessing the MuPDF Javascript API
+sptool-run - run programs accessing the MuPDF Javascript API
 
 ## SYNOPSIS
 
-> **mutool run** *script.js* [ *arguments* *...* ]
+> **sptool run** *script.js* [ *arguments* *...* ]
 
 ## DESCRIPTION
 
@@ -29,19 +29,19 @@ interface.
 : Any extra arguments you want to pass to the script. These are available
 in the global `scriptArgs` array.
 
-If mutool run is invoked without any arguments, it will drop you into an interactive
+If sptool run is invoked without any arguments, it will drop you into an interactive
 REPL (read-eval-print-loop). To exit call the `quit()` function or press `Ctrl-D`.
 
 To get convenient REPL line editing, try running:
 
-	rlwrap mutool run
+	rlwrap sptool run
 
 ## Environment
 
 Command line arguments are accessible from the global `scriptArgs`
 array. The name of the script is in the global `scriptPath` variable.
 
-The following functions are only available in the mutool run shell:
+The following functions are only available in the sptool run shell:
 
 `require(module)`
 : Load a Javascript module.
@@ -96,5 +96,5 @@ The following ESM import statements are ignored:
 - `import * as mupdf from "mupdf"`
 
 If you only use these functions and otherwise stick to ES5 syntax and
-CommonJS imports, your scripts should be able to run both with mutool
+CommonJS imports, your scripts should be able to run both with sptool
 run and Node.

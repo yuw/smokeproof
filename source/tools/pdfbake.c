@@ -35,7 +35,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool bake [options] input.pdf [output.pdf]\n"
+		sptool_tr("usage: sptool bake [options] input.pdf [output.pdf]\n"
 		"\t-A\tkeep annotations\n"
 		"\t-F\tkeep forms\n"
 		"\t-O -\tcomma separated list of output options\n"

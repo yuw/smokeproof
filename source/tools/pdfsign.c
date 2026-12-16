@@ -45,7 +45,7 @@ static int list = 1;
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool sign [options] input.pdf [signature object numbers]\n"
+		sptool_tr("usage: sptool sign [options] input.pdf [signature object numbers]\n"
 		"\t-p -\tpassword\n"
 		"\t-v \tverify signature\n"
 		"\t-c \tclear signatures\n"

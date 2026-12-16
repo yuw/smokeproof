@@ -1,15 +1,15 @@
-% MUTOOL-BAKE(1) | MuPDF tool manual
+% SPTOOL-BAKE(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool bake
+# sptool bake
 
 ## NAME
-mutool-bake - bake forms into PDF content
+sptool-bake - bake forms into PDF content
 
 ## SYNOPSIS
 
-> **mutool bake** [*options*] *input.pdf* [*output.pdf*]
+> **sptool bake** [*options*] *input.pdf* [*output.pdf*]
 
 ## DESCRIPTION
 
@@ -48,4 +48,4 @@ like, their properties can no longer be edited since they no longer
 exist as proper annotation/widgets.
 
 ## SEE ALSO
-[**mutool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)
+[**sptool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)

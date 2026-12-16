@@ -188,7 +188,7 @@ static void
 infousage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool info [options] file.pdf [pages]\n"
+		sptool_tr("usage: sptool info [options] file.pdf [pages]\n"
 		"\t-p -\tpassword for decryption\n"
 		"\t-F\tlist fonts\n"
 		"\t-I\tlist images\n"

@@ -1,16 +1,16 @@
-% MUTOOL-RECOLOR(1) | MuPDF tool manual
+% SPTOOL-RECOLOR(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool recolor
+# sptool recolor
 
 ## NAME
 
-mutool-recolor - change colorspace for objects in a PDF
+sptool-recolor - change colorspace for objects in a PDF
 
 ## SYNOPSIS
 
-> **mutool recolor** [*options*] *file*
+> **sptool recolor** [*options*] *file*
 
 ## DESCRIPTION
 

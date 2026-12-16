@@ -1,15 +1,15 @@
-% MUTOOL-DRAW(1) | MuPDF tool manual
+% SPTOOL-DRAW(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool draw
+# sptool draw
 
 ## NAME
-mutool-draw - Render a document to images, vectors or text
+sptool-draw - Render a document to images, vectors or text
 
 ## SYNOPSIS
 
-> **mutool draw** [*options*] *file* [*pages*]
+> **sptool draw** [*options*] *file* [*pages*]
 
 ## DESCRIPTION
 

@@ -30,7 +30,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool trace [options] file [pages]\n"
+		sptool_tr("usage: sptool trace [options] file [pages]\n"
 		"\t-p -\tpassword\n"
 		"\n"
 		"\t-b -\tuse named page box (MediaBox, CropBox, BleedBox, TrimBox, or ArtBox)\n"

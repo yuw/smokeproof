@@ -1,15 +1,15 @@
-% MUTOOL-POSTER(1) | MuPDF tool manual
+% SPTOOL-POSTER(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool poster
+# sptool poster
 
 ## NAME
-mutool-poster - divide a large poster into pieces
+sptool-poster - divide a large poster into pieces
 
 ## SYNOPSIS
 
-> **mutool poster** [*options*] *input.pdf* [*output.pdf*]
+> **sptool poster** [*options*] *input.pdf* [*output.pdf*]
 
 ## DESCRIPTION
 

@@ -42,7 +42,7 @@
 static int usage(void)
 {
 	fprintf(stderr,
-		sptool_tr("usage: mutool clean [options] input.pdf [output.pdf] [pages]\n"
+		sptool_tr("usage: sptool clean [options] input.pdf [output.pdf] [pages]\n"
 		"\t-p -\tpassword\n"
 		"\t-g\tgarbage collect unused objects\n"
 		"\t-gg\tin addition to -g compact xref table\n"

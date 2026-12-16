@@ -39,7 +39,7 @@ static int doicc = 1;
 
 static int usage(void)
 {
-	fprintf(stderr, sptool_tr("usage: mutool extract [options] file.pdf [object numbers]\n"));
+	fprintf(stderr, sptool_tr("usage: sptool extract [options] file.pdf [object numbers]\n"));
 	fprintf(stderr, sptool_tr("\t-p\tpassword\n"));
 	fprintf(stderr, sptool_tr("\t-r\tconvert images to rgb\n"));
 	fprintf(stderr, sptool_tr("\t-a\tembed SMasks as alpha channel\n"));

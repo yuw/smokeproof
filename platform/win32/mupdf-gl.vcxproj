@@ -232,6 +232,10 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
+    <!-- SmokeProof: the program is smokeproof-gl.exe (MuPDF's mupdf-gl.exe). -->
+    <TargetName>smokeproof-gl</TargetName>
+  </PropertyGroup>
+  <PropertyGroup>
     <_ProjectFileVersion>15.0.28307.799</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">

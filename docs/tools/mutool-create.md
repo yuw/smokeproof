@@ -1,15 +1,15 @@
-% MUTOOL-CREATE(1) | MuPDF tool manual
+% SPTOOL-CREATE(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool create
+# sptool create
 
 ## NAME
-mutool-create - create new PDF files from a description
+sptool-create - create new PDF files from a description
 
 ## SYNOPSIS
 
-> **mutool create** [**-o** *output.pdf*] [**-O** *options*] *page.txt* [*page2.txt ...*]
+> **sptool create** [**-o** *output.pdf*] [**-O** *options*] *page.txt* [*page2.txt ...*]
 
 ## DESCRIPTION
 
@@ -140,4 +140,4 @@ Q
 ```
 
 ## SEE ALSO
-[**mutool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)
+[**sptool-pdfwrite-options**(1)](../reference/common/pdf-write-options.md)

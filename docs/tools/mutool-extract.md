@@ -1,15 +1,15 @@
-% MUTOOL-EXTRACT(1) | MuPDF tool manual
+% SPTOOL-EXTRACT(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool extract
+# sptool extract
 
 ## NAME
-mutool-extract - extract images and fonts from a PDF
+sptool-extract - extract images and fonts from a PDF
 
 ## SYNOPSIS
 
-> **mutool extract** [*options*] *input.pdf* [*object number* *...*]
+> **sptool extract** [*options*] *input.pdf* [*object number* *...*]
 
 ## DESCRIPTION
 

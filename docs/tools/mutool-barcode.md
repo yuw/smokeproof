@@ -1,17 +1,17 @@
-% MUTOOL-BARCODE(1) | MuPDF tool manual
+% SPTOOL-BARCODE(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool barcode
+# sptool barcode
 
 ## NAME
-mutool-barcode - decode barcodes in documents and encode barcode images
+sptool-barcode - decode barcodes in documents and encode barcode images
 
 ## SYNOPSIS
 
-> **mutool barcode -d** [*options*] *file1.pdf* [*pages1*] [*file2.pdf* [*pages2*] *...*]
+> **sptool barcode -d** [*options*] *file1.pdf* [*pages1*] [*file2.pdf* [*pages2*] *...*]
 >
-> **mutool barcode -c** [*options*] *text*
+> **sptool barcode -c** [*options*] *text*
 
 ## DESCRIPTION
 
@@ -22,7 +22,7 @@ creates a new barcode image.
 
 ## Decoding barcodes
 
-> **mutool barcode -d** [*options*] *file1.pdf* [*pages1*] [*file2.pdf* [*pages2*] *...*]
+> **sptool barcode -d** [*options*] *file1.pdf* [*pages1*] [*file2.pdf* [*pages2*] *...*]
 
 ## OPTIONS
 
@@ -48,7 +48,7 @@ page is "N". The default is "1-N".
 
 ## Encoding barcodes
 
-> **mutool barcode -c** [*options*] *text*
+> **sptool barcode -c** [*options*] *text*
 
 ## OPTIONS
 

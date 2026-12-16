@@ -1,15 +1,15 @@
 ---
-title: MUTOOL-PDF-OPTIONS(1)
-header: MuPDF tool manual
+title: SPTOOL-PDF-OPTIONS(1)
+header: SmokeProof tool manual
 author: MuPDF is Copyright 2004-2026 Artifex Software
 date: June 3, 2026
 name: MuPDF PDF writer options
 seealso:
-- "**mutool-docwriter-options**(1)"
-- "**mutool-option-strings**(1)"
-- "**mutool-search-options**(1)"
-- "**mutool-stext-options**(1)"
-- "**mutool-tablehunt-options**(1)"
+- "**sptool-docwriter-options**(1)"
+- "**sptool-option-strings**(1)"
+- "**sptool-search-options**(1)"
+- "**sptool-stext-options**(1)"
+- "**sptool-tablehunt-options**(1)"
 ---
 
 # PDF Write Options

@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.8 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.9 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -97,8 +97,7 @@ sptool draw -r 300 -o page-%d.png document.pdf
 ```
 
 manページも同じ名前で引ける（`man smokeproof`，`man sptool`，`man sptool-draw`）．
-使い方の表示とmanページの大半は，いまも`mutool`や`mupdf-gl`と書いている．
-そこは`sptool`や`smokeproof-gl`と読み替える．
+使い方の表示とmanページの本文も，`sptool`，`smokeproof-gl`と書いている．
 
 ## sptoolの早見
 
@@ -339,7 +338,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.8 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.9 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．
@@ -385,9 +384,18 @@ git -c url.https://github.com/ArtifexSoftware/.insteadOf=https://github.com/yuw/
 make build=release USE_SYSTEM_GLUT=yes apps
 ```
 
-これで`build/release/mutool`と`build/release/mupdf-gl`ができる．ソースからのビルドでは
-ファイル名はMuPDFのままで，`sptool`と`smokeproof-gl`の名前でインストールするのは
-Homebrewのパッケージだけである．
+これで`build/release/sptool`と`build/release/smokeproof-gl`，それにビューアーの短い名前の
+リンク`build/release/smokeproof`ができる．
+`make build=release USE_SYSTEM_GLUT=yes prefix=/some/where install-apps`で
+この3つをインストールでき，`make man`でmanページ（`sptool.1`，`sptool-draw.1`，
+`smokeproof.1`など）が`build/man`にできる（pandocが要る）．
+ライブラリとヘッダーはMuPDFのインターフェースなので，名前はMuPDFのまま
+（`libmupdf`，`include/mupdf`）である．
+
+Windowsでは，Visual Studioのソリューション`platform/win32/mupdf.sln`で
+`sptool.exe`と`smokeproof-gl.exe`ができる．プロジェクトの名前は`mutool`と`mupdf-gl`の
+ままである．ただしWindowsでのビルドは試していない（SmokeProofの開発と試験はmacOSで
+行っている）．
 
 ほかのプラットフォームやビルドのオプションは，MuPDFのビルド手順を参照すること．
 <https://mupdf.readthedocs.io/en/latest/guide/install.html>

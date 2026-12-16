@@ -1,15 +1,15 @@
-% MUTOOL-PAGES(1) | MuPDF tool manual
+% SPTOOL-PAGES(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool pages
+# sptool pages
 
 ## NAME
-mutool-pages - show information about pages
+sptool-pages - show information about pages
 
 ## SYNOPSIS
 
-> **mutool pages** [*options*] *input.pdf* [*pages*]
+> **sptool pages** [*options*] *input.pdf* [*pages*]
 
 ## DESCRIPTION
 

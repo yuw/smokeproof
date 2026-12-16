@@ -1,15 +1,15 @@
-% MUTOOL-GREP(1) | MuPDF tool manual
+% SPTOOL-GREP(1) | SmokeProof tool manual
 % MuPDF is Copyright 2004-2026 Artifex Software
 % June 3, 2026
 
-# mutool grep
+# sptool grep
 
 ## NAME
-mutool-grep - search text in a document
+sptool-grep - search text in a document
 
 ## SYNOPSIS
 
-> **mutool grep** [*options*] *pattern* *file* [*file2* *...*]
+> **sptool grep** [*options*] *pattern* *file* [*file2* *...*]
 
 ## DESCRIPTION
 
@@ -65,5 +65,5 @@ The options are:
 : Hide all warnings and error messages. Use at your own risk!
 
 ## SEE ALSO
-[**mutool-search-options**(1)](../reference/common/search-options.md),
-[**mutool-stext-options**(1)](../reference/common/stext-options.md)
+[**sptool-search-options**(1)](../reference/common/search-options.md),
+[**sptool-stext-options**(1)](../reference/common/stext-options.md)

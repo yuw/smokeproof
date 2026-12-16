@@ -1,4 +1,4 @@
-% MUTOOL-INSPECT(1) | SmokeProof tool manual
+% SPTOOL-INSPECT(1) | SmokeProof tool manual
 % SmokeProof is Copyright 2026 yuw; MuPDF is Copyright 2004-2026 Artifex Software
 % December 15, 2026
 
@@ -45,7 +45,7 @@ again.
 : Find *text* in the objects of the file and in the content streams of its pages
 and form XObjects. Each match is reported with the object or the page, stream
 and line it was found in. To search the text a reader sees on the pages, use
-[**mutool-grep**(1)](mutool-grep.md) instead.
+[**sptool-grep**(1)](mutool-grep.md) instead.
 
 **commands**
 : List what a page draws, in drawing order: every fill, stroke, clip, text
@@ -123,8 +123,8 @@ Images of one bit per pixel are held to twice this value.
 
 ## SEE ALSO
 
-[**mutool**(1)](mutool.md),
-[**mutool-show**(1)](mutool-show.md),
-[**mutool-info**(1)](mutool-info.md),
-[**mutool-trace**(1)](mutool-trace.md),
-[**mutool-grep**(1)](mutool-grep.md)
+[**sptool**(1)](mutool.md),
+[**sptool-show**(1)](mutool-show.md),
+[**sptool-info**(1)](mutool-info.md),
+[**sptool-trace**(1)](mutool-trace.md),
+[**sptool-grep**(1)](mutool-grep.md)
