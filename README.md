@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.4 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.5 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -204,7 +204,10 @@ ArtBox red and MediaBox black. A box that lies exactly on another is dashed, so
 that both colors show, and a box the page does not set has no line. A panel to
 the right of the page names the boxes shown, with their sizes in millimeters
 and their coordinates; the window grows wider to make room for it, so that the
-panel does not cover the page. A size that is a standard one is named: `A4`,
+panel does not cover the page, and taller when it is not as tall as the list
+of boxes, with the page left as it is (where the screen has no room, the panel
+scrolls). The button at the top of the panel, or `Esc`, takes the lines and
+the panel away. A size that is a standard one is named: `A4`,
 `ISO B5`, `JIS B5`, `ISO C5`, with `(landscape)` for one lying on its side. The
 A series is the same in ISO and JIS; the B series is not (ISO B5 is 176 × 250 mm,
 JIS B5 is 182 × 257 mm), so its name always says which. `sptool inspect check`
@@ -267,7 +270,7 @@ whatever the input method is.
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
-| `Esc` | Back to the window alone: clear the search, deselect the annotation, and close the panel on the right |
+| `Esc` | Back to the window alone: clear the search, deselect the annotation, and close the panels on the right and the page boxes |
 | **Panels and information** | |
 | `F1` | Help |
 | `i` | Information about the document |
@@ -326,7 +329,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.4 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.5 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

@@ -275,6 +275,7 @@ static int showboxes = 0; /* SmokeProof: outline the page boxes: 0 none, 1 all, 
 static int boxes_w = 22; /* width of the panel that names them; to be scaled by lineheight */
 static int boxes_grown = 0; /* how much wider the window is for that panel */
 static void boxes_changed(fz_box_type was);
+static void close_boxes(void);
 int showannotate = 0;
 static int showinspect = 0;
 int showform = 0;
@@ -706,7 +707,7 @@ static char *help_dialog_text =
 	"? - search for text backward\n"
 	"n - repeat search\n"
 	"N - repeat search in reverse direction\n"
-	"Esc - back to the window alone: clear the search, deselect the annotation, close the panel on the right\n"
+	"Esc - back to the window alone: clear the search, deselect the annotation, close the panels on the right and the page boxes\n"
 	"\n"
 	"In a text field:\n"
 	"arrow keys, Home, End - move the caret; with Shift, select\n"
@@ -2255,6 +2256,7 @@ static int inspect_moved = 0; /* how far left the window was moved for it */
  * height that was added. What does not fit the screen even so is reached by
  * scrolling the panel. */
 static struct ui_scroll_panel right_panel;
+static struct ui_scroll_panel boxes_panel; /* the panel of the page boxes */
 static int panel_grown_h = 0; /* how much taller the window is for the panel */
 static int panel_moved_y = 0; /* how far up the window was moved for it */
 static int panel_needed = -1; /* the height the panel asked for when last fitted */
@@ -2268,17 +2270,68 @@ static void fit_requested(void)
 	fit_time = glutGet(GLUT_ELAPSED_TIME);
 }
 
+/* GLUT changes the window when the events are next handled, not when it is
+ * asked to. Two changes asked for at one key (Esc closing two panels) must
+ * add up: the second starts from what the first asked for, not from the
+ * window as it still is. */
+static int req_x, req_y, req_w, req_h;
+
+static int win_waiting(void)
+{
+	return fit_pending && ui.window_w == fit_from_w && ui.window_h == fit_from_h &&
+		glutGet(GLUT_ELAPSED_TIME) - fit_time < 500;
+}
+
+static void win_now(int *x, int *y, int *w, int *h)
+{
+	if (!win_waiting())
+	{
+		fit_pending = 0;
+		req_x = ui_glut_get(GLUT_WINDOW_X);
+		req_y = ui_glut_get(GLUT_WINDOW_Y);
+		req_w = ui_glut_get(GLUT_WINDOW_WIDTH);
+		req_h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+	}
+	*x = req_x;
+	*y = req_y;
+	*w = req_w;
+	*h = req_h;
+}
+
+static void win_position(int x, int y)
+{
+	ui_position_window(x, y);
+	req_x = x;
+	req_y = y;
+}
+
+static void win_reshape(int w, int h)
+{
+	ui_reshape_window(w, h);
+	req_w = w;
+	req_h = h;
+	fit_requested();
+}
+
 static void panel_fit_height(void)
 {
 	int unit = (int)ceilf(ui_pixels_per_point);
-	int x, y, w, h, needed, want, grow;
+	int x, y, w, h, needed = 0, want, grow;
+	int right = showinspect || showannotate;
 
-	if (isfullscreen || !(showinspect || showannotate) || right_panel.content_h <= 0)
+	if (!showboxes)
+		boxes_panel.content_h = boxes_panel.scroll = 0;
+	if (isfullscreen)
+		return;
+	/* Not before what is shown has been laid out once. */
+	if ((right && right_panel.content_h <= 0) || (showboxes && boxes_panel.content_h <= 0))
+		return;
+	if (!right && !showboxes && panel_grown_h == 0)
 		return;
 	if (fit_pending)
 	{
 		/* A size asked for is not there yet. */
-		if (ui.window_w == fit_from_w && ui.window_h == fit_from_h && glutGet(GLUT_ELAPSED_TIME) - fit_time < 500)
+		if (win_waiting())
 		{
 			glutPostRedisplay();
 			return;
@@ -2286,19 +2339,20 @@ static void panel_fit_height(void)
 		fit_pending = 0;
 	}
 
-	needed = right_panel.content_h + ui.padsize * 4;
+	/* The taller of the panels that are shown; none, no height added. */
+	if (right)
+		needed = right_panel.content_h + ui.padsize * 4;
+	if (showboxes)
+		needed = fz_maxi(needed, boxes_panel.content_h + ui.padsize * 4);
 	/* Only what the panel needs moves the window: a window the user
 	 * made taller or shorter is left as it is. */
 	if (needed == panel_needed)
 		return;
 	panel_needed = needed;
 
-	x = ui_glut_get(GLUT_WINDOW_X);
-	y = ui_glut_get(GLUT_WINDOW_Y);
-	w = ui_glut_get(GLUT_WINDOW_WIDTH);
-	h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+	win_now(&x, &y, &w, &h);
 
-	want = fz_maxi(0, needed - (h - panel_grown_h));
+	want = needed > 0 ? fz_maxi(0, needed - (h - panel_grown_h)) : 0;
 	if (unit > 1)
 		want = (want + unit - 1) / unit * unit;
 	grow = want - panel_grown_h;
@@ -2315,7 +2369,7 @@ static void panel_fit_height(void)
 			if (move > 0)
 			{
 				panel_moved_y += move;
-				ui_position_window(x, y - move);
+				win_position(x, y - move);
 			}
 		}
 	}
@@ -2323,13 +2377,12 @@ static void panel_fit_height(void)
 	{
 		int back = fz_mini(panel_moved_y, -grow);
 		panel_moved_y -= back;
-		ui_position_window(x, y + back);
+		win_position(x, y + back);
 	}
 	if (grow != 0)
 	{
 		panel_grown_h += grow;
-		ui_reshape_window(w, h + grow);
-		fit_requested();
+		win_reshape(w, h + grow);
 	}
 }
 
@@ -2354,10 +2407,7 @@ static void inspect_fit_window(void)
 	if (want == inspect_grown)
 		return;
 
-	x = ui_glut_get(GLUT_WINDOW_X);
-	y = ui_glut_get(GLUT_WINDOW_Y);
-	w = ui_glut_get(GLUT_WINDOW_WIDTH);
-	h = ui_glut_get(GLUT_WINDOW_HEIGHT);
+	win_now(&x, &y, &w, &h);
 	full_w = ui_glut_get(GLUT_SCREEN_WIDTH);
 
 	if (want > 0)
@@ -2373,10 +2423,10 @@ static void inspect_fit_window(void)
 		{
 			int move = fz_mini(over, fz_maxi(0, x));
 			inspect_moved += move;
-			ui_position_window(x - move, y);
+			win_position(x - move, y);
 		}
 		inspect_grown += grow;
-		ui_reshape_window(w + grow, h);
+		win_reshape(w + grow, h);
 		/* Another panel, of another height: measured afresh. */
 		right_panel.content_h = 0;
 		right_panel.scroll = 0;
@@ -2384,16 +2434,15 @@ static void inspect_fit_window(void)
 	}
 	else
 	{
-		ui_reshape_window(fz_maxi(w - inspect_grown, 100), fz_maxi(h - panel_grown_h, 100));
+		win_reshape(fz_maxi(w - inspect_grown, 100), fz_maxi(h - panel_grown_h, 100));
 		if (inspect_moved > 0 || panel_moved_y > 0)
-			ui_position_window(x + inspect_moved, y + panel_moved_y);
+			win_position(x + inspect_moved, y + panel_moved_y);
 		inspect_grown = inspect_moved = 0;
 		panel_grown_h = panel_moved_y = 0;
 		right_panel.content_h = 0;
 		right_panel.scroll = 0;
 		panel_needed = -1;
 	}
-	fit_requested();
 }
 
 static void close_inspect(void)
@@ -3622,11 +3671,13 @@ static void do_app(void)
 		{
 		case KEY_ESCAPE:
 			/* SmokeProof: back to the window alone: nothing
-			 * searched for or selected, no panel on the right. */
+			 * searched for or selected, no panel on the right,
+			 * no page boxes. */
 			clear_search();
 			ui_select_annot(NULL);
 			close_annotate();
 			close_inspect();
+			close_boxes();
 			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
 		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
@@ -4179,10 +4230,9 @@ static void boxes_changed(fz_box_type was)
 		return;
 	}
 
-	x = ui_glut_get(GLUT_WINDOW_X);
-	y = ui_glut_get(GLUT_WINDOW_Y);
-	w = ui_glut_get(GLUT_WINDOW_WIDTH) + dw + want - boxes_grown;
-	h = ui_glut_get(GLUT_WINDOW_HEIGHT) + dh;
+	win_now(&x, &y, &w, &h);
+	w += dw + want - boxes_grown;
+	h += dh;
 	boxes_grown = want;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
@@ -4192,19 +4242,36 @@ static void boxes_changed(fz_box_type was)
 	/* Keep the right edge on the screen. */
 	over = screen_w > 0 ? x + w - screen_w : 0;
 	if (over > 0 && x > 0)
-		ui_position_window(x - fz_mini(over, x), y);
-	ui_reshape_window(fz_maxi(w, 100), fz_maxi(h, 100));
+		win_position(x - fz_mini(over, x), y);
+	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
 }
 
 /* The panel beside the page: what is shown. */
+/* SmokeProof: no lines of page boxes, no panel of them. */
+static void close_boxes(void)
+{
+	if (showboxes)
+	{
+		fz_box_type was = currentbox;
+		showboxes = 0;
+		currentbox = FZ_CROP_BOX;
+		boxes_changed(was);
+	}
+}
+
 static void do_boxes_panel(void)
 {
 	fz_irect area;
 	fz_rect raw;
-	int i, sw;
+	int i, sw, close;
 
 	ui_layout(R, BOTH, NW, 0, 0);
-	ui_panel_begin(boxes_w, 0, ui.padsize*2, ui.padsize*2, 1);
+	/* SmokeProof: seen down to its end, as the other panels are: the
+	 * window grows to its height, and it scrolls where it cannot. */
+	ui_scroll_panel_begin(&boxes_panel, boxes_w, ui.padsize*2, ui.padsize*2, 0);
+
+	ui_layout(T, X, NW, ui.padsize, ui.padsize);
+	close = ui_button("Close panel (Esc)");
 
 	ui_layout(T, X, NW, 0, 0);
 	if (showboxes == 1)
@@ -4242,7 +4309,9 @@ static void do_boxes_panel(void)
 			ui_label("Not set");
 	}
 
-	ui_panel_end();
+	ui_scroll_panel_end(&boxes_panel);
+	if (close)
+		close_boxes();
 }
 
 /* The lines over the page. */
@@ -4591,8 +4660,6 @@ void do_main(void)
 		ui_scroll_panel_end(&right_panel);
 		if (close)
 			close_inspect();
-		else
-			panel_fit_height();
 	}
 	else if (showannotate)
 	{
@@ -4612,8 +4679,6 @@ void do_main(void)
 			ui_select_annot(NULL);
 			close_annotate();
 		}
-		else
-			panel_fit_height();
 	}
 
 #if FZ_ENABLE_JS
@@ -4624,16 +4689,19 @@ void do_main(void)
 	}
 #endif
 
-	/* SmokeProof: the height the window gained for the panel is not the
-	 * page's: the page stays where it was, as large as it was. */
-	if (panel_grown_h > 0 && !isfullscreen)
-		ui.cavity->y1 = fz_maxi(ui.cavity->y0, ui.cavity->y1 - panel_grown_h);
-
 	if (showboxes)
 	{
 		boxes_changed(currentbox); /* at the start, with -b */
 		do_boxes_panel();
 	}
+
+	/* SmokeProof: the window as tall as the panels on the right need. */
+	panel_fit_height();
+
+	/* The height the window gained for them is not the page's: the page
+	 * stays where it was, as large as it was. */
+	if (panel_grown_h > 0 && !isfullscreen)
+		ui.cavity->y1 = fz_maxi(ui.cavity->y0, ui.cavity->y1 - panel_grown_h);
 
 	do_canvas();
 
@@ -4683,6 +4751,7 @@ void ui_density_changed(float factor)
 	panel_grown_h = (int)(panel_grown_h * factor);
 	panel_moved_y = (int)(panel_moved_y * factor);
 	right_panel.content_h = 0;
+	boxes_panel.content_h = 0;
 	panel_needed = -1;
 	boxes_grown = (int)(boxes_grown * factor);
 	win_x = (int)(win_x * factor);
