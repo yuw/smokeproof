@@ -473,6 +473,30 @@ static void ui_update_hidpi(void)
 	}
 }
 
+int ui_scroll_fine = 0;
+
+int ui_wheel_x(void)
+{
+	return ui_scroll_fine ? ui.scroll_x : ui.scroll_x * ui.lineheight * 3;
+}
+
+int ui_wheel_y(void)
+{
+	return ui_scroll_fine ? ui.scroll_y : ui.scroll_y * ui.lineheight * 3;
+}
+
+void ui_scroll_event(int dx, int dy, int fine, int mod)
+{
+	ui.scroll_x = dx;
+	ui.scroll_y = dy;
+	ui_scroll_fine = fine;
+	ui.mod = mod;
+	run_main_loop();
+	ui_invalidate();
+	ui.scroll_x = ui.scroll_y = 0;
+	ui_scroll_fine = 0;
+}
+
 static void on_wheel(int wheel, int direction, int x, int y)
 {
 	ui.scroll_x = wheel == 1 ? direction : 0;
@@ -1036,7 +1060,7 @@ void ui_scroll_panel_end(struct ui_scroll_panel *sp)
 	/* The wheel, where nothing in the panel took it. */
 	if (ui.scroll_y != 0 && ui_mouse_inside(sp->area))
 	{
-		sp->scroll -= ui.scroll_y * ui.lineheight * 3;
+		sp->scroll -= ui_wheel_y();
 		if (sp->scroll < 0)
 			sp->scroll = 0;
 		ui.scroll_y = 0;
@@ -1381,9 +1405,11 @@ void ui_tree_begin(struct list *list, int count, int req_w, int req_h, int is_tr
 		list->scroll_y = start_scroll_y + (ui.middle_y - ui.y) * 5;
 
 	/* scroll wheel events */
-	if (ui.hot == list)
+	/* SmokeProof: a list that has nothing to scroll leaves the wheel to
+	 * the panel around it. */
+	if (ui.hot == list && max_scroll_y > 0)
 	{
-		list->scroll_y -= ui.scroll_y * ui.lineheight * 3;
+		list->scroll_y -= ui_wheel_y();
 		ui.scroll_y = 0; /* SmokeProof: taken, not for the panel around */
 	}
 
@@ -1503,7 +1529,7 @@ void ui_label_with_scrollbar(char *text, int width, int height, int *scroll, int
 	{
 		if (ui_mouse_inside(area))
 		{
-			*scroll -= ui.scroll_y * ui.lineheight * 3;
+			*scroll -= ui_wheel_y();
 			if (ui.scroll_y != 0 && sticky)
 				*sticky = 0;
 			ui.scroll_y = 0; /* SmokeProof: taken, not for the panel around */

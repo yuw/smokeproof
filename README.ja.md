@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.7 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.8 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -247,6 +247,8 @@ Consolas，それ以外ではNoto Sans CJKとDejaVu Sans Monoである．見つ�
 クリップボードにコピーする．Controlを押していると単語単位，ControlとShiftでは行単位で選び，
 Shiftでは矩形の範囲を選ぶ．ホイールはスクロールで，Controlキーを押しながら回すと拡大・縮小になる．
 パネルの上では，ホイールはパネルを，またはマウスのある欄の中身を送る．
+macOSでは，トラックパッドの2本指でもスクロールできる．指を動かした分だけ，ページを，またはパネルの
+上ではマウスのある所を送る．Controlキーを押しながらなら拡大・縮小になる．
 
 **キー．**キーの前に数を打つと，それが引数になる．`12g`は12ページへ移り，`150z`は150dpiで
 表示し，`3.`は3ページ進む．数を取るキーは`g`，`z`，`m`，`t`，`A`，`<`，`>`で，`space`，`b`，`.`，`,`は
@@ -324,6 +326,8 @@ macOSでは，キーはまず入力メソッドに渡る．入力メソッドが
 | `SMOKEPROOF_KEEP_STDERR=1` | 標準エラー出力に手を加えない．指定しないと，macOSでは，システムがどのプログラムにも書く行（入力メソッドの1行，注釈を初めて選んだときのOpenGLの3行）を取り除く（`docs/tools/mupdf-gl.md`を参照） |
 | `SMOKEPROOF_SETTINGS=`*ファイル* | 表示の設定（`s`キー）を，ホームディレクトリの`.smokeproof.settings`でなく，このファイルに保存する |
 | `SMOKEPROOF_PANEL_ROOM=`*n* | 試験用．ウィンドウの下に*n*ピクセル，上には余地がないものとして扱い，パネルをスクロールさせる |
+| `SMOKEPROOF_NO_TRACKPAD=1` | macOS：トラックパッドのスクロールを，0.3.8より前と同じくGLUTに任せる（その場合は効かない） |
+| `SMOKEPROOF_SCROLL_DEBUG=1` | macOS：トラックパッドのスクロールで届いた量を標準エラー出力に書く |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
 | `MUPDF_HISTORY` | 最後に読んでいた位置を保存するファイル |
 | `BROWSER` | 文書の外へ出るリンクを開くプログラム |
@@ -335,7 +339,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.7 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.8 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．

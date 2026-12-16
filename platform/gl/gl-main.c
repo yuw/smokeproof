@@ -4687,8 +4687,8 @@ static void do_canvas(void)
 	{
 		if (ui.mod == 0)
 		{
-			scroll_x -= ui.scroll_x * ui.lineheight * 3;
-			scroll_y -= ui.scroll_y * ui.lineheight * 3;
+			scroll_x -= ui_wheel_x();
+			scroll_y -= ui_wheel_y();
 		}
 		else if (ui.mod == GLUT_ACTIVE_CTRL)
 		{

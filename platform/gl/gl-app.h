@@ -156,6 +156,16 @@ extern int ui_ime_x, ui_ime_y;
 void ui_mac_init_input(void);
 void ui_mac_discard_marked_text(void);
 void ui_mac_filter_stderr(void);
+
+/* SmokeProof: scrolling. The wheel of a mouse scrolls by notches, three lines
+ * each; a trackpad scrolls by pixels (ui_scroll_fine). ui_wheel_x and
+ * ui_wheel_y give either as pixels. ui_scroll_event is how gl-mac.c hands
+ * in what a trackpad did: the amount and the modifiers. What is scrolled is
+ * what the mouse is over, and where that is the viewer knows already. */
+extern int ui_scroll_fine;
+int ui_wheel_x(void);
+int ui_wheel_y(void);
+void ui_scroll_event(int dx, int dy, int fine, int mod);
 void ui_unicode_key(int c); /* in gl-ui.c */
 
 /* SmokeProof: gl-hidpi.c, high resolution screens. The viewer draws in pixels;

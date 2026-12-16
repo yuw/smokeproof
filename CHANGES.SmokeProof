@@ -21,6 +21,31 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.8
+
+2026-12-16
+
+	* Viewer, macOS: a trackpad scrolls. GLUT passes on the notches of
+	the wheel of a mouse, and not what a trackpad sends, an amount in
+	points with every movement of the fingers. The view takes those
+	events itself (scrollWheel:) and scrolls by that amount, in pixels:
+	the page, a panel, or the list the mouse is over. With Control they
+	are counted into steps of the zoom. A wheel is left to GLUT as
+	before. SMOKEPROOF_NO_TRACKPAD=1 turns this off, and
+	SMOKEPROOF_SCROLL_DEBUG=1 says what was received.
+
+	* Viewer: a list that has nothing to scroll leaves the wheel to the
+	panel around it. It took the wheel and did nothing, so that a panel
+	did not scroll while the mouse was over such a list.
+
+		platform/gl/gl-app.h
+		platform/gl/gl-ui.c
+		platform/gl/gl-mac.c
+		platform/gl/gl-main.c
+		README.md
+		README.ja.md
+
+
 List of changes in SmokeProof 0.3.7
 
 2026-12-16

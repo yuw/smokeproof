@@ -217,6 +217,81 @@ static void key_down(id self, SEL _cmd, id event)
 		ui_invalidate(); /* the composition changed */
 }
 
+/*
+	Scrolling with a trackpad. GLUT knows the wheel of a mouse, which turns
+	by notches; what a trackpad sends, an amount in points with every
+	movement of the fingers, it does not pass on. Those events are taken
+	here and handed to the viewer as pixels. With Control, which zooms,
+	they are counted into notches. A wheel is left to GLUT as before.
+*/
+
+static IMP original_scroll_wheel = NULL;
+
+static void scroll_wheel(id self, SEL _cmd, id event)
+{
+	static double rest_x = 0, rest_y = 0, zoom_rest = 0;
+	unsigned long flags;
+	double dx, dy;
+	int mod = 0, px, py;
+
+	if (!((BOOL (*)(id, SEL))objc_msgSend)(event, sel_registerName("hasPreciseScrollingDeltas")))
+	{
+		if (original_scroll_wheel)
+			((void (*)(id, SEL, id))original_scroll_wheel)(self, _cmd, event);
+		return;
+	}
+
+	dx = ((double (*)(id, SEL))objc_msgSend)(event, sel_registerName("scrollingDeltaX"));
+	dy = ((double (*)(id, SEL))objc_msgSend)(event, sel_registerName("scrollingDeltaY"));
+	flags = ((unsigned long (*)(id, SEL))objc_msgSend)(event, sel_registerName("modifierFlags"));
+	if (flags & (1UL << 17)) mod |= GLUT_ACTIVE_SHIFT;
+	if (flags & (1UL << 18)) mod |= GLUT_ACTIVE_CTRL;
+	if (flags & (1UL << 19)) mod |= GLUT_ACTIVE_ALT;
+
+	if (getenv("SMOKEPROOF_SCROLL_DEBUG"))
+		fprintf(stderr, "scroll: %.1f %.1f mod %d\n", dx, dy, mod);
+
+	if (mod & GLUT_ACTIVE_CTRL)
+	{
+		/* Zooming goes by steps: one for every 40 points. */
+		int steps;
+		zoom_rest += dy;
+		steps = (int)(zoom_rest / 40);
+		if (steps == 0)
+			return;
+		zoom_rest -= steps * 40;
+		ui_scroll_event(0, steps > 0 ? 1 : -1, 0, mod);
+		return;
+	}
+
+	rest_x += dx * ui_pixels_per_point;
+	rest_y += dy * ui_pixels_per_point;
+	px = (int)rest_x;
+	py = (int)rest_y;
+	if (px == 0 && py == 0)
+		return;
+	rest_x -= px;
+	rest_y -= py;
+	ui_scroll_event(px, py, 1, mod);
+}
+
+static void init_scroll(Class cls)
+{
+	SEL sel = sel_registerName("scrollWheel:");
+	Method method = class_getInstanceMethod(cls, sel);
+	if (!method || original_scroll_wheel || getenv("SMOKEPROOF_NO_TRACKPAD"))
+		return;
+	original_scroll_wheel = method_getImplementation(method);
+	if (!class_addMethod(cls, sel, (IMP)scroll_wheel, method_getTypeEncoding(method)))
+	{
+		method_setImplementation(method, (IMP)scroll_wheel);
+		if (getenv("SMOKEPROOF_SCROLL_DEBUG"))
+			fprintf(stderr, "scroll: the view of GLUT has its own scrollWheel:\n");
+	}
+	else if (getenv("SMOKEPROOF_SCROLL_DEBUG"))
+		fprintf(stderr, "scroll: the view of GLUT inherits scrollWheel:\n");
+}
+
 void ui_mac_init_input(void)
 {
 	id app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
@@ -228,6 +303,9 @@ void ui_mac_init_input(void)
 	Protocol *protocol = objc_getProtocol("NSTextInputClient");
 	Method method;
 	SEL key_down_sel = sel_registerName("keyDown:");
+
+	if (cls)
+		init_scroll(cls);
 
 	if (!cls || !protocol || original_key_down || getenv("SMOKEPROOF_NO_IME"))
 		return;

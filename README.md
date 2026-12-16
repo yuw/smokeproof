@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.7 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.8 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -267,6 +267,9 @@ selection grows by whole words, with Control and Shift by whole lines, and
 with Shift it is a rectangle. The wheel scrolls; with Control held down it
 zooms. Over a panel the wheel scrolls the panel, or the list inside it that
 the mouse is on.
+On macOS two fingers on a trackpad scroll as well, by as much as the fingers
+move, the page or what the mouse is over in a panel; with Control held down
+they zoom.
 
 **Keys.** A number typed before a key is its argument: `12g` goes to page 12,
 `150z` shows the page at 150 dpi, `3.` goes three pages on. The keys that take
@@ -346,6 +349,8 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_KEEP_STDERR=1` | Leave standard error alone. On macOS the viewer otherwise takes out of it the lines that the system writes for every program: one of the input method, three of OpenGL when an annotation is first selected (see `docs/tools/mupdf-gl.md`) |
 | `SMOKEPROOF_SETTINGS=`*file* | Keep the settings of the interface (key `s`) in this file instead of `.smokeproof.settings` in the home directory |
 | `SMOKEPROOF_PANEL_ROOM=`*n* | For testing: take the screen to have *n* pixels of room below the window and none above, so that a panel has to scroll |
+| `SMOKEPROOF_NO_TRACKPAD=1` | macOS: leave the scrolling of a trackpad to GLUT, as it was before 0.3.8 (it then does nothing) |
+| `SMOKEPROOF_SCROLL_DEBUG=1` | macOS: say on standard error what each scroll of a trackpad sent |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `MUPDF_HISTORY` | The file in which the places last read are kept |
 | `BROWSER` | The program that opens the links that leave the document |
@@ -357,7 +362,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.7 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.8 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in
