@@ -57,6 +57,7 @@ int ui_ime_x = 0, ui_ime_y = 0;
 #include <objc/runtime.h>
 #include <objc/message.h>
 #include <CoreGraphics/CoreGraphics.h>
+#include <CoreText/CoreText.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <poll.h>
@@ -269,6 +270,88 @@ void ui_mac_discard_marked_text(void)
 	context = view ? ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("inputContext")) : NULL;
 	if (context)
 		((void (*)(id, SEL))objc_msgSend)(context, sel_registerName("discardMarkedText"));
+}
+
+/*
+	The fonts the system has, for the interface to choose from: the name
+	the system shows, the file, the PostScript name of the face, and
+	whether the font is one for English and for Japanese. Fonts the system
+	keeps to itself (their names begin with a dot) are left out.
+*/
+
+static char *cf_string(CFStringRef s)
+{
+	char *out;
+	CFIndex size;
+	if (!s)
+		return NULL;
+	size = CFStringGetMaximumSizeForEncoding(CFStringGetLength(s), kCFStringEncodingUTF8) + 1;
+	out = malloc(size);
+	if (out && !CFStringGetCString(s, out, size, kCFStringEncodingUTF8))
+	{
+		free(out);
+		out = NULL;
+	}
+	return out;
+}
+
+static int cf_has_language(CFArrayRef langs, CFStringRef lang)
+{
+	CFIndex i, n;
+	if (!langs)
+		return 0;
+	n = CFArrayGetCount(langs);
+	for (i = 0; i < n; i++)
+		if (CFStringCompare((CFStringRef)CFArrayGetValueAtIndex(langs, i), lang, 0) == kCFCompareEqualTo)
+			return 1;
+	return 0;
+}
+
+int ui_mac_font_list(struct ui_font_info **out)
+{
+	CTFontCollectionRef collection = CTFontCollectionCreateFromAvailableFonts(NULL);
+	CFArrayRef descs = collection ? CTFontCollectionCreateMatchingFontDescriptors(collection) : NULL;
+	CFIndex i, count = descs ? CFArrayGetCount(descs) : 0;
+	struct ui_font_info *list = count > 0 ? calloc(count, sizeof *list) : NULL;
+	int n = 0;
+
+	for (i = 0; list && i < count; i++)
+	{
+		CTFontDescriptorRef d = (CTFontDescriptorRef)CFArrayGetValueAtIndex(descs, i);
+		CFStringRef name = (CFStringRef)CTFontDescriptorCopyAttribute(d, kCTFontDisplayNameAttribute);
+		CFStringRef ps = (CFStringRef)CTFontDescriptorCopyAttribute(d, kCTFontNameAttribute);
+		CFURLRef url = (CFURLRef)CTFontDescriptorCopyAttribute(d, kCTFontURLAttribute);
+		CFArrayRef langs = (CFArrayRef)CTFontDescriptorCopyAttribute(d, kCTFontLanguagesAttribute);
+		char path[2048];
+		char *cname = cf_string(name);
+		char *cps = cf_string(ps);
+		int latin = cf_has_language(langs, CFSTR("en"));
+		int japanese = cf_has_language(langs, CFSTR("ja"));
+
+		if (cname && cps && cps[0] != '.' && cname[0] != '.' && url && (latin || japanese) &&
+			CFURLGetFileSystemRepresentation(url, true, (UInt8 *)path, sizeof path))
+		{
+			list[n].name = cname;
+			list[n].ps = cps;
+			list[n].path = strdup(path);
+			list[n].latin = latin;
+			list[n].japanese = japanese;
+			n++;
+		}
+		else
+		{
+			free(cname);
+			free(cps);
+		}
+		if (name) CFRelease(name);
+		if (ps) CFRelease(ps);
+		if (url) CFRelease(url);
+		if (langs) CFRelease(langs);
+	}
+	if (descs) CFRelease(descs);
+	if (collection) CFRelease(collection);
+	*out = list;
+	return n;
 }
 
 /*

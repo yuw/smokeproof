@@ -128,6 +128,16 @@ static struct pair table[] = {
 	{ "Page boxes shown: %s", "表示中のページボックス：%s" },
 	{ "Not set", "設定なし" },
 	{ "Close panel (Esc)", "パネルを閉じる（Esc）" },
+	{ "Settings of the interface", "表示の設定" },
+	{ "Colors:", "配色：" },
+	{ "Dark", "ダーク" },
+	{ "Light", "ライト" },
+	{ "Size of the text:", "文字の大きさ：" },
+	{ "Font for Latin text:", "欧文の書体：" },
+	{ "Font for Japanese text:", "和文の書体：" },
+	{ "(the default)", "（既定）" },
+	{ "Back to the defaults", "既定に戻す" },
+	{ "This font cannot be used.", "この書体は使えません．" },
 	{ " - actual size (%g ppi)", " - 原寸（%g ppi）" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
@@ -361,6 +371,7 @@ static struct pair table[] = {
 		"Y - show layer list\n"
 		"a - show annotation editor\n"
 		"D - inspect what the page draws, its fonts, print checks and the structure of the document\n"
+		"s - settings of the interface: dark or light, the fonts and the size of the text\n"
 		"R - show redaction editor\n"
 		"x - show mouse coordinates\n"
 		"L - highlight links\n"
@@ -442,6 +453,7 @@ static struct pair table[] = {
 		"Y - レイヤーの一覧を表示\n"
 		"a - 注釈の編集パネルを表示\n"
 		"D - 解析パネルを表示（ページが描くもの，フォント，印刷用チェック，文書の構造）\n"
+		"s - 表示の設定（ダークとライト，書体，文字の大きさ）\n"
 		"R - 墨消しの編集パネルを表示\n"
 		"x - マウスの座標を表示\n"
 		"L - リンクを強調\n"
@@ -550,8 +562,8 @@ const char *ui_tr(const char *text)
 	if (found)
 		return found->ja;
 
-	/* To find text that has no translation yet. */
-	if (getenv("SMOKEPROOF_LANG_DEBUG"))
+	/* To find text that has no translation yet. A number needs none. */
+	if (getenv("SMOKEPROOF_LANG_DEBUG") && text[strspn(text, "0123456789")] != 0)
 	{
 		static const char *seen[256];
 		static int nseen = 0;

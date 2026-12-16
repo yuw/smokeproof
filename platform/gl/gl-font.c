@@ -41,6 +41,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include <ft2build.h>
+#include FT_FREETYPE_H
+
 #define PADDING 1		/* set to 0 to save some space but disallow arbitrary transforms */
 
 #define MAXGLYPHS 4093	/* prime number for hash table goodness */
@@ -122,6 +125,65 @@ static const struct { const char *path; int index; } cjk_fonts[] = {
 #endif
 };
 
+/* SmokeProof: the fonts the user chose, if any: the file, and the PostScript
+ * name of the face in it. */
+static char *user_font_path[2];
+static char *user_font_ps[2];
+
+/* The face of that name in the file; the first one when none has it. */
+static fz_font *load_named_font(const char *path, const char *ps)
+{
+	fz_buffer *buf = NULL;
+	fz_font *font = NULL, *first = NULL;
+	int i;
+
+	if (!path || !fz_file_exists(ctx, path))
+		return NULL;
+	fz_var(buf);
+	fz_var(font);
+	fz_var(first);
+	fz_try(ctx)
+	{
+		buf = fz_read_file(ctx, path);
+		for (i = 0; i < 64; i++)
+		{
+			fz_font *f = NULL;
+			const char *name;
+			fz_try(ctx)
+				f = fz_new_font_from_buffer(ctx, NULL, buf, i, 0);
+			fz_catch(ctx)
+				f = NULL;
+			if (!f)
+				break;
+			int same;
+			/* FreeType allocates through the context: under its lock. */
+			fz_ft_lock(ctx);
+			name = FT_Get_Postscript_Name((FT_Face)fz_font_ft_face(ctx, f));
+			same = name && ps && !strcmp(name, ps);
+			fz_ft_unlock(ctx);
+			if (!ps || !ps[0] || same)
+			{
+				font = f;
+				break;
+			}
+			if (!first)
+				first = f;
+			else
+				fz_drop_font(ctx, f);
+		}
+	}
+	fz_always(ctx)
+		fz_drop_buffer(ctx, buf);
+	fz_catch(ctx)
+		font = NULL;
+	if (font)
+	{
+		fz_drop_font(ctx, first);
+		return font;
+	}
+	return first;
+}
+
 static fz_font *load_system_font(const char *path, int index)
 {
 	fz_font *font = NULL;
@@ -152,10 +214,10 @@ static void clear_font_cache(void)
 	g_cache_row_h = 0;
 }
 
+static void load_fonts(void);
+
 void ui_init_fonts(void)
 {
-	const unsigned char *data;
-	int size;
 
 	glGenTextures(1, &g_cache_tex);
 	glBindTexture(GL_TEXTURE_2D, g_cache_tex);
@@ -167,13 +229,39 @@ void ui_init_fonts(void)
 
 	clear_font_cache();
 
+	load_fonts();
+}
+
+/* The fonts the user chose, else the first of each list that is there. */
+static void load_fonts(void)
+{
+	const unsigned char *data;
+	int size;
+	int i;
+
+	if (!g_font && user_font_path[0])
 	{
-		int i;
-		for (i = 0; !g_font && i < (int)nelem(mono_fonts); i++)
-			g_font = load_system_font(mono_fonts[i].path, mono_fonts[i].index);
-		for (i = 0; !g_cjk_font && i < (int)nelem(cjk_fonts); i++)
-			g_cjk_font = load_system_font(cjk_fonts[i].path, cjk_fonts[i].index);
+		g_font = load_named_font(user_font_path[0], user_font_ps[0]);
+		if (!g_font)
+		{
+			/* It is not there any more: the default, and say so. */
+			free(user_font_path[0]); user_font_path[0] = NULL;
+			free(user_font_ps[0]); user_font_ps[0] = NULL;
+		}
 	}
+	if (!g_cjk_font && user_font_path[1])
+	{
+		g_cjk_font = load_named_font(user_font_path[1], user_font_ps[1]);
+		if (!g_cjk_font)
+		{
+			free(user_font_path[1]); user_font_path[1] = NULL;
+			free(user_font_ps[1]); user_font_ps[1] = NULL;
+		}
+	}
+	for (i = 0; !g_font && i < (int)nelem(mono_fonts); i++)
+		g_font = load_system_font(mono_fonts[i].path, mono_fonts[i].index);
+	for (i = 0; !g_cjk_font && i < (int)nelem(cjk_fonts); i++)
+		g_cjk_font = load_system_font(cjk_fonts[i].path, cjk_fonts[i].index);
 	if (!g_font)
 	{
 		data = fz_lookup_base14_font(ctx, "Courier", &size);
@@ -181,6 +269,96 @@ void ui_init_fonts(void)
 			data = fz_lookup_builtin_font(ctx, "Charis SIL", 0, 0, &size);
 		g_font = fz_new_font_from_memory(ctx, NULL, data, size, 0, 0);
 	}
+}
+
+/* SmokeProof: another font for Latin text (japanese 0) or for Japanese text
+ * (1); a path of NULL is the default again. Returns 0, and keeps the font
+ * there was, when the file cannot be used. */
+int ui_set_font(int japanese, const char *path, const char *ps)
+{
+	fz_font **slot = japanese ? &g_cjk_font : &g_font;
+	int k = japanese ? 1 : 0;
+	fz_font *font = NULL;
+
+	if (!g_cache_tex)
+	{
+		/* Before the window is there: what to load when it is. */
+		free(user_font_path[k]);
+		free(user_font_ps[k]);
+		user_font_path[k] = (path && path[0]) ? strdup(path) : NULL;
+		user_font_ps[k] = (path && path[0] && ps && ps[0]) ? strdup(ps) : NULL;
+		return 1;
+	}
+	if (path && path[0])
+	{
+		font = load_named_font(path, ps);
+		if (!font)
+			return 0;
+	}
+	free(user_font_path[k]);
+	free(user_font_ps[k]);
+	user_font_path[k] = font ? strdup(path) : NULL;
+	user_font_ps[k] = (font && ps) ? strdup(ps) : NULL;
+	fz_drop_font(ctx, *slot);
+	*slot = font;
+	if (!font)
+		load_fonts();
+	clear_font_cache();
+	return 1;
+}
+
+const char *ui_font_path(int japanese)
+{
+	return user_font_path[japanese ? 1 : 0];
+}
+
+const char *ui_font_ps(int japanese)
+{
+	return user_font_ps[japanese ? 1 : 0];
+}
+
+static int cmp_font_info(const void *a, const void *b)
+{
+	return strcmp(((const struct ui_font_info *)a)->name, ((const struct ui_font_info *)b)->name);
+}
+
+/* The fonts to choose from, found once: what the system lists on macOS,
+ * elsewhere the ones of the lists above that are there. */
+int ui_font_list(struct ui_font_info **out)
+{
+	static struct ui_font_info *list = NULL;
+	static int n = -1;
+	if (n < 0)
+	{
+#if defined(__APPLE__)
+		n = ui_mac_font_list(&list);
+#else
+		int i;
+		list = calloc(nelem(mono_fonts) + nelem(cjk_fonts), sizeof *list);
+		n = 0;
+		for (i = 0; list && i < (int)(nelem(mono_fonts) + nelem(cjk_fonts)); i++)
+		{
+			int cjk = i >= (int)nelem(mono_fonts);
+			const char *path = cjk ? cjk_fonts[i - nelem(mono_fonts)].path : mono_fonts[i].path;
+			const char *base = strrchr(path, '/');
+			if (!base) base = strrchr(path, '\\');
+			if (!fz_file_exists(ctx, path))
+				continue;
+			list[n].name = strdup(base ? base + 1 : path);
+			list[n].path = strdup(path);
+			list[n].ps = NULL;
+			list[n].latin = !cjk;
+			list[n].japanese = cjk;
+			n++;
+		}
+#endif
+		if (n < 0)
+			n = 0;
+		if (n > 0)
+			qsort(list, n, sizeof *list, cmp_font_info);
+	}
+	*out = list;
+	return n;
 }
 
 /* SmokeProof: the glyphs in the cache were made for another size. */

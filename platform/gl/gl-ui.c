@@ -46,6 +46,35 @@ enum
 
 struct ui ui;
 
+/* SmokeProof: the colors. */
+static const struct ui_theme theme_dark = {
+	0x222222, 0x333333, 0x4a4a4a, 0x2a2a2a, 0x5c5c5c, 0x484848,
+	0x181818, 0xe6e6e6, 0x808080, 0x2f6fd0, 0xffffff,
+	0x121212,
+};
+static const struct ui_theme theme_light = {
+	0xf2f2f2, 0xfcfcfc, 0xdadada, 0xe7e7e7, 0xb3b3b3, 0xc6c6c6,
+	0xffffff, 0x1a1a1a, 0x9a9a9a, 0x2a68c8, 0xffffff,
+	0x4d4d4d,
+};
+struct ui_theme ui_theme = {
+	0x222222, 0x333333, 0x4a4a4a, 0x2a2a2a, 0x5c5c5c, 0x484848,
+	0x181818, 0xe6e6e6, 0x808080, 0x2f6fd0, 0xffffff,
+	0x121212,
+};
+static int theme_is_light = 0;
+
+void ui_set_theme(int light)
+{
+	theme_is_light = !!light;
+	ui_theme = light ? theme_light : theme_dark;
+}
+
+int ui_theme_is_light(void)
+{
+	return theme_is_light;
+}
+
 #if defined(FREEGLUT) && (GLUT_API_VERSION >= 6)
 
 void ui_set_clipboard(const char *buf)
@@ -401,11 +430,17 @@ static float base_scale = 1;
 static int hidpi_reported = 0;
 static int surface_checked = 0;
 
+static float user_scale = 1; /* SmokeProof: the size of text the user chose */
+static int ui_ready = 0; /* the window and the fonts are there */
+static int user_font_size = UI_DEFAULT_FONT_SIZE;
+
 static void ui_set_scale(void)
 {
-	ui.scale = base_scale * ui_density;
+	ui.scale = base_scale * ui_density * user_scale;
 	ui.fontsize = DEFAULT_UI_FONTSIZE * ui.scale;
-	ui.baseline = DEFAULT_UI_BASELINE * ui.scale;
+	/* SmokeProof: a little lower where there are pixels for it, so that
+	 * the text stands in the middle of its line. */
+	ui.baseline = (int)((DEFAULT_UI_BASELINE + 0.6f) * ui.scale);
 	ui.lineheight = DEFAULT_UI_LINEHEIGHT * ui.scale;
 	ui.gridsize = DEFAULT_UI_GRIDSIZE * ui.scale;
 	ui.padsize = 2 * ui.scale;
@@ -561,6 +596,31 @@ static void on_timer(int timer_id)
 	glutTimerFunc(500, on_timer, 0);
 }
 
+/* SmokeProof: the interface as large as text of so many points needs. */
+void ui_set_font_size(int points)
+{
+	float was = user_scale;
+	if (points < 9) points = 9;
+	if (points > 36) points = 36;
+	user_font_size = points;
+	user_scale = (float)points / UI_DEFAULT_FONT_SIZE;
+	if (user_scale == was || !ui_ready)
+		return; /* before the window is there, ui_init_dpi does the rest */
+	ui_set_scale();
+	ui_clear_font_cache();
+	ui_scale_changed(user_scale / was);
+}
+
+int ui_font_size(void)
+{
+	return user_font_size;
+}
+
+float ui_user_scale(void)
+{
+	return user_scale;
+}
+
 void ui_init_dpi(float override_scale)
 {
 	ui.scale = 1;
@@ -635,6 +695,7 @@ void ui_init(int w, int h, const char *title)
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_size);
 
 	ui_init_fonts();
+	ui_ready = 1;
 
 	ui.overlay_list = glGenLists(1);
 }
@@ -1053,7 +1114,8 @@ int ui_button_aux(const char *label, int flags)
 	}
 	ui_draw_bevel_rect(area, UI_COLOR_BUTTON, pressed);
 	glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-	ui_draw_string(text_x + pressed, area.y0+3 + pressed, ui_tr(label));
+	/* SmokeProof: in the middle of the button, whatever the scale. */
+	ui_draw_string(text_x + pressed, area.y0 + ((area.y1 - area.y0) - ui.lineheight) / 2 + pressed, ui_tr(label));
 
 	return !disabled && ui.hot == label && ui.active == label && !ui.down;
 }
@@ -1066,8 +1128,11 @@ int ui_checkbox(const char *label, int *value)
 int ui_checkbox_aux(const char *label, int *value, int flags)
 {
 	int width = ui_measure_string(ui_tr(label));
-	fz_irect area = ui_pack(13 + 4 + width, ui.lineheight);
-	fz_irect mark = { area.x0, area.y0 + ui.baseline-12, area.x0 + 13, area.y0 + ui.baseline+1 };
+	/* SmokeProof: the box as large as the text, in the middle of the line. */
+	float k = fz_max(1, ui.lineheight / 18.0f);
+	int box = (int)(13 * k);
+	fz_irect area = ui_pack(box + 4 + width, ui.lineheight);
+	fz_irect mark = { area.x0, area.y0 + (ui.lineheight - box) / 2, area.x0 + box, area.y0 + (ui.lineheight - box) / 2 + box };
 	int pressed = 0;
 	int disabled = (flags & 1);
 
@@ -1091,14 +1156,14 @@ int ui_checkbox_aux(const char *label, int *value, int flags)
 	ui_draw_bevel_rect(mark, (disabled || pressed) ? UI_COLOR_PANEL : UI_COLOR_TEXT_BG, 1);
 	if (*value)
 	{
-		float ax = mark.x0+2 + 1, ay = mark.y0+2 + 3;
-		float bx = mark.x0+2 + 4, by = mark.y0+2 + 5;
-		float cx = mark.x0+2 + 8, cy = mark.y0+2 + 1;
+		float ax = mark.x0 + 3*k, ay = mark.y0 + 5*k;
+		float bx = mark.x0 + 6*k, by = mark.y0 + 7*k;
+		float cx = mark.x0 + 10*k, cy = mark.y0 + 3*k;
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
 		glBegin(GL_TRIANGLE_STRIP);
-		glVertex2f(ax, ay); glVertex2f(ax, ay+3);
-		glVertex2f(bx, by); glVertex2f(bx, by+3);
-		glVertex2f(cx, cy); glVertex2f(cx, cy+3);
+		glVertex2f(ax, ay); glVertex2f(ax, ay+3*k);
+		glVertex2f(bx, by); glVertex2f(bx, by+3*k);
+		glVertex2f(cx, cy); glVertex2f(cx, cy+3*k);
 		glEnd();
 	}
 
@@ -1461,6 +1526,18 @@ int ui_popup(const void *id, const char *label, int is_button, int count)
 	return ui_popup_aux(id, label, is_button, count, 0);
 }
 
+/* SmokeProof: the triangle of a menu, as large as the text, around a point. */
+static void ui_draw_menu_arrow(float cx, float cy)
+{
+	float k = fz_max(1, ui.lineheight / 18.0f);
+	float w = fz_min(4 * k, 8), h = fz_min(4 * k, 8);
+	glBegin(GL_TRIANGLES);
+	glVertex2f(cx - w, cy - h / 2);
+	glVertex2f(cx + w, cy - h / 2);
+	glVertex2f(cx, cy + h / 2);
+	glEnd();
+}
+
 int ui_popup_aux(const void *id, const char *label, int is_button, int count, int flags)
 {
 	int width = ui_measure_string(ui_tr(label));
@@ -1485,27 +1562,19 @@ int ui_popup_aux(const void *id, const char *label, int is_button, int count, in
 	{
 		ui_draw_bevel_rect(area, UI_COLOR_BUTTON, pressed);
 		glColorHex(disabled? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		ui_draw_string(area.x0 + 6+pressed, area.y0+3+pressed, ui_tr(label));
-		glBegin(GL_TRIANGLES);
-		glVertex2f(area.x1+pressed-8-10, area.y0+pressed+9);
-		glVertex2f(area.x1+pressed-8, area.y0+pressed+9);
-		glVertex2f(area.x1+pressed-8-4, area.y0+pressed+14);
-		glEnd();
+		ui_draw_string(area.x0 + 6+pressed, area.y0 + ((area.y1 - area.y0) - ui.lineheight) / 2 + pressed, ui_tr(label));
+		ui_draw_menu_arrow(area.x1 + pressed - 11, (area.y0 + area.y1) / 2 + pressed);
 	}
 	else
 	{
 		fz_irect arrow = { area.x1-22, area.y0+2, area.x1-2, area.y1-2 };
 		ui_draw_bevel_rect(area, UI_COLOR_TEXT_BG, 1);
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		ui_draw_string(area.x0 + 6, area.y0+3, ui_tr(label));
+		ui_draw_string(area.x0 + 6, area.y0 + ((area.y1 - area.y0) - ui.lineheight) / 2, ui_tr(label));
 		ui_draw_ibevel_rect(arrow, UI_COLOR_BUTTON, pressed);
 
 		glColorHex(disabled ? UI_COLOR_TEXT_GRAY : UI_COLOR_TEXT_FG);
-		glBegin(GL_TRIANGLES);
-		glVertex2f(area.x1+pressed-8-10, area.y0+pressed+9);
-		glVertex2f(area.x1+pressed-8, area.y0+pressed+9);
-		glVertex2f(area.x1+pressed-8-4, area.y0+pressed+14);
-		glEnd();
+		ui_draw_menu_arrow(area.x1 + pressed - 12, (area.y0 + area.y1) / 2 + pressed);
 	}
 
 	if (pressed)

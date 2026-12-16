@@ -309,30 +309,62 @@ void ui_select_annot(pdf_annot *annot);
 
 /* Theming */
 
-enum
+/* SmokeProof: a flat interface in two sets of colors, dark (the default) and
+ * light, that the user chooses between. Panels are close to black, or a light
+ * gray; buttons and fields have one thin line around them, and what is
+ * selected is blue. There are no bevels: the four colors that drew them are
+ * all the color of that line. */
+struct ui_theme
 {
-	/* SmokeProof: a flat, dark interface. Panels are close to black,
-	 * the text is close to white; buttons and fields have one thin line
-	 * around them, and what is selected is blue. There are no bevels:
-	 * the four colors that drew them are all the color of that line. */
-	UI_COLOR_PANEL = 0x222222,
-	UI_COLOR_BUTTON = 0x333333,
-	UI_COLOR_BUTTON_PRESSED = 0x4a4a4a,
-	UI_COLOR_SCROLLBAR = 0x2a2a2a,
-	UI_COLOR_SCROLLBAR_THUMB = 0x5c5c5c,
-	UI_COLOR_BORDER = 0x484848,
-	UI_COLOR_TEXT_BG = 0x181818,
-	UI_COLOR_TEXT_FG = 0xe6e6e6,
-	UI_COLOR_TEXT_GRAY = 0x808080,
-	UI_COLOR_TEXT_SEL_BG = 0x2f6fd0,
-	UI_COLOR_TEXT_SEL_FG = 0xffffff,
-	UI_COLOR_BEVEL_1 = UI_COLOR_BORDER,
-	UI_COLOR_BEVEL_2 = UI_COLOR_BORDER,
-	UI_COLOR_BEVEL_3 = UI_COLOR_BORDER,
-	UI_COLOR_BEVEL_4 = UI_COLOR_BORDER,
-	/* Behind the page. */
-	UI_COLOR_CANVAS = 0x121212,
+	unsigned int panel, button, button_pressed, scrollbar, scrollbar_thumb, border;
+	unsigned int text_bg, text_fg, text_gray, text_sel_bg, text_sel_fg;
+	unsigned int canvas; /* behind the page */
 };
+extern struct ui_theme ui_theme;
+void ui_set_theme(int light);
+int ui_theme_is_light(void);
+
+#define UI_COLOR_PANEL (ui_theme.panel)
+#define UI_COLOR_BUTTON (ui_theme.button)
+#define UI_COLOR_BUTTON_PRESSED (ui_theme.button_pressed)
+#define UI_COLOR_SCROLLBAR (ui_theme.scrollbar)
+#define UI_COLOR_SCROLLBAR_THUMB (ui_theme.scrollbar_thumb)
+#define UI_COLOR_BORDER (ui_theme.border)
+#define UI_COLOR_TEXT_BG (ui_theme.text_bg)
+#define UI_COLOR_TEXT_FG (ui_theme.text_fg)
+#define UI_COLOR_TEXT_GRAY (ui_theme.text_gray)
+#define UI_COLOR_TEXT_SEL_BG (ui_theme.text_sel_bg)
+#define UI_COLOR_TEXT_SEL_FG (ui_theme.text_sel_fg)
+#define UI_COLOR_BEVEL_1 UI_COLOR_BORDER
+#define UI_COLOR_BEVEL_2 UI_COLOR_BORDER
+#define UI_COLOR_BEVEL_3 UI_COLOR_BORDER
+#define UI_COLOR_BEVEL_4 UI_COLOR_BORDER
+#define UI_COLOR_CANVAS (ui_theme.canvas)
+
+/* SmokeProof: the size of the text of the interface, in points; everything
+ * in the interface is as large as its text. ui_scale_changed, in gl-main.c,
+ * is told by how much the sizes changed. */
+#define UI_DEFAULT_FONT_SIZE 15
+void ui_set_font_size(int points);
+float ui_user_scale(void);
+int ui_font_size(void);
+void ui_scale_changed(float factor);
+
+/* SmokeProof: the fonts of the interface: one for Latin text, one for
+ * Japanese. The list is what the system has; a path of NULL is the default. */
+struct ui_font_info
+{
+	char *name;	/* as the system shows it */
+	char *path;
+	char *ps;	/* PostScript name: which face of the file */
+	int latin, japanese;
+};
+int ui_font_list(struct ui_font_info **list);
+int ui_set_font(int japanese, const char *path, const char *ps);
+const char *ui_font_path(int japanese);
+const char *ui_font_ps(int japanese);
+int ui_mac_font_list(struct ui_font_info **list);
+
 
 void glColorHex(unsigned int hex);
 void ui_draw_bevel(fz_irect area, int depressed);

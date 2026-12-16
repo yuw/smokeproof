@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.6 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.7 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -227,10 +227,25 @@ no need to switch to the alphabet to press `B` or `P`.
 page and its interface at the full resolution of the screen. Set
 `SMOKEPROOF_NO_HIDPI=1` in the environment to turn this off.
 
+**Settings of the interface.** `s` opens a panel that sets how the interface
+looks:
+
+- the colors: dark (the default) or light;
+- the size of the text, from 11 to 24 points (15 is the default). Buttons,
+  fields and panels are as large as their text; the page keeps its size;
+- the font for Latin text and the font for Japanese text, each chosen from the
+  fonts the system has (on macOS; elsewhere from the few the viewer knows).
+
+A change is seen at once and is kept for the next time, in the file
+`.smokeproof.settings` in the home directory (`SMOKEPROOF_SETTINGS` names
+another file). "Back to the defaults" in the panel undoes them all; so does
+deleting the file. A font that is not there any more is replaced by the
+default.
+
 **Panels.** The panels on the right of the page are the inspection panel
 (`D`), the panel of annotations (`a`, or a click on an annotation), the panel
-of redactions (`R`) and the panel of the page boxes (`B`). None of them covers
-the page:
+of redactions (`R`), the settings of the interface (`s`) and the panel of the
+page boxes (`B`). None of them covers the page:
 
 - The window grows wider to the right by the width of the panel. A window
   that would reach past the edge of the screen is moved to the left first.
@@ -287,6 +302,7 @@ whatever the input method is.
 | `o` | Outline |
 | `D` | Inspection panel (SmokeProof); again to close |
 | `a`, `R` | Panel of annotations, panel of redactions; again to close |
+| `s` | Settings of the interface: dark or light, the fonts, the size of the text (SmokeProof); again to close |
 | `u` | Undo history |
 | `Y` | Layers |
 | `L`, `F` | Highlight links, form fields |
@@ -328,6 +344,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_NO_HIDPI=1` | Do not draw at the full resolution of a Retina screen |
 | `SMOKEPROOF_NO_IME=1` | Do not use the input method: keys go to the viewer alone |
 | `SMOKEPROOF_KEEP_STDERR=1` | Leave standard error alone. On macOS the viewer otherwise takes out of it the lines that the system writes for every program: one of the input method, three of OpenGL when an annotation is first selected (see `docs/tools/mupdf-gl.md`) |
+| `SMOKEPROOF_SETTINGS=`*file* | Keep the settings of the interface (key `s`) in this file instead of `.smokeproof.settings` in the home directory |
 | `SMOKEPROOF_PANEL_ROOM=`*n* | For testing: take the screen to have *n* pixels of room below the window and none above, so that a panel has to scroll |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `MUPDF_HISTORY` | The file in which the places last read are kept |
@@ -340,7 +357,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.6 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.7 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

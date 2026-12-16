@@ -276,8 +276,13 @@ static int boxes_w = 22; /* width of the panel that names them; to be scaled by 
 static int boxes_grown = 0; /* how much wider the window is for that panel */
 static void boxes_changed(fz_box_type was);
 static void close_boxes(void);
+static void toggle_prefs(void);
+static void close_prefs(void);
+static void load_settings(void);
 int showannotate = 0;
 static int showinspect = 0;
+static int showprefs = 0; /* SmokeProof: the settings of the interface */
+static int prefs_w = 18; /* to be scaled by lineheight */
 int showform = 0;
 
 #if FZ_ENABLE_JS
@@ -652,6 +657,7 @@ static char *help_dialog_text =
 	"Y - show layer list\n"
 	"a - show annotation editor\n"
 	"D - inspect what the page draws, its fonts, print checks and the structure of the document\n"
+	"s - settings of the interface: dark or light, the fonts and the size of the text\n"
 	"R - show redaction editor\n"
 	"x - show mouse coordinates\n"
 	"L - highlight links\n"
@@ -1742,12 +1748,14 @@ static void shrinkwrap(void)
 		w += outline_w + 4;
 	/* SmokeProof: what the window grew by for the panel on the right,
 	 * when it did: a whole number of points, and the height too. */
-	if (inspect_grown > 0 && (showannotate || showinspect))
+	if (inspect_grown > 0 && (showannotate || showinspect || showprefs))
 		w += inspect_grown;
 	else if (showannotate)
 		w += annotate_w;
 	else if (showinspect)
 		w += inspect_w;
+	else if (showprefs)
+		w += prefs_w;
 	h += panel_grown_h;
 #if FZ_ENABLE_JS
 	if (showconsole)
@@ -2141,6 +2149,7 @@ void toggle_annotate(int mode)
 			showinspect = 0;
 			inspect_clear();
 		}
+		showprefs = 0;
 		if (showannotate != mode)
 			showannotate = mode;
 		else
@@ -2317,7 +2326,7 @@ static void panel_fit_height(void)
 {
 	int unit = (int)ceilf(ui_pixels_per_point);
 	int x, y, w, h, needed = 0, want, grow;
-	int right = showinspect || showannotate;
+	int right = showinspect || showannotate || showprefs;
 
 	if (!showboxes)
 		boxes_panel.content_h = boxes_panel.scroll = 0;
@@ -2388,7 +2397,7 @@ static void panel_fit_height(void)
 
 static void inspect_fit_window(void)
 {
-	int want = showinspect ? inspect_w : (showannotate ? annotate_w : 0);
+	int want = showinspect ? inspect_w : (showannotate ? annotate_w : (showprefs ? prefs_w : 0));
 	int unit = (int)ceilf(ui_pixels_per_point);
 	int x, y, w, h, full_w;
 
@@ -2466,6 +2475,7 @@ static void toggle_inspect(void)
 	}
 	/* The annotation panel gives way; the window keeps its own width. */
 	showannotate = ANNOTATE_MODE_NONE;
+	showprefs = 0;
 	ui_select_annot(NULL);
 	showinspect = 1;
 	inspect_fit_window();
@@ -3677,11 +3687,13 @@ static void do_app(void)
 			ui_select_annot(NULL);
 			close_annotate();
 			close_inspect();
+			close_prefs();
 			close_boxes();
 			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
 		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
 		case 'D': toggle_inspect(); break;
+		case 's': toggle_prefs(); break;
 		case 'R': toggle_annotate(ANNOTATE_MODE_REDACT); break;
 		case 'o': toggle_outline(); break;
 		case 'u': toggle_undo(); break;
@@ -4246,6 +4258,264 @@ static void boxes_changed(fz_box_type was)
 	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
 }
 
+/*
+	SmokeProof: the settings of the interface: dark or light, the size of the
+	text, and the fonts for Latin and for Japanese text. They are kept in a
+	file in the home directory (SMOKEPROOF_SETTINGS names another), written
+	whenever one of them changes, and read when the viewer starts.
+*/
+
+static const char *settings_filename(void)
+{
+	static char path[PATH_MAX];
+	const char *home = getenv("SMOKEPROOF_SETTINGS");
+	if (home)
+		return home;
+	home = getenv("HOME");
+	if (!home)
+		home = getenv("USERPROFILE");
+	if (!home)
+		return "";
+	fz_snprintf(path, sizeof path, "%s/.smokeproof.settings", home);
+	return path;
+}
+
+static void save_settings(void)
+{
+	const char *name = settings_filename();
+	FILE *f;
+	int k;
+	if (!name[0])
+		return;
+	f = fopen(name, "w");
+	if (!f)
+	{
+		fz_warn(ctx, "cannot write the settings to %s", name);
+		return;
+	}
+	fprintf(f, "# SmokeProof: the settings of the interface. Written by the viewer (key s).\n");
+	fprintf(f, "theme=%s\n", ui_theme_is_light() ? "light" : "dark");
+	fprintf(f, "font-size=%d\n", ui_font_size());
+	for (k = 0; k < 2; k++)
+		if (ui_font_path(k))
+			fprintf(f, "%s=%s\t%s\n", k ? "font-ja" : "font", ui_font_path(k), ui_font_ps(k) ? ui_font_ps(k) : "");
+	fclose(f);
+}
+
+static void load_settings(void)
+{
+	const char *name = settings_filename();
+	char line[PATH_MAX + 256];
+	FILE *f;
+	if (!name[0])
+		return;
+	f = fopen(name, "r");
+	if (!f)
+		return;
+	while (fgets(line, sizeof line, f))
+	{
+		char *val, *ps;
+		line[strcspn(line, "\r\n")] = 0;
+		val = strchr(line, '=');
+		if (line[0] == '#' || !val)
+			continue;
+		*val++ = 0;
+		if (!strcmp(line, "theme"))
+			ui_set_theme(!strcmp(val, "light"));
+		else if (!strcmp(line, "font-size"))
+			ui_set_font_size(atoi(val));
+		else if (!strcmp(line, "font") || !strcmp(line, "font-ja"))
+		{
+			ps = strchr(val, '\t');
+			if (ps)
+				*ps++ = 0;
+			ui_set_font(!strcmp(line, "font-ja"), val, ps);
+		}
+	}
+	fclose(f);
+}
+
+static struct list prefs_list[2];
+static int prefs_size_wanted = 0;
+static const int prefs_sizes[] = { 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24 };
+static const char *prefs_size_names[] = { "11", "12", "13", "14", "15", "16", "17", "18", "20", "22", "24" };
+
+static int prefs_font_is_current(const struct ui_font_info *font, int japanese)
+{
+	const char *path = ui_font_path(japanese);
+	const char *ps = ui_font_ps(japanese);
+	if (!path || strcmp(path, font->path))
+		return 0;
+	return !ps || !font->ps || !strcmp(ps, font->ps);
+}
+
+static void close_prefs(void)
+{
+	if (showprefs)
+	{
+		showprefs = 0;
+		inspect_fit_window();
+	}
+}
+
+static void toggle_prefs(void)
+{
+	struct ui_font_info *fonts;
+	int i, k, n, row;
+
+	if (showprefs)
+	{
+		close_prefs();
+		return;
+	}
+	/* The fonts are listed first: the first time takes a moment, and
+	 * the window is not to wait for its new size that long. */
+	n = ui_font_list(&fonts);
+
+	/* One panel at a time on the right. */
+	if (showinspect)
+	{
+		showinspect = 0;
+		inspect_clear();
+	}
+	showannotate = ANNOTATE_MODE_NONE;
+	ui_select_annot(NULL);
+	showprefs = 1;
+	inspect_fit_window();
+
+	/* Each list opens at the font that is chosen. */
+	for (k = 0; k < 2; k++)
+	{
+		prefs_list[k].scroll_y = 0;
+		for (i = 0, row = 1; i < n; i++)
+		{
+			if (!(k ? fonts[i].japanese : fonts[i].latin))
+				continue;
+			if (prefs_font_is_current(&fonts[i], k))
+			{
+				prefs_list[k].scroll_y = fz_maxi(0, row - 2) * ui.lineheight;
+				break;
+			}
+			row++;
+		}
+	}
+}
+
+/* The size is changed between two frames, not while one is laid out. */
+static void prefs_apply_size(void)
+{
+	if (prefs_size_wanted > 0 && prefs_size_wanted != ui_font_size())
+	{
+		float was = ui.lineheight;
+		int k;
+		ui_set_font_size(prefs_size_wanted);
+		for (k = 0; k < 2; k++)
+			prefs_list[k].scroll_y = (int)(prefs_list[k].scroll_y * ui.lineheight / was);
+		save_settings();
+		glutPostRedisplay();
+	}
+	prefs_size_wanted = 0;
+}
+
+static void do_prefs_fonts(int japanese)
+{
+	static const char default_id[2];
+	struct ui_font_info *fonts;
+	int i, n, count = 1;
+
+	n = ui_font_list(&fonts);
+	for (i = 0; i < n; i++)
+		if (japanese ? fonts[i].japanese : fonts[i].latin)
+			count++;
+
+	ui_list_begin(&prefs_list[japanese], count, 0, ui.lineheight * 8 + 4);
+	if (ui_list_item(&prefs_list[japanese], &default_id[japanese], ui_tr("(the default)"), !ui_font_path(japanese)))
+	{
+		ui_set_font(japanese, NULL, NULL);
+		save_settings();
+	}
+	for (i = 0; i < n; i++)
+	{
+		if (!(japanese ? fonts[i].japanese : fonts[i].latin))
+			continue;
+		if (ui_list_item(&prefs_list[japanese], japanese ? (void *)&fonts[i].japanese : (void *)&fonts[i].latin,
+				fonts[i].name, prefs_font_is_current(&fonts[i], japanese)))
+		{
+			if (ui_set_font(japanese, fonts[i].path, fonts[i].ps))
+				save_settings();
+			else
+				ui_show_warning_dialog("%s", ui_tr("This font cannot be used."));
+		}
+	}
+	ui_list_end(&prefs_list[japanese]);
+}
+
+static void do_prefs_panel(void)
+{
+	static const char *themes[] = { "Dark", "Light" };
+	char size[16];
+	int choice;
+
+	ui_layout(T, X, NW, ui.padsize, ui.padsize);
+	ui_label("Settings of the interface");
+
+	ui_spacer();
+	ui_label("Colors:");
+	choice = ui_select("Prefs/Theme", themes[ui_theme_is_light()], themes, nelem(themes));
+	if (choice >= 0 && choice != ui_theme_is_light())
+	{
+		ui_set_theme(choice);
+		save_settings();
+	}
+
+	ui_spacer();
+	ui_label("Size of the text:");
+	fz_snprintf(size, sizeof size, "%d", ui_font_size());
+	choice = ui_select("Prefs/Size", size, prefs_size_names, nelem(prefs_size_names));
+	if (choice >= 0)
+		prefs_size_wanted = prefs_sizes[choice];
+
+	ui_spacer();
+	ui_label("Font for Latin text:");
+	do_prefs_fonts(0);
+
+	ui_spacer();
+	ui_label("Font for Japanese text:");
+	do_prefs_fonts(1);
+
+	ui_spacer();
+	if (ui_button("Back to the defaults"))
+	{
+		ui_set_theme(0);
+		ui_set_font(0, NULL, NULL);
+		ui_set_font(1, NULL, NULL);
+		prefs_list[0].scroll_y = prefs_list[1].scroll_y = 0;
+		prefs_size_wanted = UI_DEFAULT_FONT_SIZE;
+		save_settings();
+	}
+}
+
+/* SmokeProof: the interface is larger or smaller by this factor: the text has
+ * another size. The panels keep their widths in lines of text, and the
+ * window follows the one that is open; the page keeps its size. */
+void ui_scale_changed(float factor)
+{
+	fz_box_type was = currentbox;
+	annotate_w = (int)(annotate_w * factor + 0.5f);
+	inspect_w = (int)(inspect_w * factor + 0.5f);
+	prefs_w = (int)(prefs_w * factor + 0.5f);
+	boxes_w = (int)(boxes_w * factor + 0.5f);
+	outline_w = (int)(outline_w * factor + 0.5f);
+#if FZ_ENABLE_JS
+	console_h = (int)(console_h * factor + 0.5f);
+#endif
+	right_panel.content_h = 0;
+	boxes_panel.content_h = 0;
+	panel_needed = -1;
+	inspect_fit_window();
+	boxes_changed(was);
+}
+
 /* The panel beside the page: what is shown. */
 /* SmokeProof: no lines of page boxes, no panel of them. */
 static void close_boxes(void)
@@ -4669,6 +4939,19 @@ void do_main(void)
 		if (close)
 			close_inspect();
 	}
+	else if (showprefs)
+	{
+		int close = 0;
+		ui_layout(R, BOTH, NW, 0, 0);
+		ui_scroll_panel_begin(&right_panel, prefs_w, ui.padsize*2, ui.padsize*2, 0);
+		ui_layout(T, X, NW, ui.padsize, ui.padsize);
+		close = ui_button("Close panel (Esc)");
+		do_prefs_panel();
+		ui_scroll_panel_end(&right_panel);
+		if (close)
+			close_prefs();
+		prefs_apply_size();
+	}
 	else if (showannotate)
 	{
 		int close = 0;
@@ -4749,6 +5032,7 @@ void ui_density_changed(float factor)
 {
 	annotate_w = (int)(annotate_w * factor);
 	inspect_w = (int)(inspect_w * factor);
+	prefs_w = (int)(prefs_w * factor);
 	boxes_w = (int)(boxes_w * factor);
 	outline_w = (int)(outline_w * factor);
 #if FZ_ENABLE_JS
@@ -4983,6 +5267,10 @@ int main(int argc, char **argv)
 		}
 	}
 
+	/* SmokeProof: what the user chose for the interface, before its sizes
+	 * are worked out. */
+	load_settings();
+
 	ui_init_dpi(scale);
 
 	/* SmokeProof: in pixels, like every size here; so after ui_init_dpi, which
@@ -4990,7 +5278,8 @@ int main(int argc, char **argv)
 	screen_w = ui_glut_get(GLUT_SCREEN_WIDTH) - (int)(SCREEN_FURNITURE_W * ui_pixels_per_point);
 	screen_h = ui_glut_get(GLUT_SCREEN_HEIGHT) - (int)(SCREEN_FURNITURE_H * ui_pixels_per_point);
 
-	oldzoom = currentzoom = currentzoom * ui.scale;
+	/* The page is not larger for larger text in the interface. */
+	oldzoom = currentzoom = currentzoom * ui.scale / ui_user_scale();
 	if (actualsize)
 	{
 		/* SmokeProof: -P. The main screen is what is known before the window. */
@@ -5119,6 +5408,7 @@ int main(int argc, char **argv)
 
 	annotate_w *= ui.lineheight;
 	inspect_w *= ui.lineheight;
+	prefs_w *= ui.lineheight;
 	boxes_w *= ui.lineheight;
 	outline_w *= ui.lineheight;
 #if FZ_ENABLE_JS

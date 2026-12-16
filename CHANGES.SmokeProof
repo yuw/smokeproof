@@ -21,6 +21,39 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.7
+
+2026-12-16
+
+	* Viewer: the settings of the interface, in a panel that the key s
+	opens: the colors, dark (the default) or light; the size of the
+	text, from 11 to 24 points, with buttons, fields and panels as large
+	as their text and the page as large as it was; the font for Latin
+	text and the font for Japanese text, from the fonts the system has
+	(listed through Core Text on macOS). A change is seen at once and is
+	kept in the file .smokeproof.settings in the home directory, or in
+	the file that SMOKEPROOF_SETTINGS names; "Back to the defaults"
+	undoes them all. The colors are no longer constants but a set that
+	is chosen; the gray behind the page in the light set is the one
+	there was before 0.3.6.
+
+	* Viewer: the text of a button and of a menu stands in the middle of
+	its frame. It was put three pixels below the top, whatever the
+	scale, and so stood too high on a high resolution screen. The box
+	of a checkbox and the triangle of a menu are as large as the text.
+
+		platform/gl/gl-app.h
+		platform/gl/gl-ui.c
+		platform/gl/gl-font.c
+		platform/gl/gl-mac.c
+		platform/gl/gl-main.c
+		platform/gl/gl-lang.c
+		Makerules
+		README.md
+		README.ja.md
+		docs/tools/mupdf-gl.md
+
+
 List of changes in SmokeProof 0.3.6
 
 2026-12-16
