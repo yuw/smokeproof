@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.3 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.4 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -306,7 +306,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.3 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.4 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．

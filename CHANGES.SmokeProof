@@ -21,6 +21,21 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.4
+
+2026-12-16
+
+	* Viewer (macOS): the three lines that OpenGL writes to standard
+	error when an annotation is first selected ("FALLBACK (log once):
+	...") are taken out, as the line of the input method is. Standard
+	error is now watched for as long as the viewer runs, not for its
+	first seconds only; everything else is passed on as before, and
+	SMOKEPROOF_KEEP_STDERR=1 leaves it alone.
+
+		platform/gl/gl-mac.c
+		docs/tools/mupdf-gl.md
+
+
 List of changes in SmokeProof 0.3.3
 
 2026-12-16

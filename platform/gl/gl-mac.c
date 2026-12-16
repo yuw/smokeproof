@@ -272,13 +272,20 @@ void ui_mac_discard_marked_text(void)
 }
 
 /*
-	The line from macOS. Standard error goes through a pipe for the first
-	seconds of the program, and a thread passes on everything but that
-	line; then standard error is what it was.
+	The lines from macOS. Standard error goes through a pipe while the
+	viewer runs, and a thread passes on everything but those lines; at
+	the end standard error is what it was, and what is still in the pipe
+	is passed on.
 */
 
-#define NOISE "IMKCFRunLoopWakeUpReliable"
-#define FILTER_SECONDS 8
+/* The lines that are taken out: the one of the input method, written when
+ * the window first comes to the front, and the ones of OpenGL, written once
+ * each when a dotted line is first drawn (around a selected annotation) and
+ * the drawing falls back to software. */
+static const char *noise[] = {
+	"IMKCFRunLoopWakeUpReliable",
+	"FALLBACK (log once):",
+};
 
 static int real_stderr = -1;
 static int pipe_read = -1;
@@ -306,7 +313,12 @@ static int pass_on(char *buf, size_t n)
 	{
 		char *nl = memchr(p, '\n', end - p);
 		char *next = nl ? nl + 1 : end;
-		if (memmem(p, next - p, NOISE, strlen(NOISE)))
+		size_t i;
+		int is_noise = 0;
+		for (i = 0; i < sizeof noise / sizeof noise[0]; i++)
+			if (memmem(p, next - p, noise[i], strlen(noise[i])))
+				is_noise = 1;
+		if (is_noise)
 			dropped = 1;
 		else
 			write_all(real_stderr, p, next - p);
@@ -338,7 +350,6 @@ static void end_filter(void)
 
 static void *filter_main(void *arg)
 {
-	time_t start = time(NULL);
 	char buf[4096];
 	int done = 0;
 	while (!done)
@@ -359,15 +370,16 @@ static void *filter_main(void *arg)
 			if (pipe_read >= 0)
 			{
 				ssize_t n = read(pipe_read, buf, sizeof buf);
-				if (n > 0 && pass_on(buf, n))
-					done = 1;
-				else if (n <= 0)
+				/* SmokeProof: until the viewer ends: the
+				 * lines of OpenGL come whenever an annotation
+				 * is first selected. */
+				if (n > 0)
+					pass_on(buf, n);
+				else
 					done = 1;
 			}
 			pthread_mutex_unlock(&filter_lock);
 		}
-		if (time(NULL) - start >= FILTER_SECONDS)
-			done = 1;
 	}
 	end_filter();
 	return NULL;

@@ -123,9 +123,11 @@ to have the keys go to GLUT alone, as before.
 
 When its window first comes to the front, macOS writes a line to the standard
 error of every program started from a terminal ("error messaging the mach port
-for IMKCFRunLoopWakeUpReliable"). The viewer takes that line, and nothing
-else, out of what is written in its first seconds. Set `SMOKEPROOF_KEEP_STDERR=1`
-to leave standard error alone.
+for IMKCFRunLoopWakeUpReliable"). When a dotted line is first drawn, around
+an annotation that is selected, OpenGL writes three more, which begin with
+"FALLBACK (log once):". The viewer takes those lines, and nothing else, out
+of what is written to standard error while it runs. Set
+`SMOKEPROOF_KEEP_STDERR=1` to leave standard error alone.
 
 ## High Resolution Screens
 
