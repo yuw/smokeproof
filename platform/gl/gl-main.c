@@ -706,7 +706,7 @@ static char *help_dialog_text =
 	"? - search for text backward\n"
 	"n - repeat search\n"
 	"N - repeat search in reverse direction\n"
-	"Esc - clear the search, deselect the annotation\n"
+	"Esc - back to the window alone: clear the search, deselect the annotation, close the panel on the right\n"
 	"\n"
 	"In a text field:\n"
 	"arrow keys, Home, End - move the caret; with Shift, select\n"
@@ -2119,16 +2119,37 @@ static void toggle_layers(void)
 		shrinkwrap();
 }
 
+static void inspect_fit_window(void);
+static void inspect_clear(void);
+
 void toggle_annotate(int mode)
 {
 	if (pdf)
 	{
+		/* One panel at a time on the right. */
+		if (showinspect)
+		{
+			showinspect = 0;
+			inspect_clear();
+		}
 		if (showannotate != mode)
 			showannotate = mode;
 		else
 			showannotate = ANNOTATE_MODE_NONE;
-		if (canvas_w == page_tex.w && canvas_h == page_tex.h)
-			shrinkwrap();
+		/* SmokeProof: the panel does not cover the page; the window
+		 * grows to the right by its width, as for the inspection
+		 * panel, and shrinks back when it closes. */
+		inspect_fit_window();
+	}
+}
+
+/* The window alone again. */
+static void close_annotate(void)
+{
+	if (showannotate)
+	{
+		showannotate = ANNOTATE_MODE_NONE;
+		inspect_fit_window();
 	}
 }
 
@@ -2222,8 +2243,15 @@ static int inspect_moved = 0; /* how far left the window was moved for it */
 
 static void inspect_fit_window(void)
 {
-	int want = showinspect ? inspect_w : 0;
+	int want = showinspect ? inspect_w : (showannotate ? annotate_w : 0);
+	int unit = (int)ceilf(ui_pixels_per_point);
 	int x, y, w, h, full_w;
+
+	/* The window is sized in points: a width that is not a whole number
+	 * of them would leave the page a pixel short of room, and scrolled
+	 * by that pixel when the panel closes. */
+	if (unit > 1)
+		want = (want + unit - 1) / unit * unit;
 
 	if (isfullscreen)
 	{
@@ -2288,6 +2316,7 @@ static void toggle_inspect(void)
 	}
 	/* The annotation panel gives way; the window keeps its own width. */
 	showannotate = ANNOTATE_MODE_NONE;
+	ui_select_annot(NULL);
 	showinspect = 1;
 	inspect_fit_window();
 }
@@ -3490,11 +3519,18 @@ static void do_app(void)
 	{
 		switch (ui.key)
 		{
-		case KEY_ESCAPE: clear_search(); ui_select_annot(NULL); break;
+		case KEY_ESCAPE:
+			/* SmokeProof: back to the window alone: nothing
+			 * searched for or selected, no panel on the right. */
+			clear_search();
+			ui_select_annot(NULL);
+			close_annotate();
+			close_inspect();
+			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
-		case 'a': close_inspect(); toggle_annotate(ANNOTATE_MODE_NORMAL); break;
+		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
 		case 'D': toggle_inspect(); break;
-		case 'R': close_inspect(); toggle_annotate(ANNOTATE_MODE_REDACT); break;
+		case 'R': toggle_annotate(ANNOTATE_MODE_REDACT); break;
 		case 'o': toggle_outline(); break;
 		case 'u': toggle_undo(); break;
 		case 'Y': toggle_layers(); break;
@@ -4445,20 +4481,34 @@ void do_main(void)
 
 	if (showinspect)
 	{
+		int close = 0;
 		ui_layout(R, BOTH, NW, 0, 0);
 		ui_panel_begin(inspect_w, 0, ui.padsize*2, ui.padsize*2, 1);
+		ui_layout(T, X, NW, ui.padsize, ui.padsize);
+		close = ui_button("Close panel (Esc)");
 		do_inspect_panel();
 		ui_panel_end();
+		if (close)
+			close_inspect();
 	}
 	else if (showannotate)
 	{
+		int close = 0;
 		ui_layout(R, BOTH, NW, 0, 0);
 		ui_panel_begin(annotate_w, 0, ui.padsize*2, ui.padsize*2, 1);
+		/* SmokeProof: the way back to the window alone. */
+		ui_layout(T, X, NW, ui.padsize, ui.padsize);
+		close = ui_button("Close panel (Esc)");
 		if (showannotate == ANNOTATE_MODE_NORMAL)
 			do_annotate_panel();
 		else
 			do_redact_panel();
 		ui_panel_end();
+		if (close)
+		{
+			ui_select_annot(NULL);
+			close_annotate();
+		}
 	}
 
 #if FZ_ENABLE_JS

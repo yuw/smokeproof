@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.2 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -48,8 +48,11 @@ sptool inspect search document.pdf TrimBox          # find text in the objects
 ```
 
 In the viewer, press `D` to open the inspection panel. The window grows wider
-to the right to make room for it, so the panel does not cover the page. Choose
-in its menu what to inspect:
+to the right to make room for it, so the panel does not cover the page. The
+panel of annotations, which opens when an annotation is clicked or with `a`,
+is shown in the same way. The button at the top of either panel, or `Esc`,
+closes it and gives the window its width back. Choose in the menu of the
+inspection panel what to inspect:
 
 - **Elements at a point**: click the page, and the panel lists what is drawn
   there, topmost first, and marks the chosen element on the page. Choose a
@@ -261,7 +264,7 @@ whatever the input method is.
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
-| `Esc` | Clear the search, and deselect the annotation |
+| `Esc` | Back to the window alone: clear the search, deselect the annotation, and close the panel on the right |
 | **Panels and information** | |
 | `F1` | Help |
 | `i` | Information about the document |
@@ -320,7 +323,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.1 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.2 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

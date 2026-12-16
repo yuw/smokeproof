@@ -21,6 +21,34 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.2
+
+2026-12-16
+
+	* Viewer: the annotation panel no longer covers the page. It opens
+	when an annotation is clicked, or with a or R; the window now grows
+	wider to the right by the width of the panel, as it does for the
+	inspection panel, and shrinks back when the panel closes. A window
+	that would reach past the right edge of the screen is moved to the
+	left first, and moved back afterwards.
+
+	* Viewer: a button at the top of the annotation panel and of the
+	inspection panel, "Close panel (Esc)", closes it.
+
+	* Viewer: Esc brings back the window alone. It clears the search and
+	deselects the annotation, as before, and now closes the panel on the
+	right as well. In a text field Esc still only leaves the field.
+
+	* Viewer: the width the window grows by is a whole number of points.
+	On a high resolution screen a panel of an odd number of pixels left
+	the page scrolled by one pixel after it closed.
+
+		platform/gl/gl-main.c
+		platform/gl/gl-lang.c
+		README.md, README.ja.md
+		docs/tools/mupdf-gl.md
+
+
 List of changes in SmokeProof 0.3.1
 
 2026-12-15

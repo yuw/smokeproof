@@ -127,6 +127,7 @@ static struct pair table[] = {
 	{ "Page boxes shown: all", "表示中のページボックス：すべて" },
 	{ "Page boxes shown: %s", "表示中のページボックス：%s" },
 	{ "Not set", "設定なし" },
+	{ "Close panel (Esc)", "パネルを閉じる（Esc）" },
 	{ " - actual size (%g ppi)", " - 原寸（%g ppi）" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
@@ -415,7 +416,7 @@ static struct pair table[] = {
 		"? - search for text backward\n"
 		"n - repeat search\n"
 		"N - repeat search in reverse direction\n"
-		"Esc - clear the search, deselect the annotation\n"
+		"Esc - back to the window alone: clear the search, deselect the annotation, close the panel on the right\n"
 		"\n"
 		"In a text field:\n"
 		"arrow keys, Home, End - move the caret; with Shift, select\n"
@@ -496,7 +497,7 @@ static struct pair table[] = {
 		"? - 後方へ文字を検索\n"
 		"n - 検索を繰り返す\n"
 		"N - 逆向きに検索を繰り返す\n"
-		"Esc - 検索を消す．注釈の選択を外す\n"
+		"Esc - ウィンドウだけの状態に戻る（検索を消す．注釈の選択を外す．右のパネルを閉じる）\n"
 		"\n"
 		"入力欄の中：\n"
 		"矢印キー，Home，End - カーソルを動かす．Shiftを押していると選択\n"

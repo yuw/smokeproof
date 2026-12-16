@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.1 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.2 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -43,7 +43,9 @@ sptool inspect search document.pdf TrimBox          # オブジェクトの中�
 ```
 
 ビューアーでは，`D`キーで解析パネルを開く．ウィンドウがパネルの幅だけ右に広がるので，
-パネルが紙面を覆うことはない．パネルのメニューで調べるものを選ぶ．
+パネルが紙面を覆うことはない．注釈をクリックするか`a`キーを押すと開く注釈のパネルも，
+同じように右に出る．どちらのパネルも，いちばん上のボタンか`Esc`キーで閉じ，ウィンドウは
+元の幅に戻る．解析パネルでは，メニューで調べるものを選ぶ．
 
 - **Elements at a point**：ページをクリックすると，その位置に描かれているものが上にある
   ものから順に並び，選んだ要素がページ上で示される．文字の要素ではグリフを選ぶと，
@@ -243,7 +245,7 @@ Shiftでは矩形の範囲を選ぶ．ホイールはスクロールで，Contro
 | **検索** | |
 | `/`，`?` | 前方へ検索，後方へ検索 |
 | `n`，`N` | 次の一致，前の一致 |
-| `Esc` | 検索を消す．注釈の選択を外す |
+| `Esc` | ウィンドウだけの状態に戻る．検索を消し，注釈の選択を外し，右のパネルを閉じる |
 | **パネルと情報** | |
 | `F1` | ヘルプ |
 | `i` | 文書の情報 |
@@ -302,7 +304,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.1 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.2 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．
