@@ -47,15 +47,8 @@ sptool inspect tree document.pdf                    # the object structure
 sptool inspect search document.pdf TrimBox          # find text in the objects
 ```
 
-In the viewer, press `D` to open the inspection panel. The window grows wider
-to the right to make room for it, so the panel does not cover the page. The
-panel of annotations, which opens when an annotation is clicked or with `a`,
-is shown in the same way. A window that is not as tall as what the panel
-holds grows downwards too, so that the panel is seen down to its end; the page
-stays where it was, as large as it was. Where the screen has no room for
-that, the panel scrolls, with the wheel or its scrollbar. The button at the
-top of either panel, or `Esc`, closes it and gives the window its size back. Choose in the menu of the
-inspection panel what to inspect:
+In the viewer, press `D` to open the inspection panel. Choose in its menu
+what to inspect:
 
 - **Elements at a point**: click the page, and the panel lists what is drawn
   there, topmost first, and marks the chosen element on the page. Choose a
@@ -203,11 +196,9 @@ is not cut down to a box. TrimBox is green, CropBox yellow, BleedBox blue,
 ArtBox red and MediaBox black. A box that lies exactly on another is dashed, so
 that both colors show, and a box the page does not set has no line. A panel to
 the right of the page names the boxes shown, with their sizes in millimeters
-and their coordinates; the window grows wider to make room for it, so that the
-panel does not cover the page, and taller when it is not as tall as the list
-of boxes, with the page left as it is (where the screen has no room, the panel
-scrolls). The button at the top of the panel, or `Esc`, takes the lines and
-the panel away. A size that is a standard one is named: `A4`,
+and their coordinates. Like the other panels it does not cover the page (see
+Panels below); its button, or `Esc`, takes the lines and the panel away, and
+`B` then starts from all the boxes again. A size that is a standard one is named: `A4`,
 `ISO B5`, `JIS B5`, `ISO C5`, with `(landscape)` for one lying on its side. The
 A series is the same in ISO and JIS; the B series is not (ISO B5 is 176 × 250 mm,
 JIS B5 is 182 × 257 mm), so its name always says which. `sptool inspect check`
@@ -236,12 +227,31 @@ no need to switch to the alphabet to press `B` or `P`.
 page and its interface at the full resolution of the screen. Set
 `SMOKEPROOF_NO_HIDPI=1` in the environment to turn this off.
 
-**Mouse.** The left button follows links, fills forms and selects annotations.
+**Panels.** The panels on the right of the page are the inspection panel
+(`D`), the panel of annotations (`a`, or a click on an annotation), the panel
+of redactions (`R`) and the panel of the page boxes (`B`). None of them covers
+the page:
+
+- The window grows wider to the right by the width of the panel. A window
+  that would reach past the edge of the screen is moved to the left first.
+- A window that is not as tall as what the panel holds grows downwards, and
+  is moved up first when there is no room below, so that the panel is seen
+  down to its end. The page stays where it was, as large as it was; the
+  height that was added is left empty below it.
+- Where the screen has no room for the whole panel, the panel scrolls, with
+  the wheel over it or with the scrollbar on its right.
+- The button at the top of the panel, "Close panel (Esc)", or `Esc`, closes
+  it, and the window gets its size and its place back. One `Esc` closes all
+  the panels that are open.
+
+**Mouse.** The left button follows links, fills forms and selects annotations
+(which opens the panel of annotations).
 The middle button (the wheel button) drags the page. The right button selects
 text and copies it to the clipboard when it is let go: with Control the
 selection grows by whole words, with Control and Shift by whole lines, and
 with Shift it is a rectangle. The wheel scrolls; with Control held down it
-zooms.
+zooms. Over a panel the wheel scrolls the panel, or the list inside it that
+the mouse is on.
 
 **Keys.** A number typed before a key is its argument: `12g` goes to page 12,
 `150z` shows the page at 150 dpi, `3.` goes three pages on. The keys that take
@@ -275,8 +285,8 @@ whatever the input method is.
 | `F1` | Help |
 | `i` | Information about the document |
 | `o` | Outline |
-| `D` | Inspection panel (SmokeProof) |
-| `a`, `R` | Annotation editor, redaction editor |
+| `D` | Inspection panel (SmokeProof); again to close |
+| `a`, `R` | Panel of annotations, panel of redactions; again to close |
 | `u` | Undo history |
 | `Y` | Layers |
 | `L`, `F` | Highlight links, form fields |
@@ -317,7 +327,8 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `LC_ALL`, `LC_MESSAGES`, `LANG` | The language, when `-L` is not given (see Language above) |
 | `SMOKEPROOF_NO_HIDPI=1` | Do not draw at the full resolution of a Retina screen |
 | `SMOKEPROOF_NO_IME=1` | Do not use the input method: keys go to the viewer alone |
-| `SMOKEPROOF_KEEP_STDERR=1` | Leave standard error alone (see `docs/tools/mupdf-gl.md`) |
+| `SMOKEPROOF_KEEP_STDERR=1` | Leave standard error alone. On macOS the viewer otherwise takes out of it the lines that the system writes for every program: one of the input method, three of OpenGL when an annotation is first selected (see `docs/tools/mupdf-gl.md`) |
+| `SMOKEPROOF_PANEL_ROOM=`*n* | For testing: take the screen to have *n* pixels of room below the window and none above, so that a panel has to scroll |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `MUPDF_HISTORY` | The file in which the places last read are kept |
 | `BROWSER` | The program that opens the links that leave the document |

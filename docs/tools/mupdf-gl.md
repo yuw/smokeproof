@@ -129,6 +129,10 @@ an annotation that is selected, OpenGL writes three more, which begin with
 of what is written to standard error while it runs. Set
 `SMOKEPROOF_KEEP_STDERR=1` to leave standard error alone.
 
+To see a panel scroll on a screen that has room for all of it, set
+`SMOKEPROOF_PANEL_ROOM` to the number of pixels the window may grow by
+downwards; it is then taken to have no room above.
+
 ## High Resolution Screens
 
 On macOS the viewer (SmokeProof) draws at the full resolution of a Retina screen:
