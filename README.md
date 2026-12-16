@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.5 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.6 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -340,7 +340,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.5 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.6 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

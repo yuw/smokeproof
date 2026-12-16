@@ -270,50 +270,51 @@ void glColorHex(unsigned int hex)
 	glColor3f(r, g, b);
 }
 
+/* SmokeProof: one thin line around the area, a point wide at most. */
+static int ui_border_width(void)
+{
+	int w = (int)(ui_pixels_per_point + 0.5f);
+	return w < 1 ? 1 : w > 2 ? 2 : w;
+}
+
 void ui_draw_bevel_imp(fz_irect area, unsigned ot, unsigned it, unsigned ib, unsigned ob)
 {
+	int w = ui_border_width();
+	(void)it; (void)ib; (void)ob;
 	glColorHex(ot);
-	glRectf(area.x0, area.y0, area.x1-1, area.y0+1);
-	glRectf(area.x0, area.y0+1, area.x0+1, area.y1-1);
-	glColorHex(ob);
-	glRectf(area.x1-1, area.y0, area.x1, area.y1);
-	glRectf(area.x0, area.y1-1, area.x1-1, area.y1);
-	glColorHex(it);
-	glRectf(area.x0+1, area.y0+1, area.x1-2, area.y0+2);
-	glRectf(area.x0+1, area.y0+2, area.x0+2, area.y1-2);
-	glColorHex(ib);
-	glRectf(area.x1-2, area.y0+1, area.x1-1, area.y1-1);
-	glRectf(area.x0+1, area.y1-2, area.x1-2, area.y1-1);
+	glRectf(area.x0, area.y0, area.x1, area.y0+w);
+	glRectf(area.x0, area.y1-w, area.x1, area.y1);
+	glRectf(area.x0, area.y0+w, area.x0+w, area.y1-w);
+	glRectf(area.x1-w, area.y0+w, area.x1, area.y1-w);
 }
 
 void ui_draw_bevel(fz_irect area, int depressed)
 {
-	if (depressed)
-		ui_draw_bevel_imp(area, UI_COLOR_BEVEL_2, UI_COLOR_BEVEL_1, UI_COLOR_BEVEL_3, UI_COLOR_BEVEL_4);
-	else
-		ui_draw_bevel_imp(area, UI_COLOR_BEVEL_4, UI_COLOR_BEVEL_3, UI_COLOR_BEVEL_2, UI_COLOR_BEVEL_1);
+	(void)depressed;
+	ui_draw_bevel_imp(area, UI_COLOR_BORDER, 0, 0, 0);
 }
 
 void ui_draw_ibevel(fz_irect area, int depressed)
 {
-	if (depressed)
-		ui_draw_bevel_imp(area, UI_COLOR_BEVEL_2, UI_COLOR_BEVEL_1, UI_COLOR_BEVEL_3, UI_COLOR_BEVEL_4);
-	else
-		ui_draw_bevel_imp(area, UI_COLOR_BEVEL_3, UI_COLOR_BEVEL_4, UI_COLOR_BEVEL_2, UI_COLOR_BEVEL_1);
+	(void)depressed;
+	ui_draw_bevel_imp(area, UI_COLOR_BORDER, 0, 0, 0);
 }
 
+/* Flat: the line, and the fill up to it. A button that is held down is
+ * darker; a field, which is "depressed" always, keeps its color. */
 void ui_draw_bevel_rect(fz_irect area, unsigned int fill, int depressed)
 {
+	int w = ui_border_width();
+	if (depressed && fill == UI_COLOR_BUTTON)
+		fill = UI_COLOR_BUTTON_PRESSED;
 	ui_draw_bevel(area, depressed);
 	glColorHex(fill);
-	glRectf(area.x0+2, area.y0+2, area.x1-2, area.y1-2);
+	glRectf(area.x0+w, area.y0+w, area.x1-w, area.y1-w);
 }
 
 void ui_draw_ibevel_rect(fz_irect area, unsigned int fill, int depressed)
 {
-	ui_draw_ibevel(area, depressed);
-	glColorHex(fill);
-	glRectf(area.x0+2, area.y0+2, area.x1-2, area.y1-2);
+	ui_draw_bevel_rect(area, fill, depressed);
 }
 
 #if defined(FREEGLUT) && (GLUT_API_VERSION >= 6)
@@ -936,6 +937,9 @@ void ui_scroll_panel_begin(struct ui_scroll_panel *sp, int w, int padx, int pady
 
 	glColorHex(UI_COLOR_PANEL);
 	glRectf(area.x0, area.y0, area.x1, area.y1);
+	/* One line between the panel and what is to its left. */
+	glColorHex(UI_COLOR_BORDER);
+	glRectf(area.x0, area.y0, area.x0 + ui_border_width(), area.y1);
 	sp->area = area;
 	sp->fill_min = fill_min;
 	sp->virt_h = virt;
@@ -1182,41 +1186,20 @@ void ui_splitter(int *start, int *v, int min, int max, enum side side)
 			ui.cursor = GLUT_CURSOR_UP_DOWN;
 	}
 
-	if (side == R)
+	/* SmokeProof: flat: the panel's color, and one line on the far side. */
 	{
+		int w = ui_border_width();
 		glColorHex(UI_COLOR_PANEL);
-		glRectf(area.x0+0, area.y0, area.x0+2, area.y1);
-		glColorHex(UI_COLOR_BEVEL_2);
-		glRectf(area.x0+2, area.y0, area.x0+3, area.y1);
-		glColorHex(UI_COLOR_BEVEL_1);
-		glRectf(area.x0+3, area.y0, area.x0+4, area.y1);
-	}
-	else if (side == L)
-	{
-		glColorHex(UI_COLOR_BEVEL_4);
-		glRectf(area.x0+0, area.y0, area.x0+1, area.y1);
-		glColorHex(UI_COLOR_BEVEL_3);
-		glRectf(area.x0+1, area.y0, area.x0+3, area.y1);
-		glColorHex(UI_COLOR_PANEL);
-		glRectf(area.x0+2, area.y0, area.x0+4, area.y1);
-	}
-	else if (side == T)
-	{
-		glColorHex(UI_COLOR_BEVEL_4);
-		glRectf(area.x0, area.y0+0, area.x1, area.y0+1);
-		glColorHex(UI_COLOR_BEVEL_3);
-		glRectf(area.x0, area.y0+1, area.x1, area.y0+2);
-		glColorHex(UI_COLOR_PANEL);
-		glRectf(area.x0, area.y0+2, area.x1, area.y0+4);
-	}
-	else if (side == B)
-	{
-		glColorHex(UI_COLOR_PANEL);
-		glRectf(area.x0, area.y0+0, area.x1, area.y0+2);
-		glColorHex(UI_COLOR_BEVEL_2);
-		glRectf(area.x0, area.y0+2, area.x1, area.y0+3);
-		glColorHex(UI_COLOR_BEVEL_1);
-		glRectf(area.x0, area.y0+3, area.x1, area.y0+4);
+		glRectf(area.x0, area.y0, area.x1, area.y1);
+		glColorHex(UI_COLOR_BORDER);
+		if (side == R)
+			glRectf(area.x1-w, area.y0, area.x1, area.y1);
+		else if (side == L)
+			glRectf(area.x0, area.y0, area.x0+w, area.y1);
+		else if (side == T)
+			glRectf(area.x0, area.y0, area.x1, area.y0+w);
+		else if (side == B)
+			glRectf(area.x0, area.y1-w, area.x1, area.y1);
 	}
 }
 
@@ -1298,7 +1281,12 @@ void ui_scrollbar(int x0, int y0, int x1, int y1, int *value, int page_size, int
 
 	glColorHex(UI_COLOR_SCROLLBAR);
 	glRectf(x0, y0, x1, y1);
-	ui_draw_ibevel_rect(fz_make_irect(x0, y0+top, x1, y0+top+thumb_h), UI_COLOR_BUTTON, 0);
+	/* SmokeProof: a slim, flat thumb. */
+	{
+		int in = (x1 - x0) / 4;
+		glColorHex((ui.active == value) ? UI_COLOR_TEXT_GRAY : UI_COLOR_SCROLLBAR_THUMB);
+		glRectf(x0+in, y0+top+in, x1-in, y0+top+thumb_h-in);
+	}
 }
 
 void ui_tree_begin(struct list *list, int count, int req_w, int req_h, int is_tree)

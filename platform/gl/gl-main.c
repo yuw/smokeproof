@@ -3637,8 +3637,8 @@ void do_console(void)
 
 	ui_layout(ALL, BOTH, NW, ui.padsize, ui.padsize);
 
-	// White background!
-	glColorHex(0xF5F5F5);
+	/* SmokeProof: the color of a text field, as the text is. */
+	glColorHex(UI_COLOR_TEXT_BG);
 	glRectf(ui.cavity->x0, ui.cavity->y0, ui.cavity->x1, ui.cavity->y1);
 
 	char *console_string = (char *) fz_string_from_buffer(ctx, console_buffer);
@@ -4287,9 +4287,17 @@ static void do_boxes_panel(void)
 
 		ui_spacer();
 		area = ui_pack(0, ui.lineheight);
-		glColor4f(page_boxes[i].r, page_boxes[i].g, page_boxes[i].b, 1);
-		glRectf(area.x0, area.y0 + ui.lineheight / 2,
-			area.x0 + sw, area.y0 + ui.lineheight / 2 + 1);
+		/* SmokeProof: the line in its color, on white as on the page:
+		 * the black of the MediaBox would not show on a dark panel. */
+		{
+			int mid = area.y0 + ui.lineheight / 2;
+			int pad = fz_maxi(2, ui.lineheight / 5);
+			int lw = fz_maxi(1, (int)(ui_pixels_per_point + 0.5f));
+			glColor4f(1, 1, 1, 1);
+			glRectf(area.x0, mid - pad, area.x0 + sw, mid + lw + pad);
+			glColor4f(page_boxes[i].r, page_boxes[i].g, page_boxes[i].b, 1);
+			glRectf(area.x0 + pad, mid, area.x0 + sw - pad, mid + lw);
+		}
 		glColorHex(UI_COLOR_TEXT_FG);
 		ui_draw_string(area.x0 + sw + ui.padsize * 2, area.y0, page_boxes[i].name);
 
@@ -4717,7 +4725,7 @@ void run_main_loop(void)
 	if (currentinvert)
 		glClearColor(0, 0, 0, 1);
 	else
-		glClearColor(0.3f, 0.3f, 0.3f, 1);
+		glClearColor(((UI_COLOR_CANVAS >> 16) & 255) / 255.0f, ((UI_COLOR_CANVAS >> 8) & 255) / 255.0f, (UI_COLOR_CANVAS & 255) / 255.0f, 1); /* SmokeProof: darker */
 	ui_begin();
 	fz_try(ctx)
 	{

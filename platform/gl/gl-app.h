@@ -311,18 +311,27 @@ void ui_select_annot(pdf_annot *annot);
 
 enum
 {
-	UI_COLOR_PANEL = 0xc0c0c0,
-	UI_COLOR_BUTTON = 0xc0c0c0,
-	UI_COLOR_SCROLLBAR = 0xdfdfdf,
-	UI_COLOR_TEXT_BG = 0xffffff,
-	UI_COLOR_TEXT_FG = 0x000000,
+	/* SmokeProof: a flat, dark interface. Panels are close to black,
+	 * the text is close to white; buttons and fields have one thin line
+	 * around them, and what is selected is blue. There are no bevels:
+	 * the four colors that drew them are all the color of that line. */
+	UI_COLOR_PANEL = 0x222222,
+	UI_COLOR_BUTTON = 0x333333,
+	UI_COLOR_BUTTON_PRESSED = 0x4a4a4a,
+	UI_COLOR_SCROLLBAR = 0x2a2a2a,
+	UI_COLOR_SCROLLBAR_THUMB = 0x5c5c5c,
+	UI_COLOR_BORDER = 0x484848,
+	UI_COLOR_TEXT_BG = 0x181818,
+	UI_COLOR_TEXT_FG = 0xe6e6e6,
 	UI_COLOR_TEXT_GRAY = 0x808080,
-	UI_COLOR_TEXT_SEL_BG = 0x000080,
+	UI_COLOR_TEXT_SEL_BG = 0x2f6fd0,
 	UI_COLOR_TEXT_SEL_FG = 0xffffff,
-	UI_COLOR_BEVEL_1 = 0x000000,
-	UI_COLOR_BEVEL_2 = 0x808080,
-	UI_COLOR_BEVEL_3 = 0xdfdfdf,
-	UI_COLOR_BEVEL_4 = 0xffffff,
+	UI_COLOR_BEVEL_1 = UI_COLOR_BORDER,
+	UI_COLOR_BEVEL_2 = UI_COLOR_BORDER,
+	UI_COLOR_BEVEL_3 = UI_COLOR_BORDER,
+	UI_COLOR_BEVEL_4 = UI_COLOR_BORDER,
+	/* Behind the page. */
+	UI_COLOR_CANVAS = 0x121212,
 };
 
 void glColorHex(unsigned int hex);

@@ -21,6 +21,29 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.6
+
+2026-12-16
+
+	* Viewer: a flat, dark interface. Panels and dialogs are close to
+	black and the text is close to white. Buttons, fields, lists and
+	menus have one thin line around them, in place of the bevels of four
+	shades; a button that is held down is lighter. What is selected is
+	blue, the scrollbars have a slim thumb without a frame, and one line
+	parts a panel from what is to its left. Nothing is laid out
+	differently.
+
+	* Viewer: the gray behind the page is darker (#121212, was #4d4d4d).
+
+	* Viewer: in the panel of the page boxes, the line that stands for a
+	box is drawn on white, as it is on the page: the black of the
+	MediaBox would not show on the dark panel.
+
+		platform/gl/gl-app.h
+		platform/gl/gl-ui.c
+		platform/gl/gl-main.c
+
+
 List of changes in SmokeProof 0.3.5
 
 2026-12-16
