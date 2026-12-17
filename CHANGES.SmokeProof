@@ -21,6 +21,19 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.11
+
+2026-12-17
+
+	* Viewer: the places last read are kept in .smokeproof.history, and
+	no longer in .mupdf.history, which is the file of MuPDF's viewer;
+	the two viewers no longer write to one file. As long as the new
+	file is not there, the old one is read, so that nothing is lost; it
+	is not written to. SMOKEPROOF_HISTORY names another file, in place
+	of MUPDF_HISTORY. The accelerator files go to the directory
+	smokeproof of the cache, not mupdf.
+
+
 List of changes in SmokeProof 0.3.10
 
 2026-12-17

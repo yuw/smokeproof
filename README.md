@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.10 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.11 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -353,7 +353,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS: say on standard error what each scroll of a trackpad sent |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `SMOKEPROOF_TIME_DEBUG=1` | Say on standard error how long the steps of opening, reloading and drawing take, and what every frame is drawn with |
-| `MUPDF_HISTORY` | The file in which the places last read are kept |
+| `SMOKEPROOF_HISTORY` | The file in which the places last read are kept, in place of `.smokeproof.history` in the home directory (in `$XDG_CACHE_HOME`, if that is set). As long as that file is not there, the viewer starts from `.mupdf.history`, the file of MuPDF's viewer, which was used up to 0.3.10; it does not write to it |
 | `BROWSER` | The program that opens the links that leave the document |
 
 ## Version
@@ -363,7 +363,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.10 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.11 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

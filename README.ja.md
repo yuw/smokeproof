@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.10 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.11 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -329,7 +329,7 @@ macOSでは，キーはまず入力メソッドに渡る．入力メソッドが
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS：トラックパッドのスクロールで届いた量を標準エラー出力に書く |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
 | `SMOKEPROOF_TIME_DEBUG=1` | 文書を開く・読み込み直す・描くそれぞれの段階にかかった時間と，各フレームを何で描いたかを標準エラー出力に書く |
-| `MUPDF_HISTORY` | 最後に読んでいた位置を保存するファイル |
+| `SMOKEPROOF_HISTORY` | 最後に読んでいた位置を保存するファイル．指定しなければホームディレクトリ（`$XDG_CACHE_HOME`があればその中）の`.smokeproof.history`．このファイルがまだないあいだは，0.3.10まで使っていたMuPDFのビューアーの履歴`.mupdf.history`を読んで始める（そちらには書き込まない） |
 | `BROWSER` | 文書の外へ出るリンクを開くプログラム |
 
 ## バージョン
@@ -339,7 +339,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.10 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.11 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．

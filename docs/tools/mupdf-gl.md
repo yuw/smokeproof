@@ -212,3 +212,16 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | ?	| Start searching backward.	|
 | n	| Continue searching forward.	|
 | N	| Continue searching backward.	|
+
+## Files
+
+The viewer (SmokeProof) keeps the page last shown of every document, with its
+navigation history and bookmarks, in `.smokeproof.history` in the home
+directory (in `$XDG_CACHE_HOME`, if that is set), and opens a document where
+it was left. `SMOKEPROOF_HISTORY` in the environment names another file. As
+long as that file is not there, the viewer starts from `.mupdf.history`, the
+file of MuPDF's viewer, which it shared up to SmokeProof 0.3.10; it does not
+write to it.
+
+The settings of the interface are in `.smokeproof.settings` in the home
+directory, or in the file that `SMOKEPROOF_SETTINGS` names.

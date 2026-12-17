@@ -309,13 +309,20 @@ static int future_count = 0;
 static struct mark future[256];
 static struct mark marks[10];
 
+/* SmokeProof: the history is kept in .smokeproof.history, and no longer in
+ * .mupdf.history, the file of MuPDF's own viewer; SMOKEPROOF_HISTORY names
+ * another file. As long as there is no file of the new name, what MuPDF's
+ * file holds is read (old_history_path), so that the places last read are
+ * not lost; that file is not written to. */
+static char old_history_path[PATH_MAX];
+
 static char *get_history_filename(void)
 {
 	static char history_path[PATH_MAX];
 	static int once = 0;
 	if (!once)
 	{
-		char *home = getenv("MUPDF_HISTORY");
+		char *home = getenv("SMOKEPROOF_HISTORY");
 		if (home)
 			return home;
 		home = getenv("XDG_CACHE_HOME");
@@ -325,8 +332,10 @@ static char *get_history_filename(void)
 			home = getenv("USERPROFILE");
 		if (!home)
 			home = "/tmp";
-		fz_snprintf(history_path, sizeof history_path, "%s/.mupdf.history", home);
+		fz_snprintf(history_path, sizeof history_path, "%s/.smokeproof.history", home);
 		fz_cleanname(history_path);
+		fz_snprintf(old_history_path, sizeof old_history_path, "%s/.mupdf.history", home);
+		fz_cleanname(old_history_path);
 		once = 1;
 	}
 	return history_path;
@@ -344,6 +353,10 @@ static fz_json *read_history_file_as_json(fz_pool *pool)
 	history_file = get_history_filename();
 	if (strlen(history_file) == 0)
 		return NULL;
+
+	/* Not there yet: start from the history of MuPDF's viewer. */
+	if (!fz_file_exists(ctx, history_file) && old_history_path[0] && fz_file_exists(ctx, old_history_path))
+		history_file = old_history_path;
 
 	if (fz_file_exists(ctx, history_file))
 	{
@@ -589,21 +602,21 @@ static int convert_to_accel_path(char outname[], char *absname, size_t len, int 
 
 #ifdef _WIN32
 	tmpdir = getenv("USERPROFILE");
-	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, ".config", "mupdf", NULL))
+	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, ".config", "smokeproof", NULL))
 		return 1; /* OK! */
 	/* TEMP and TMP are user-specific on modern windows. */
 	tmpdir = getenv("TEMP");
-	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "mupdf", NULL))
+	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "smokeproof", NULL))
 		return 1; /* OK! */
 	tmpdir = getenv("TMP");
-	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "mupdf", NULL))
+	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "smokeproof", NULL))
 		return 1; /* OK! */
 #else
 	tmpdir = getenv("XDG_CACHE_HOME");
-	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "mupdf", NULL))
+	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, "smokeproof", NULL))
 		return 1; /* OK! */
 	tmpdir = getenv("HOME");
-	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, ".cache", "mupdf", NULL))
+	if (tmpdir && create_accel_path(outname, len, create, absname, tmpdir, ".cache", "smokeproof", NULL))
 		return 1; /* OK! */
 #endif
 	return 0; /* Fail */
