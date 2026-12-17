@@ -21,6 +21,19 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.14
+
+2026-12-17
+
+	* Documents only; the programs are as in 0.3.13. The manual of the
+	viewer (smokeproof-gl.1) has what it lacked: the options -R,
+	--external-access and -f; the keys Escape, R, Y, u, x, c, the
+	JavaScript console, Alt with the arrows, the numbers before <, >, A
+	and the keys that move through the pages; and the keys of a text
+	field. README (English and Japanese) and the manual name
+	SMOKEPROOF_LANG_DEBUG.
+
+
 List of changes in SmokeProof 0.3.13
 
 2026-12-17

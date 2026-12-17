@@ -192,9 +192,14 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | F1	| Display help.	|
 | i	| Show document information.	|
 | o	| Show document outline.	|
+| u	| Show the undo history.	|
+| Y	| Show the list of layers.	|
 | L	| Highlight links.	|
 | F	| Highlight form fields.	|
+| x	| Show the coordinates of the mouse.	|
+| \` or F12	| Show the JavaScript console.	|
 | a	| Show annotation editor. A click on an annotation opens it too. Like the inspection panel, it does not cover the page (SmokeProof): the window grows wider to the right and shrinks back when the panel closes. A window that is not as tall as what the panel holds grows downwards as well (and is moved up when there is no room below), while the page stays where it was, as large as it was; what the screen has no room for is reached by scrolling the panel, with the wheel or its scrollbar. The same holds for the inspection panel. The button at the top of the panel, or Esc, closes it.	|
+| R	| Show the redaction editor, in the panel on the right.	|
 | D	| Show the inspection panel (SmokeProof). The window grows wider to the right to make room for it, so that the panel does not cover the page, and shrinks back when the panel closes. Its menu chooses what to inspect: the elements drawn at a point clicked on the page (choose a glyph of a text element to see its outline and control points), the print checks or the fonts of the page, the structure of the document as a tree of objects, or a search of the objects and content streams of the whole document.	|
 | s	| Show the settings of the interface (SmokeProof): the colors, dark (the default) or light; the size of the text, from 11 to 24 points; the font for Latin text and the font for Japanese text, from the fonts the system has. A change is seen at once and is kept in the file .smokeproof.settings in the home directory, or in the file that SMOKEPROOF_SETTINGS names. "Back to the defaults" undoes them all. The panel is on the right of the page, as the others are.	|
 | B	| Outline the page boxes (SmokeProof): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page, and taller when it is not as tall as the list of boxes, while the page stays as it is; where the screen has no room, the panel scrolls. The button at the top of the panel, or Esc, takes the lines and the panel away; B then starts from all the boxes again.	|
@@ -205,11 +210,14 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | q	| Quit viewer.	|
 | \<	| Decrease E-book font size.	|
 | \>	| Increase E-book font size.	|
+| \[number\] \< or \>	| Set the font size of an e-book.	|
 | I	| Toggle inverted color mode.	|
 | C	| Toggle tinted color mode.	|
 | E	| Toggle ICC color management.	|
 | e	| Toggle spot color emulation.	|
+| c	| Toggle between the style sheet of the document and that of the user, in an e-book.	|
 | A	| Toggle anti-aliasing.	|
+| \[number\] A	| Set the anti-aliasing level.	|
 | f	| Toggle fullscreen.	|
 | w	| Shrinkwrap window to fit page.	|
 | W	| Fit page width to window.	|
@@ -225,17 +233,32 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | \[space\]	| Smart move one screenful forward.	|
 | \[comma\] or \[page up\]	| Go one page backward.	|
 | \[period\] or \[page down\]	| Go one page forward.	|
+| \[number\] b, \[space\], \[comma\], \[period\]	| Do that many times.	|
 | \[number\] g	| Go to page number.	|
 | G	| Go to last page.	|
 | m	| Save current page to navigation history.	|
 | t	| Go back in navigation history.	|
 | T	| Go forward in navigation history.	|
+| Alt+⬅️, Alt+➡️	| The same as t and T.	|
 | \[number\] m	| Save current page in numbered bookmark.	|
 | \[number\] t	| Go to numbered bookmark.	|
 | /	| Start searching forward.	|
 | ?	| Start searching backward.	|
 | n	| Continue searching forward.	|
 | N	| Continue searching backward.	|
+| \[escape\]	| Back to the window alone (SmokeProof): clear the search, deselect the annotation, close the panels on the right and the page boxes; with **-O**, show the new version.	|
+
+In a text field (the search field, a form, an annotation):
+
+| Key   | Action |
+|-------|--------|
+| ⬅️➡️⬆️⬇️, Home, End	| Move the caret; with Shift, select.	|
+| Control+⬅️, Control+➡️	| Move by a word.	|
+| Control+A, Control+E	| To the start and to the end of the text.	|
+| Control+W	| Delete the word before the caret, or the selection.	|
+| Control+U	| Delete everything.	|
+| Control+C, Control+X, Control+V	| Copy, cut, paste (the clipboard of the system).	|
+| Return, \[escape\]	| Accept (a new line in a field of several lines); cancel.	|
 
 ## Files
 
