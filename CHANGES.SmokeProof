@@ -21,6 +21,17 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.13
+
+2026-12-17
+
+	* Viewer: a document whose name is longer than 50 bytes and is cut,
+	for the title of the window, in the middle of a character (a name in
+	Japanese, mostly) is opened: the title starts at a character. The
+	title was not UTF-8, and GLUT on macOS ended the program over it
+	with "GLUT Fatal Error: out of memory".
+
+
 List of changes in SmokeProof 0.3.12
 
 2026-12-17

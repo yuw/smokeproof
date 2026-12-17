@@ -951,10 +951,17 @@ void update_title(void)
 	n = strlen(title);
 	if (n > 50)
 	{
+		/* SmokeProof: the last 50 bytes of the name, from the start of a
+		 * character: cut in the middle of one (a Japanese character is
+		 * three bytes), the title is not UTF-8, and GLUT on macOS ends
+		 * the program with "out of memory" over it. */
+		const char *tail = title + n - 50;
+		while ((*tail & 0xC0) == 0x80)
+			tail++;
 		if (nc == 1)
-			sprintf(buf, "...%s%s - %d/%d - SmokeProof", title + n - 50, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
+			sprintf(buf, "...%s%s - %d/%d - SmokeProof", tail, extra, currentpage.page + 1, fz_count_pages(ctx, doc));
 		else
-			sprintf(buf, "...%s%s - %d/%d - %d/%d - SmokeProof", title + n - 50, extra,
+			sprintf(buf, "...%s%s - %d/%d - %d/%d - SmokeProof", tail, extra,
 				currentpage.chapter + 1, nc,
 				currentpage.page + 1, fz_count_chapter_pages(ctx, doc, currentpage.chapter));
 	}
