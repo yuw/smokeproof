@@ -324,6 +324,14 @@ static int cmp_font_info(const void *a, const void *b)
 
 /* The fonts to choose from, found once: what the system lists on macOS,
  * elsewhere the ones of the lists above that are there. */
+/* Start finding them, where that takes long, before they are asked for. */
+void ui_font_list_prepare(void)
+{
+#if defined(__APPLE__)
+	ui_mac_font_list_prepare();
+#endif
+}
+
 int ui_font_list(struct ui_font_info **out)
 {
 	static struct ui_font_info *list = NULL;

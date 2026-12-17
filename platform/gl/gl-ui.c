@@ -617,6 +617,7 @@ static void on_timer(int timer_id)
 		ui_invalidate();
 		reloadrequested = 0;
 	}
+	ui_idle_work();
 	glutTimerFunc(500, on_timer, 0);
 }
 

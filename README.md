@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.9 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.10 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -318,7 +318,7 @@ whatever the input method is.
 | `e` | Emulation of spot colors |
 | `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
-| `r` | Reload the document |
+| `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are |
 | `S` | Save (PDF only) |
 | `q` | Quit |
 | `<`, `>`, *n* `<` | Smaller and larger font, in e-books; set its size to *n* |
@@ -352,6 +352,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_NO_TRACKPAD=1` | macOS: leave the scrolling of a trackpad to GLUT, as it was before 0.3.8 (it then does nothing) |
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS: say on standard error what each scroll of a trackpad sent |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
+| `SMOKEPROOF_TIME_DEBUG=1` | Say on standard error how long the steps of opening, reloading and drawing take, and what every frame is drawn with |
 | `MUPDF_HISTORY` | The file in which the places last read are kept |
 | `BROWSER` | The program that opens the links that leave the document |
 
@@ -362,7 +363,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.9 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.10 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

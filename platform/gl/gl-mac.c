@@ -385,7 +385,48 @@ static int cf_has_language(CFArrayRef langs, CFStringRef lang)
 	return 0;
 }
 
+/* The fonts of the system take a second or more to list, so the list is
+ * made on a thread of its own, started when the viewer starts: the settings
+ * panel, which shows it, then opens at once. */
+static pthread_t font_list_thread;
+static int font_list_started = 0;
+static struct ui_font_info *font_list_found = NULL;
+static int font_list_count = 0;
+
+extern void *objc_autoreleasePoolPush(void);
+extern void objc_autoreleasePoolPop(void *pool);
+
+static int mac_font_list(struct ui_font_info **out);
+
+static void *font_list_worker(void *arg)
+{
+	void *pool = objc_autoreleasePoolPush();
+	(void)arg;
+	font_list_count = mac_font_list(&font_list_found);
+	objc_autoreleasePoolPop(pool);
+	return NULL;
+}
+
+void ui_mac_font_list_prepare(void)
+{
+	if (!font_list_started && pthread_create(&font_list_thread, NULL, font_list_worker, NULL) == 0)
+		font_list_started = 1;
+}
+
+/* Called once. Waits for the thread if it has not finished. */
 int ui_mac_font_list(struct ui_font_info **out)
+{
+	if (font_list_started)
+	{
+		pthread_join(font_list_thread, NULL);
+		font_list_started = 0;
+		*out = font_list_found;
+		return font_list_count;
+	}
+	return mac_font_list(out);
+}
+
+static int mac_font_list(struct ui_font_info **out)
 {
 	CTFontCollectionRef collection = CTFontCollectionCreateFromAvailableFonts(NULL);
 	CFArrayRef descs = collection ? CTFontCollectionCreateMatchingFontDescriptors(collection) : NULL;

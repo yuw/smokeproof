@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <time.h>
+#include <sys/time.h>
 #ifndef _WIN32
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -956,6 +957,19 @@ static void clear_selected_annot(void)
 static void inspect_clear(void);
 static void inspect_reset_document(void);
 
+/* SmokeProof: SMOKEPROOF_TIME_DEBUG=1 says on standard error how long the
+ * steps of opening, reloading and drawing take, and what every frame is
+ * drawn with. */
+static int time_debug = -1;
+static int time_debugging(void)
+{
+	if (time_debug < 0)
+		time_debug = getenv("SMOKEPROOF_TIME_DEBUG") != NULL;
+	return time_debug;
+}
+
+static int page_t[5];
+
 void load_page(void)
 {
 	fz_irect area;
@@ -977,9 +991,11 @@ void load_page(void)
 	fz_drop_page(ctx, fzpage);
 	fzpage = NULL;
 
+	page_t[0] = glutGet(GLUT_ELAPSED_TIME);
 	fzpage = fz_load_chapter_page(ctx, doc, currentpage.chapter, currentpage.page);
 	if (pdf)
 		page = (pdf_page*)fzpage;
+	page_t[1] = glutGet(GLUT_ELAPSED_TIME);
 
 	if (trace_file)
 	{
@@ -1049,8 +1065,13 @@ void load_page(void)
 			}
 	}
 
+	page_t[2] = glutGet(GLUT_ELAPSED_TIME);
 	links = fz_load_links(ctx, fzpage);
+	page_t[3] = glutGet(GLUT_ELAPSED_TIME);
 	page_text = fz_new_stext_page_from_page(ctx, fzpage, NULL);
+	page_t[4] = glutGet(GLUT_ELAPSED_TIME);
+	if (time_debugging())
+		fprintf(stderr, "time: page: load %d ms, links %d ms, text %d ms\n", page_t[1] - page_t[0], page_t[3] - page_t[2], page_t[4] - page_t[3]);
 
 	if (currenticc)
 		fz_enable_icc(ctx);
@@ -1081,6 +1102,9 @@ void load_page(void)
 	page_tex.h = area.y1 - area.y0;
 
 	page_contents_changed = 1;
+
+	if (time_debugging())
+		fprintf(stderr, "time: page: separations and bounds %d ms\n", glutGet(GLUT_ELAPSED_TIME) - page_t[4]);
 }
 
 static void render_page(void)
@@ -1088,6 +1112,8 @@ static void render_page(void)
 	fz_irect bbox;
 	fz_pixmap *pix;
 	fz_device *dev;
+	int t0 = glutGet(GLUT_ELAPSED_TIME), t1, t2;
+	int was_changed = page_contents_changed;
 
 	page_bounds = fz_bound_page_box(ctx, fzpage, currentbox);
 	transform_page();
@@ -1116,6 +1142,24 @@ static void render_page(void)
 			fz_rethrow(ctx);
 	}
 
+	t1 = glutGet(GLUT_ELAPSED_TIME);
+
+	/* SmokeProof: a page of a PDF that has no annotation and no form field,
+	 * shown as it is, needs no copy of its picture to draw them on: the
+	 * picture of the contents is what the screen gets. (With separations
+	 * the copy is also what turns them into the colors of the screen.) */
+	if (pdf && !seps && !currentinvert && !currenttint &&
+		!pdf_first_annot(ctx, page) && !pdf_first_widget(ctx, page))
+	{
+		t2 = glutGet(GLUT_ELAPSED_TIME);
+		ui_texture_from_pixmap(&page_tex, page_contents);
+		if (time_debugging())
+			fprintf(stderr, "time: render: contents %d ms%s, no annotations, texture %d ms (%d x %d)\n",
+				t1 - t0, was_changed ? "" : " (kept)", glutGet(GLUT_ELAPSED_TIME) - t2, page_contents->w, page_contents->h);
+		FZ_LOG_DUMP_STORE(ctx, "Store state after page render:\n");
+		return;
+	}
+
 	pix = fz_clone_pixmap_area_with_different_seps(ctx, page_contents, NULL, profile, NULL, fz_default_color_params, NULL);
 	{
 		dev = fz_new_draw_device(ctx, draw_page_ctm, pix);
@@ -1141,7 +1185,12 @@ static void render_page(void)
 		fz_tint_pixmap(ctx, pix, tint_black, tint_white);
 	}
 
+	t2 = glutGet(GLUT_ELAPSED_TIME);
 	ui_texture_from_pixmap(&page_tex, pix);
+
+	if (time_debugging())
+		fprintf(stderr, "time: render: contents %d ms%s, annotations %d ms, texture %d ms (%d x %d)\n",
+			t1 - t0, was_changed ? "" : " (kept)", t2 - t1, glutGet(GLUT_ELAPSED_TIME) - t2, pix->w, pix->h);
 
 	fz_drop_pixmap(ctx, pix);
 
@@ -1884,6 +1933,28 @@ static void event_cb(fz_context *callback_ctx, pdf_document *callback_doc, pdf_d
 	}
 }
 
+/* The outline of the document, read when it is needed. */
+static int outline_loaded = 0;
+
+static void need_outline(void)
+{
+	if (outline_loaded || !doc)
+		return;
+	outline_loaded = 1;
+	fz_drop_outline(ctx, outline);
+	outline = NULL;
+	fz_try(ctx)
+		outline = fz_load_outline(ctx, doc);
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		outline = NULL;
+	}
+}
+
+static int reloading = 0; /* load_document is reading the same file again */
+static int open_t[7];
+static int page_map_due = 0; /* when to make the table of the pages; 0: made, or none to make */
 static void load_document(void)
 {
 	char accelpath[PATH_MAX];
@@ -1948,9 +2019,26 @@ static void load_document(void)
 	else
 		trace_action("doc = Document.openDocument(%q);\n", filename);
 
+	open_t[0] = glutGet(GLUT_ELAPSED_TIME);
 	doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
+	open_t[1] = glutGet(GLUT_ELAPSED_TIME);
 	fz_drop_archive(ctx, dir);
 	pdf = pdf_specifics(ctx, doc);
+
+	/* SmokeProof: the library finds a page by a table of all the pages,
+	 * which it makes when the first page is asked for: every page object
+	 * of the document is read for it, a tenth of a second and more in a
+	 * book. So the first page waits for it at every start and at every
+	 * reload of a file that has changed. Without the table a page is
+	 * found by walking down the page tree, which is quick for one page.
+	 * The document is opened without the table, and the table is made a
+	 * moment later, when the page is on the screen (ui_idle_work). */
+	page_map_due = 0;
+	if (pdf)
+	{
+		pdf_set_page_tree_cache(ctx, pdf, 0);
+		page_map_due = glutGet(GLUT_ELAPSED_TIME) + 300;
+	}
 
 	if (pdf && trace_file)
 	{
@@ -1993,16 +2081,19 @@ static void load_document(void)
 
 	fz_style_document(ctx, doc, layout_use_css & 1, (layout_use_css & 2) ? layout_css_data : NULL);
 	fz_layout_document(ctx, doc, layout_w, layout_h, layout_em);
+	open_t[2] = glutGet(GLUT_ELAPSED_TIME);
 
-	fz_try(ctx)
-		outline = fz_load_outline(ctx, doc);
-	fz_catch(ctx)
-	{
-		fz_report_error(ctx);
-		outline = NULL;
-	}
+	/* SmokeProof: the outline is read when it is first shown. Reading it
+	 * finds the page of every entry, which takes long in a document with
+	 * many of them, at every start and every reload. */
+	outline_loaded = 0;
+	if (showoutline)
+		need_outline();
 
-	load_history();
+	open_t[3] = glutGet(GLUT_ELAPSED_TIME);
+	if (!reloading)
+		load_history();
+	open_t[4] = glutGet(GLUT_ELAPSED_TIME);
 
 	if (pdf)
 	{
@@ -2050,10 +2141,17 @@ static void load_document(void)
 	}
 	anchor = NULL;
 
+	open_t[5] = glutGet(GLUT_ELAPSED_TIME);
 	oldpage = currentpage = fz_clamp_location(ctx, doc, currentpage);
+	open_t[6] = glutGet(GLUT_ELAPSED_TIME);
 
 	if (pdf)
 		pdf_set_doc_event_callback(ctx, pdf, event_cb, NULL, NULL);
+
+	if (time_debugging())
+		fprintf(stderr, "time: open: file %d ms%s, layout %d ms, outline %d ms, history %d ms, journal and the rest %d ms, count of pages %d ms\n",
+			open_t[1] - open_t[0], accel ? " (with accelerator)" : "", open_t[2] - open_t[1], open_t[3] - open_t[2],
+			open_t[4] - open_t[3], open_t[5] - open_t[4], open_t[6] - open_t[5]);
 }
 
 static void reflow_document(void)
@@ -2078,10 +2176,9 @@ static void reflow_document(void)
 
 	fz_layout_document(ctx, doc, layout_w, layout_h, layout_em);
 
-	fz_try(ctx)
-		outline = fz_load_outline(ctx, doc);
-	fz_catch(ctx)
-		outline = NULL;
+	outline_loaded = 0;
+	if (showoutline)
+		need_outline();
 
 	fz_strlcpy(buf, filename, sizeof buf);
 	fz_snprintf(filename, sizeof filename, "%s.xhtml", buf);
@@ -2095,22 +2192,101 @@ static void reflow_document(void)
 	currentpage = fz_clamp_location(ctx, doc, currentpage);
 }
 
+static fz_page *old_page = NULL; /* of the document before the reload */
+static pdf_page *old_pdf_page = NULL;
+
+static void drop_old_page(void)
+{
+	if (old_page)
+	{
+		int t0 = glutGet(GLUT_ELAPSED_TIME);
+		fz_page *p = old_page;
+		old_page = NULL;
+		fz_drop_page(ctx, p);
+		if (time_debugging())
+			fprintf(stderr, "time: the document before the reload let go: %d ms\n", glutGet(GLUT_ELAPSED_TIME) - t0);
+	}
+}
+
+/* Called from the timer, twice a second: work that is better done while
+ * nothing else is going on. */
+void ui_idle_work(void)
+{
+	if (!page_map_due || glutGet(GLUT_ELAPSED_TIME) >= page_map_due)
+		drop_old_page();
+	if (pdf && page_map_due && glutGet(GLUT_ELAPSED_TIME) >= page_map_due)
+	{
+		int t0 = glutGet(GLUT_ELAPSED_TIME);
+		page_map_due = 0;
+		fz_try(ctx)
+		{
+			pdf_set_page_tree_cache(ctx, pdf, 1);
+			pdf_lookup_page_obj(ctx, pdf, 0);
+		}
+		fz_catch(ctx)
+			fz_report_error(ctx);
+		if (time_debugging())
+			fprintf(stderr, "time: table of the pages: %d ms\n", glutGet(GLUT_ELAPSED_TIME) - t0);
+	}
+}
+
 void reload_document(void)
 {
-	save_history();
-	save_accelerator();
-	load_document();
+	int t1, t2, t3;
+	/* SmokeProof: the place in the document, the history and the marks are
+	 * in memory and stay there: the history file is neither written nor
+	 * read again (it is read and written whole, and may be large), and no
+	 * accelerator is written for a file that has just been replaced. */
+	/* The page of the document that is being replaced holds the last
+	 * reference to it, and letting go of a large document takes a while:
+	 * that waits until the new page is on the screen (ui_idle_work). */
+	if (fzpage)
+	{
+		inspect_clear();
+		clear_selected_annot();
+		drop_old_page();
+		old_page = fzpage;
+		old_pdf_page = page;
+		fzpage = NULL;
+		page = NULL;
+	}
+	t1 = glutGet(GLUT_ELAPSED_TIME);
+	reloading = 1;
+	fz_try(ctx)
+		load_document();
+	fz_always(ctx)
+	{
+		reloading = 0;
+		if (!doc && old_page)
+		{
+			/* The file could not be opened (it may be half written):
+			 * things are left as they were when that happened before. */
+			fzpage = old_page;
+			page = old_pdf_page;
+			old_page = NULL;
+		}
+	}
+	fz_catch(ctx)
+		fz_rethrow(ctx);
+	t2 = glutGet(GLUT_ELAPSED_TIME);
 	if (doc)
 	{
 		if (reflow_options)
 			reflow_document();
 		load_page();
+		t3 = glutGet(GLUT_ELAPSED_TIME);
 		update_title();
+		if (time_debugging())
+			fprintf(stderr, "time: title %d ms\n", glutGet(GLUT_ELAPSED_TIME) - t3);
 	}
+	t3 = glutGet(GLUT_ELAPSED_TIME);
+	if (time_debugging())
+		fprintf(stderr, "time: reload: open %d ms, page %d ms (page %d)\n", t2 - t1, t3 - t2, currentpage.page + 1);
 }
 
 static void toggle_outline(void)
 {
+	need_outline();
 	if (outline)
 	{
 		showoutline = !showoutline;
@@ -2337,16 +2513,10 @@ static void panel_fit_height(void)
 		return;
 	if (!right && !showboxes && panel_grown_h == 0)
 		return;
-	if (fit_pending)
-	{
-		/* A size asked for is not there yet. */
-		if (win_waiting())
-		{
-			glutPostRedisplay();
-			return;
-		}
-		fit_pending = 0;
-	}
+	/* A size asked for and not there yet (the width, for the panel that
+	 * has just opened) does not have to be waited for: win_now() says what
+	 * was asked for, and the height is added to it, so that the window
+	 * changes once and not twice. */
 
 	/* The taller of the panels that are shown; none, no height added. */
 	if (right)
@@ -4649,6 +4819,8 @@ static void do_page_boxes(void)
 	glLineWidth(1);
 }
 
+static int dbg_page_x, dbg_page_y;
+
 static void do_canvas(void)
 {
 	static int saved_scroll_x = 0;
@@ -4661,7 +4833,31 @@ static void do_canvas(void)
 	tooltip = NULL;
 
 	ui_layout(ALL, BOTH, NW, 0, 0);
-	ui_pack_push(area = ui_pack(0, 0));
+	area = ui_pack(0, 0);
+
+	/* SmokeProof: a panel opens or closes with a change of the size of the
+	 * window, and GLUT makes that change only when it next handles the
+	 * events. Until then the window is as it was, and so is the room of
+	 * the page: laid out for the panel that is not there yet, or without
+	 * the one that still is, the page would shrink or jump for one frame.
+	 * The room of the page is the same before and after the change. */
+	{
+		static fz_irect steady;
+		static int have_steady = 0;
+		if (have_steady && !isfullscreen && win_waiting())
+		{
+			area = steady;
+			glColorHex(UI_COLOR_CANVAS);
+			glRectf(area.x0, area.y0, area.x1, area.y1);
+		}
+		else
+		{
+			steady = area;
+			have_steady = 1;
+		}
+	}
+
+	ui_pack_push(area);
 	glScissor(area.x0, ui.window_h-area.y1, area.x1-area.x0, area.y1-area.y0);
 	glEnable(GL_SCISSOR_TEST);
 
@@ -4734,6 +4930,8 @@ static void do_canvas(void)
 	view_page_bounds = fz_transform_rect(page_bounds, view_page_ctm);
 	view_page_area = fz_irect_from_rect(view_page_bounds);
 
+	dbg_page_x = page_x;
+	dbg_page_y = page_y;
 	ui_draw_image(&page_tex, page_x, page_y);
 
 	if (showboxes)
@@ -4841,6 +5039,15 @@ static void do_canvas(void)
 
 void do_main(void)
 {
+	if (time_debugging())
+	{
+		static int last;
+		int now = glutGet(GLUT_ELAPSED_TIME);
+		struct timeval tv;
+		gettimeofday(&tv, NULL);
+		fprintf(stderr, "time: frame @%ld (+%d ms), window %d x %d, key %d\n", (long)((tv.tv_sec % 100000) * 1000 + tv.tv_usec / 1000), now - last, ui.window_w, ui.window_h, ui.key);
+		last = now;
+	}
 	if (search_active)
 	{
 		int start_time = glutGet(GLUT_ELAPSED_TIME);
@@ -4995,6 +5202,11 @@ void do_main(void)
 		ui.cavity->y1 = fz_maxi(ui.cavity->y0, ui.cavity->y1 - panel_grown_h);
 
 	do_canvas();
+
+	if (time_debugging())
+		fprintf(stderr, "time:   canvas %d,%d %d x %d, page at %d,%d, panel %d high, grown %d x %d%s\n",
+			canvas_x, canvas_y, canvas_w, canvas_h, dbg_page_x, dbg_page_y, right_panel.content_h,
+			inspect_grown, panel_grown_h, win_waiting() ? ", waiting" : "");
 
 	if (pdf)
 	{
@@ -5163,6 +5375,7 @@ static void cleanup(void)
 	fz_drop_separations(ctx, seps);
 	fz_drop_link(ctx, links);
 	fz_drop_page(ctx, fzpage);
+	fz_drop_page(ctx, old_page);
 	fz_drop_outline(ctx, outline);
 	fz_drop_document(ctx, doc);
 	fz_drop_context(ctx);
@@ -5270,6 +5483,7 @@ int main(int argc, char **argv)
 	/* SmokeProof: what the user chose for the interface, before its sizes
 	 * are worked out. */
 	load_settings();
+	ui_font_list_prepare();
 
 	ui_init_dpi(scale);
 

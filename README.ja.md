@@ -25,7 +25,7 @@ SmokeProofはMuPDFにほぼそのまま追従している．いまのところ�
   影響を受けない．
 - **独自の名前とバージョン番号を持つ．** 後述する．
 - **書き出すファイルがSmokeProofを名乗る．** SmokeProofが書き出したPDFの`Producer`は
-  `SmokeProof 0.3.9 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
+  `SmokeProof 0.3.10 (a fork of MuPDF 1.29.0)`になる．MuPDFが書いたファイルと取り違えない
   ためである．
 
 ## PDFの中身を調べる
@@ -294,7 +294,7 @@ macOSでは，トラックパッドの2本指でもスクロールできる．�
 | `e` | 特色のエミュレーション |
 | `A`，*n* `A` | アンチエイリアスの入・切．段階を*n*にする |
 | **ファイル** | |
-| `r` | 文書を読み込み直す |
+| `r` | 文書を読み込み直す（ファイルが更新されたあとに使う）．表示中のページ，履歴，マークはそのまま |
 | `S` | 保存（PDFのみ） |
 | `q` | 終了 |
 | `<`，`>`，*n* `<` | 電子書籍の文字を小さく，大きく．大きさを*n*にする |
@@ -328,6 +328,7 @@ macOSでは，キーはまず入力メソッドに渡る．入力メソッドが
 | `SMOKEPROOF_NO_TRACKPAD=1` | macOS：トラックパッドのスクロールを，0.3.8より前と同じくGLUTに任せる（その場合は効かない） |
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS：トラックパッドのスクロールで届いた量を標準エラー出力に書く |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
+| `SMOKEPROOF_TIME_DEBUG=1` | 文書を開く・読み込み直す・描くそれぞれの段階にかかった時間と，各フレームを何で描いたかを標準エラー出力に書く |
 | `MUPDF_HISTORY` | 最後に読んでいた位置を保存するファイル |
 | `BROWSER` | 文書の外へ出るリンクを開くプログラム |
 
@@ -338,7 +339,7 @@ SmokeProofは，基にしているMuPDFのバージョンとは別に，独自�
 
 ```text
 $ sptool -v
-sptool version 0.3.9 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.10 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProofのバージョンは[`include/mupdf/smokeproof.h`](include/mupdf/smokeproof.h)で定義している．

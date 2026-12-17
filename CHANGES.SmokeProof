@@ -21,6 +21,47 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.10
+
+2026-12-17
+
+	* Viewer: "r" reloads a file that has changed much sooner; in a book
+	of 600 pages in about a third of the time, in one of 1300 pages in
+	about a fifth.
+	- The library finds a page by a table of all the pages, made when
+	the first page is asked for, for which every page object of the
+	document is read. The document is now opened without the table
+	(pdf_set_page_tree_cache), the page is found by walking down the
+	page tree, and the table is made a moment later, when the page is
+	on the screen. The start is sooner by as much.
+	- The outline is read when it is first shown ("o"), and not at
+	every start and reload.
+	- A reload neither writes nor reads the history file, which is
+	read and written whole and may be large: the page, the history and
+	the marks stay in memory. It writes no accelerator either.
+	- The document that is replaced is let go of after the new page is
+	on the screen.
+	- A page of a PDF without annotations and form fields, shown
+	without separations, inverting or tinting, is drawn without the
+	copy of its picture that they are drawn on.
+
+	* Viewer: the page does not move when a panel opens or closes. A
+	panel comes with a change of the size of the window, which GLUT
+	makes only when it next handles the events; the frame in between
+	was laid out for the panel that was not there yet, or without the
+	one that still was, so that the page shrank or jumped aside for a
+	moment. Until the window has changed, the page keeps its room. The
+	width and the height that a panel needs are asked for together, so
+	that the window changes once and not twice.
+
+	* Viewer, macOS: the settings panel ("s") opens at once the first
+	time too. Listing the fonts of the system took a second and a half;
+	the list is now made on a thread of its own when the viewer starts.
+
+	* Viewer: SMOKEPROOF_TIME_DEBUG=1 says on standard error how long
+	the steps of opening, reloading and drawing take.
+
+
 List of changes in SmokeProof 0.3.9
 
 2026-12-16

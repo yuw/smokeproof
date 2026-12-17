@@ -374,6 +374,9 @@ int ui_set_font(int japanese, const char *path, const char *ps);
 const char *ui_font_path(int japanese);
 const char *ui_font_ps(int japanese);
 int ui_mac_font_list(struct ui_font_info **list);
+void ui_mac_font_list_prepare(void);
+void ui_font_list_prepare(void);
+void ui_idle_work(void); /* gl-main.c */
 
 
 void glColorHex(unsigned int hex);
