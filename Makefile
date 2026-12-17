@@ -589,6 +589,46 @@ libdir ?= $(prefix)/lib
 incdir ?= $(prefix)/include
 mandir ?= $(prefix)/share/man
 docdir ?= $(prefix)/share/doc/smokeproof
+
+# SmokeProof: the viewer as an application of macOS, SmokeProof.app: the
+# viewer itself, with an Info.plist that says which documents it opens, and
+# an icon. "make app" makes it in the build directory; "make install-app"
+# copies it to $(appdir). The icon is kept as a file (SmokeProof.icns);
+# "make app-icon" makes it again from the drawing (smokeproof-icon.svg).
+ifeq ($(OS),Darwin)
+  APP_BUNDLE := $(OUT)/SmokeProof.app
+  APP_VERSION = $(shell grep "define SMOKEPROOF_VERSION " include/mupdf/smokeproof.h | cut -d '"' -f 2)
+  appdir ?= $(prefix)/Applications
+
+  $(APP_BUNDLE)/Contents/MacOS/SmokeProof : $(MUVIEW_GLUT_EXE) platform/gl/SmokeProof.app.plist platform/gl/SmokeProof.icns include/mupdf/smokeproof.h
+	mkdir -p $(APP_BUNDLE)/Contents/MacOS $(APP_BUNDLE)/Contents/Resources
+	sed 's/@VERSION@/$(APP_VERSION)/g' platform/gl/SmokeProof.app.plist > $(APP_BUNDLE)/Contents/Info.plist
+	printf 'APPL????' > $(APP_BUNDLE)/Contents/PkgInfo
+	cp platform/gl/SmokeProof.icns $(APP_BUNDLE)/Contents/Resources/SmokeProof.icns
+	cp COPYING README.md README.ja.md CHANGES.SmokeProof $(APP_BUNDLE)/Contents/Resources/
+	cp $(MUVIEW_GLUT_EXE) $@
+	chmod 755 $@
+
+  app: $(APP_BUNDLE)/Contents/MacOS/SmokeProof
+
+  install-app: app
+	install -d $(DESTDIR)$(appdir)
+	cp -R $(APP_BUNDLE) $(DESTDIR)$(appdir)/
+
+  app-icon: $(OUT)/sptool
+	mkdir -p $(OUT)/SmokeProof.iconset
+	$(OUT)/sptool draw -q -c rgba -o $(OUT)/SmokeProof.iconset/icon_512x512@2x.png -w 1024 -h 1024 platform/gl/smokeproof-icon.svg
+	for z in 16 32 128 256 512 ; do \
+		sips -z $$z $$z $(OUT)/SmokeProof.iconset/icon_512x512@2x.png --out $(OUT)/SmokeProof.iconset/icon_$${z}x$${z}.png > /dev/null ; \
+	done
+	for z in 16 32 128 256 ; do \
+		d=$$((z * 2)) ; \
+		sips -z $$d $$d $(OUT)/SmokeProof.iconset/icon_512x512@2x.png --out $(OUT)/SmokeProof.iconset/icon_$${z}x$${z}@2x.png > /dev/null ; \
+	done
+	iconutil -c icns $(OUT)/SmokeProof.iconset -o platform/gl/SmokeProof.icns
+
+  .PHONY: app install-app app-icon
+endif
 pydir ?= $(shell python3 -c "import sysconfig; print(sysconfig.get_path('platlib'))")
 SO_INSTALL_MODE ?= 644
 

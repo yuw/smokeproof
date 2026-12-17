@@ -689,9 +689,11 @@ void ui_init(int w, int h, const char *title)
 	glutInitDisplayMode(GLUT_RGBA | GLUT_DOUBLE);
 	glutInitWindowSize((int)(w / ui_pixels_per_point + 0.5f), (int)(h / ui_pixels_per_point + 0.5f));
 	ui_mac_filter_stderr();
+	ui_mac_init_app();
 	glutCreateWindow(title);
 	ui_enable_hidpi();
 	ui_mac_init_input();
+	ui_mac_init_menus();
 
 	glutTimerFunc(500, on_timer, 0);
 	glutReshapeFunc(on_reshape);

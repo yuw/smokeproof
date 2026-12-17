@@ -153,6 +153,30 @@ static struct pair table[] = {
 	{ "stays as the old one", "旧として残ります" },
 	{ "OLD stays the same", "旧は終了するまで" },
 	{ "until the viewer quits", "入れ替わりません" },
+	{ "O: close this panel", "O：このパネルを閉じる" },
+
+	/* The menu bar of the application (macOS). */
+	{ "File", "ファイル" },
+	{ "Open...", "開く…" },
+	{ "Open Recent", "最近使った書類" },
+	{ "Document Information", "文書の情報" },
+	{ "View", "表示" },
+	{ "Compare Versions (O)", "新旧の比較（O）" },
+	{ "Other Version (Tab)", "新旧を切り替える（Tab）" },
+	{ "Page Boxes (B)", "ページボックス（B）" },
+	{ "Annotations (a)", "注釈（a）" },
+	{ "Inspect (D)", "解析（D）" },
+	{ "Outline (o)", "目次（o）" },
+	{ "Interface Settings (s)", "表示の設定（s）" },
+	{ "Actual Size (P)", "原寸で表示（P）" },
+	{ "Fit Width (W)", "幅に合わせる（W）" },
+	{ "Fit Height (H)", "高さに合わせる（H）" },
+	{ "Fit Page (Z)", "ページ全体を表示（Z）" },
+	{ "Fit Window to Page (w)", "ウィンドウをページに合わせる（w）" },
+	{ "Full Screen (f)", "全画面表示（f）" },
+	{ "Window Only (Esc)", "ウィンドウだけに戻す（Esc）" },
+	{ "Help", "ヘルプ" },
+	{ "Keys (F1)", "キー操作の一覧（F1）" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
 	{ "on", "オン" },
@@ -391,7 +415,8 @@ static struct pair table[] = {
 		"L - highlight links\n"
 		"F - highlight form fields\n"
 		"r - reload file\n"
-		"Tab - with the option -O: the version opened first and the present one in turn\n"
+		"Tab - after a reload of a file that has changed: the version opened first and the present one in turn\n"
+		"O - show or hide the panel of the two versions\n"
 		"S - save file (only for PDF)\n"
 		"q - quit\n"
 		"\n"
@@ -474,7 +499,8 @@ static struct pair table[] = {
 		"L - リンクを強調\n"
 		"F - フォームのフィールドを強調\n"
 		"r - ファイルを読み込み直す\n"
-		"Tab - オプション-Oを付けたとき：最初に開いた版と今の版を交互に表示する\n"
+		"Tab - 書き換わったファイルを読み込み直したあと：最初に開いた版と今の版を交互に表示する\n"
+		"O - 新旧の比較のパネルを出す／しまう\n"
 		"S - ファイルを保存（PDFのみ）\n"
 		"q - 終了\n"
 		"\n"

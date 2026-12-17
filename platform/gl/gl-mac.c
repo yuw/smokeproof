@@ -614,6 +614,355 @@ void ui_mac_filter_stderr(void)
 	atexit(end_filter);
 }
 
+/*
+	The viewer as an application of macOS (SmokeProof.app).
+
+	Documents from the Finder: a file that is opened with the application
+	(a double click, a drop on its icon, "open -a") comes as an Apple event,
+	not as an argument. A viewer that has no document yet takes it; one that
+	has a document starts another viewer for it, since a viewer shows one
+	document. The menu bar: what the keys do, where it is looked for in an
+	application. An entry does what its key does. The documents opened
+	lately are the list that macOS keeps for the application.
+*/
+
+#include <mach-o/dyld.h>
+#include <spawn.h>
+#include <limits.h>
+extern char **environ;
+
+#define MSG0(ret, obj, name) (((ret (*)(id, SEL))objc_msgSend)((id)(obj), sel_registerName(name)))
+#define MSG1(ret, obj, name, t1, a1) (((ret (*)(id, SEL, t1))objc_msgSend)((id)(obj), sel_registerName(name), (a1)))
+
+static id ns_string(const char *s)
+{
+	return MSG1(id, objc_getClass("NSString"), "stringWithUTF8String:", const char *, s);
+}
+
+void ui_mac_spawn_viewer(const char *path)
+{
+	char exe[PATH_MAX];
+	uint32_t n = sizeof exe;
+	char *argv[3];
+	pid_t pid;
+	int err;
+
+	/* A fuse: a viewer started by a viewer started by a viewer, and so
+	 * on, is counted, so that a mistake cannot fill the machine with
+	 * viewers. */
+	{
+		const char *was = getenv("SMOKEPROOF_SPAWN_DEPTH");
+		int depth = was ? atoi(was) + 1 : 1;
+		char text[16];
+		if (depth > 16)
+		{
+			fprintf(stderr, "cannot start another viewer: too many started one by another\n");
+			return;
+		}
+		snprintf(text, sizeof text, "%d", depth);
+		setenv("SMOKEPROOF_SPAWN_DEPTH", text, 1);
+	}
+	if (_NSGetExecutablePath(exe, &n) != 0)
+		return;
+	argv[0] = exe;
+	argv[1] = (char *)path;
+	argv[2] = NULL;
+	err = posix_spawn(&pid, exe, NULL, NULL, argv, environ);
+	if (err)
+		fprintf(stderr, "cannot start another viewer: %s\n", strerror(err));
+	/* The count is of the viewers in a line, not of all that this one starts. */
+	{
+		const char *was = getenv("SMOKEPROOF_SPAWN_DEPTH");
+		char text[16];
+		snprintf(text, sizeof text, "%d", was ? atoi(was) - 1 : 0);
+		setenv("SMOKEPROOF_SPAWN_DEPTH", text, 1);
+	}
+}
+
+static id recent_controller(void)
+{
+	Class cls = objc_getClass("NSDocumentController");
+	return cls ? MSG0(id, cls, "sharedDocumentController") : NULL;
+}
+
+/* The document goes into the list of the documents opened lately; not when
+ * the history is kept in a file of its own, as it is in a test. */
+void ui_mac_note_document(const char *path)
+{
+	void *pool;
+	id url, controller;
+
+	if (getenv("SMOKEPROOF_HISTORY"))
+		return;
+	pool = objc_autoreleasePoolPush();
+	controller = recent_controller();
+	url = MSG1(id, objc_getClass("NSURL"), "fileURLWithPath:", id, ns_string(path));
+	if (controller && url)
+		MSG1(void, controller, "noteNewRecentDocumentURL:", id, url);
+	objc_autoreleasePoolPop(pool);
+}
+
+static void app_open_event(id self, SEL _cmd, id event, id reply)
+{
+	id list = MSG1(id, event, "paramDescriptorForKeyword:", unsigned int, 0x2d2d2d2d /* keyDirectObject */);
+	long i, n;
+
+	if (list)
+		list = MSG1(id, list, "coerceToDescriptorType:", unsigned int, 0x6c697374 /* typeAEList */);
+	n = list ? MSG0(long, list, "numberOfItems") : 0;
+	for (i = 1; i <= n; i++)
+	{
+		id item = MSG1(id, list, "descriptorAtIndex:", long, i);
+		id url = item ? MSG0(id, item, "fileURLValue") : NULL;
+		const char *path = url ? MSG0(const char *, url, "fileSystemRepresentation") : NULL;
+		if (path)
+			ui_open_from_system(path);
+	}
+}
+
+static void app_menu_action(id self, SEL _cmd, id sender)
+{
+	ui_menu_command((int)MSG0(long, sender, "tag"));
+}
+
+static void app_open_recent(id self, SEL _cmd, id sender)
+{
+	id path = MSG0(id, sender, "representedObject");
+	if (path)
+		ui_open_from_system(MSG0(const char *, path, "UTF8String"));
+}
+
+static id app_handler = NULL;
+
+static id menu_item(id menu, const char *title, const char *action, const char *key, long tag)
+{
+	id item = MSG0(id, objc_getClass("NSMenuItem"), "alloc");
+	item = ((id (*)(id, SEL, id, SEL, id))objc_msgSend)(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
+		ns_string(title), action ? sel_registerName(action) : NULL, ns_string(key));
+	if (action)
+		MSG1(void, item, "setTarget:", id, app_handler);
+	MSG1(void, item, "setTag:", long, tag);
+	MSG1(void, menu, "addItem:", id, item);
+	return item;
+}
+
+static void menu_separator(id menu)
+{
+	MSG1(void, menu, "addItem:", id, MSG0(id, objc_getClass("NSMenuItem"), "separatorItem"));
+}
+
+static id menu_new(id bar, const char *title, int at)
+{
+	id menu = MSG1(id, MSG0(id, objc_getClass("NSMenu"), "alloc"), "initWithTitle:", id, ns_string(title));
+	id item = MSG0(id, objc_getClass("NSMenuItem"), "alloc");
+	item = ((id (*)(id, SEL, id, SEL, id))objc_msgSend)(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
+		ns_string(title), NULL, ns_string(""));
+	MSG1(void, item, "setSubmenu:", id, menu);
+	if (at < 0)
+		MSG1(void, bar, "addItem:", id, item);
+	else
+		((void (*)(id, SEL, id, long))objc_msgSend)(bar, sel_registerName("insertItem:atIndex:"), item, at);
+	return menu;
+}
+
+/* The documents opened lately, asked for when the menu is opened. */
+static void app_menu_needs_update(id self, SEL _cmd, id menu)
+{
+	id controller = recent_controller();
+	id urls = controller ? MSG0(id, controller, "recentDocumentURLs") : NULL;
+	unsigned long i, n = urls ? MSG0(unsigned long, urls, "count") : 0;
+
+	MSG0(void, menu, "removeAllItems");
+	for (i = 0; i < n; i++)
+	{
+		id url = MSG1(id, urls, "objectAtIndex:", unsigned long, i);
+		id path = MSG0(id, url, "path");
+		id name = MSG0(id, url, "lastPathComponent");
+		id item;
+		if (!path || !name)
+			continue;
+		item = MSG0(id, objc_getClass("NSMenuItem"), "alloc");
+		item = ((id (*)(id, SEL, id, SEL, id))objc_msgSend)(item, sel_registerName("initWithTitle:action:keyEquivalent:"),
+			name, sel_registerName("smokeproofOpenRecent:"), ns_string(""));
+		MSG1(void, item, "setTarget:", id, app_handler);
+		MSG1(void, item, "setRepresentedObject:", id, path);
+		MSG1(void, item, "setToolTip:", id, path);
+		MSG1(void, menu, "addItem:", id, item);
+	}
+	if (n == 0)
+		menu_item(menu, ui_tr("None"), NULL, "", 0);
+}
+
+/* The application of GLUT is its own delegate and does not open files:
+ * it is taught to. That is what macOS asks once the application has
+ * finished launching; the handler of the Apple event is for before. */
+static void app_open_files(id self, SEL _cmd, id app, id names)
+{
+	unsigned long i, n = names ? MSG0(unsigned long, names, "count") : 0;
+	for (i = 0; i < n; i++)
+	{
+		id name = MSG1(id, names, "objectAtIndex:", unsigned long, i);
+		const char *path = name ? MSG0(const char *, name, "fileSystemRepresentation") : NULL;
+		if (path)
+			ui_open_from_system(path);
+	}
+	MSG1(void, app, "replyToOpenOrPrint:", long, 0);
+}
+
+/* Quit from the menu or the Dock: the viewer quits the way it does for its
+ * own key, so that where the reader was is written down, and it asks about
+ * changes that are not saved. */
+static unsigned long app_should_terminate(id self, SEL _cmd, id app)
+{
+	ui_menu_command(UI_MENU_QUIT);
+	return 0; /* NSTerminateCancel: the viewer ends itself */
+}
+
+static void install_open_handler(int with_application)
+{
+	id manager = MSG0(id, objc_getClass("NSAppleEventManager"), "sharedAppleEventManager");
+	if (with_application)
+	{
+		id app = MSG0(id, objc_getClass("NSApplication"), "sharedApplication");
+		id delegate = app ? MSG0(id, app, "delegate") : NULL;
+		if (delegate)
+		{
+			class_addMethod(object_getClass(delegate), sel_registerName("application:openFiles:"), (IMP)app_open_files, "v@:@@");
+			class_replaceMethod(object_getClass(delegate), sel_registerName("applicationShouldTerminate:"), (IMP)app_should_terminate, "Q@:@");
+		}
+	}
+	if (manager && app_handler)
+		((void (*)(id, SEL, id, SEL, unsigned int, unsigned int))objc_msgSend)(manager,
+			sel_registerName("setEventHandler:andSelector:forEventClass:andEventID:"),
+			app_handler, sel_registerName("smokeproofOpen:withReply:"),
+			0x61657674 /* kCoreEventClass */, 0x6f646f63 /* kAEOpenDocuments */);
+}
+
+/* Before the window: the documents the application is started with come
+ * as soon as it listens. */
+void ui_mac_init_app(void)
+{
+	void *pool = objc_autoreleasePoolPush();
+	if (!app_handler)
+	{
+		Class cls = objc_allocateClassPair(objc_getClass("NSObject"), "SmokeProofAppHandler", 0);
+		if (cls)
+		{
+			class_addMethod(cls, sel_registerName("smokeproofOpen:withReply:"), (IMP)app_open_event, "v@:@@");
+			class_addMethod(cls, sel_registerName("smokeproofMenu:"), (IMP)app_menu_action, "v@:@");
+			class_addMethod(cls, sel_registerName("smokeproofOpenRecent:"), (IMP)app_open_recent, "v@:@");
+			class_addMethod(cls, sel_registerName("menuNeedsUpdate:"), (IMP)app_menu_needs_update, "v@:@");
+			objc_registerClassPair(cls);
+			app_handler = MSG0(id, MSG0(id, cls, "alloc"), "init");
+		}
+	}
+	/* The arguments of the command are read by the viewer itself: macOS
+	 * is not to take the name of the document among them for a file that
+	 * the application is asked to open as well. */
+	{
+		id defaults = MSG0(id, objc_getClass("NSUserDefaults"), "standardUserDefaults");
+		id dict = ((id (*)(id, SEL, id, id))objc_msgSend)((id)objc_getClass("NSDictionary"),
+			sel_registerName("dictionaryWithObject:forKey:"), ns_string("NO"), ns_string("NSTreatUnknownArgumentsAsOpen"));
+		if (defaults && dict)
+			MSG1(void, defaults, "registerDefaults:", id, dict);
+	}
+	install_open_handler(0);
+	objc_autoreleasePoolPop(pool);
+}
+
+/* With the window: the menu bar. */
+void ui_mac_init_menus(void)
+{
+	static int done = 0;
+	void *pool;
+	id app, bar, menu, sub, item;
+	const char *act = "smokeproofMenu:";
+	long n;
+
+	install_open_handler(1);
+	if (done || !app_handler)
+		return;
+	done = 1;
+	pool = objc_autoreleasePoolPush();
+	app = MSG0(id, objc_getClass("NSApplication"), "sharedApplication");
+	bar = app ? MSG0(id, app, "mainMenu") : NULL;
+	if (!bar)
+	{
+		objc_autoreleasePoolPop(pool);
+		return;
+	}
+	/* GLUT has a File and an Edit menu, of entries that do nothing here:
+	 * the menus of the viewer take their place. */
+	for (n = MSG0(long, bar, "numberOfItems") - 1; n > 0; n--)
+	{
+		id title = MSG0(id, MSG1(id, bar, "itemAtIndex:", long, n), "title");
+		const char *name = title ? MSG0(const char *, title, "UTF8String") : NULL;
+		if (name && (!strcmp(name, "File") || !strcmp(name, "Edit")))
+			MSG1(void, bar, "removeItemAtIndex:", long, n);
+	}
+	n = MSG0(long, bar, "numberOfItems");
+
+	/* In the menus that GLUT made: the settings are those of the viewer;
+	 * closing the window is quitting, which the File menu has. */
+	if (n > 0)
+	{
+		long k, j;
+		for (k = 0; k < n; k++)
+		{
+			id m = MSG0(id, MSG1(id, bar, "itemAtIndex:", long, k), "submenu");
+			for (j = m ? MSG0(long, m, "numberOfItems") - 1 : -1; j >= 0; j--)
+			{
+				id it = MSG1(id, m, "itemAtIndex:", long, j);
+				id key = MSG0(id, it, "keyEquivalent");
+				const char *c = key ? MSG0(const char *, key, "UTF8String") : "";
+				if (k == 0 && !strcmp(c, ","))
+				{
+					MSG1(void, it, "setTarget:", id, app_handler);
+					MSG1(void, it, "setAction:", SEL, sel_registerName(act));
+					MSG1(void, it, "setTag:", long, 's');
+				}
+				else if (k > 0 && (!strcmp(c, "w") || !strcmp(c, "W")))
+					MSG1(void, m, "removeItemAtIndex:", long, j);
+			}
+		}
+	}
+
+	menu = menu_new(bar, ui_tr("File"), n > 0 ? 1 : -1);
+	menu_item(menu, ui_tr("Open..."), act, "o", UI_MENU_OPEN);
+	sub = MSG1(id, MSG0(id, objc_getClass("NSMenu"), "alloc"), "initWithTitle:", id, ns_string(ui_tr("Open Recent")));
+	MSG1(void, sub, "setDelegate:", id, app_handler);
+	item = menu_item(menu, ui_tr("Open Recent"), NULL, "", 0);
+	MSG1(void, item, "setSubmenu:", id, sub);
+	menu_separator(menu);
+	menu_item(menu, ui_tr("Reload"), act, "r", 'r');
+	menu_item(menu, ui_tr("Document Information"), act, "i", 'i');
+	menu_separator(menu);
+	menu_item(menu, ui_tr("Close"), act, "w", UI_MENU_QUIT);
+
+	menu = menu_new(bar, ui_tr("View"), n > 0 ? 2 : -1);
+	menu_item(menu, ui_tr("Compare Versions (O)"), act, "", 'O');
+	menu_item(menu, ui_tr("Other Version (Tab)"), act, "", KEY_TAB);
+	menu_separator(menu);
+	menu_item(menu, ui_tr("Page Boxes (B)"), act, "", 'B');
+	menu_item(menu, ui_tr("Annotations (a)"), act, "", 'a');
+	menu_item(menu, ui_tr("Inspect (D)"), act, "", 'D');
+	menu_item(menu, ui_tr("Outline (o)"), act, "", 'o');
+	menu_item(menu, ui_tr("Interface Settings (s)"), act, "", 's');
+	menu_separator(menu);
+	menu_item(menu, ui_tr("Actual Size (P)"), act, "", 'P');
+	menu_item(menu, ui_tr("Fit Width (W)"), act, "", 'W');
+	menu_item(menu, ui_tr("Fit Height (H)"), act, "", 'H');
+	menu_item(menu, ui_tr("Fit Page (Z)"), act, "", 'Z');
+	menu_item(menu, ui_tr("Fit Window to Page (w)"), act, "", 'w');
+	menu_item(menu, ui_tr("Full Screen (f)"), act, "", 'f');
+	menu_separator(menu);
+	menu_item(menu, ui_tr("Window Only (Esc)"), act, "", KEY_ESCAPE);
+
+	menu = menu_new(bar, ui_tr("Help"), -1);
+	menu_item(menu, ui_tr("Keys (F1)"), act, "", KEY_F1);
+	objc_autoreleasePoolPop(pool);
+}
+
 #else
 
 void ui_mac_init_input(void)
@@ -625,6 +974,22 @@ void ui_mac_discard_marked_text(void)
 }
 
 void ui_mac_filter_stderr(void)
+{
+}
+
+void ui_mac_init_app(void)
+{
+}
+
+void ui_mac_init_menus(void)
+{
+}
+
+void ui_mac_note_document(const char *path)
+{
+}
+
+void ui_mac_spawn_viewer(const char *path)
 {
 }
 

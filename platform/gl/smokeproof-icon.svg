@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SmokeProof: the icon of the application. Two versions of a page, the old
+     one (orange) behind the new one (blue), as the viewer shows them in turn.
+     Made into SmokeProof.icns by "make app-icon". -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="#1d1d20"/>
+  <rect x="104" y="104" width="816" height="816" rx="181" ry="181" fill="none" stroke="#3a3a40" stroke-width="8"/>
+  <!-- the old version -->
+  <rect x="250" y="236" width="390" height="552" rx="14" ry="14" fill="#f0a020"/>
+  <!-- the new version -->
+  <rect x="384" y="236" width="390" height="552" rx="14" ry="14" fill="#58b0f0"/>
+  <!-- where the two lie over each other: the page itself -->
+  <rect x="384" y="236" width="256" height="552" fill="#f4f4f0"/>
+  <g fill="#1d1d20">
+    <rect x="416" y="300" width="192" height="22"/>
+    <rect x="416" y="352" width="192" height="22"/>
+    <rect x="416" y="404" width="192" height="22"/>
+    <rect x="416" y="456" width="192" height="22"/>
+    <rect x="416" y="508" width="192" height="22"/>
+    <rect x="416" y="560" width="192" height="22"/>
+    <rect x="416" y="612" width="192" height="22"/>
+    <rect x="416" y="664" width="120" height="22"/>
+  </g>
+  <!-- what has moved -->
+  <g fill="#1d1d20" opacity="0.55">
+    <rect x="282" y="456" width="70" height="22"/>
+    <rect x="672" y="508" width="70" height="22"/>
+  </g>
+</svg>

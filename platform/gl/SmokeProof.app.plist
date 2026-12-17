@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SmokeProof: the Info.plist of SmokeProof.app ("make app" puts the version
+     in). The viewer by itself carries platform/gl/Info.plist. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>SmokeProof</string>
+	<key>CFBundleDisplayName</key>
+	<string>SmokeProof</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.yuw.smokeproof</string>
+	<key>CFBundleExecutable</key>
+	<string>SmokeProof</string>
+	<key>CFBundleIconFile</key>
+	<string>SmokeProof</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>SmokeProof is a modified version of MuPDF. GNU Affero General Public License, version 3 or later. https://github.com/yuw/smokeproof</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>10.13</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>PDF document</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Document</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>org.idpf.epub-container</string>
+				<string>public.svg-image</string>
+				<string>public.png</string>
+				<string>public.jpeg</string>
+				<string>public.tiff</string>
+			</array>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>xps</string>
+				<string>oxps</string>
+				<string>cbz</string>
+				<string>fb2</string>
+				<string>mobi</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

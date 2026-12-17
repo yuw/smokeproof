@@ -21,6 +21,51 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.4.0
+
+2026-12-17
+
+	* The viewer is also an application of macOS, SmokeProof.app: the
+	same program with an Info.plist that says which documents it opens,
+	an icon, and a menu bar (platform/gl/gl-mac.c,
+	platform/gl/SmokeProof.app.plist, platform/gl/SmokeProof.icns,
+	drawn in platform/gl/smokeproof-icon.svg; "make app", "make
+	install-app", "make app-icon"). A document that macOS asks the
+	application to open (the Finder, a drop on the icon, "open -a") is
+	taken by a viewer that has none; a viewer that has one starts
+	another viewer for it, so each document has a process of its own.
+	The menu bar has File (Open..., Open Recent, Reload, Document
+	Information, Close), View (the panels and the ways to fit the page)
+	and Help, in place of the File and Edit menus of GLUT, whose
+	entries did nothing; an entry does what its key does. Quit and
+	Close quit the way q does, so the place in the document is written
+	down. The documents opened are put in the list that macOS keeps
+	for the application (not when SMOKEPROOF_HISTORY is set). The name
+	of the document on the command line is not taken by macOS for a
+	file to open as well (NSTreatUnknownArgumentsAsOpen), and a viewer
+	does not open the document it shows a second time; the viewers
+	started one by another are counted (SMOKEPROOF_SPAWN_DEPTH) and no
+	more than 16 are started in a line.
+
+	* The two versions are compared without an option. The viewer keeps
+	a copy of the file as it is opened among its cached files
+	(opened-first-PID; on APFS a clone, which takes no room on the disk
+	until the file is written again), and opens it as the old version
+	when a reload finds that the file has changed. The file is no
+	longer read whole into memory, as it was with -O. Tab shows the
+	two versions in turn whenever there is an old one, and brings the
+	panel of the two versions with it. The new key O shows and hides
+	the panel; whether it is shown is kept in the settings file
+	(compare=). The option -O and SMOKEPROOF_COMPARE=1 now show the
+	panel from the start. The copy is removed when the viewer quits,
+	also when it is ended by SIGTERM or SIGINT, and a copy left behind
+	is removed by the next viewer.
+
+	* A document chosen in the dialog of the viewer, or handed to the
+	application, is made to fit the screen when its page is larger, as
+	one named on the command line is.
+
+
 List of changes in SmokeProof 0.3.15
 
 2026-12-17

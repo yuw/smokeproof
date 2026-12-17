@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.15 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.4.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -176,7 +176,7 @@ Started without a document, it shows a file browser.
 | `-r dpi` | Resolution to show the pages at |
 | `-b box` | Outline page boxes from the start: `all`, `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` or `MediaBox` |
 | `-P` | Start with the page at its actual size, as the `P` key does |
-| `-O` | Keep the version that is opened, to compare with: after `r` on a file that has changed, `Tab` shows that old version and the new one in turn, and a panel on the right says which. The old version stays the one the viewer was started with, however often the file is reloaded. The file is then read whole into memory when it is opened (see below) |
+| `-O` | Show the panel of the two versions from the start (key `O`). The versions are compared without it as well: see `Tab` |
 | `-D ppi` | The resolution of the screen in pixels per inch, for the actual size, when you have measured it |
 | `-c profile` | ICC profile of the display |
 | `-A level` | Anti-aliasing level: 0 (none) to 8; 9 and 10 turn smoothing off and paint a pixel when its center, or any part of it, is covered |
@@ -320,7 +320,8 @@ whatever the input method is.
 | `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
 | `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are |
-| `Tab` | With the option `-O`: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, there as long as the viewer runs, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. Costs memory: the size of the file for each of the two versions, what the old document has loaded, and one picture of a page |
+| `Tab` | After `r` on a file that has changed: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, which comes with the first `Tab`, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. No option is needed (up to 0.3.15 it was `-O`): the viewer keeps a copy of the file as it is opened, among its cached files (see The old version below), and opens it only when a reload finds the file changed |
+| `O` | Show or hide the panel of the two versions. Hiding it goes back to the new version. Whether it is shown is remembered in the settings file |
 | `S` | Save (PDF only) |
 | `q` | Quit |
 | `<`, `>`, *n* `<` | Smaller and larger font, in e-books; set its size to *n* |
@@ -356,9 +357,62 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `SMOKEPROOF_LANG_DEBUG=1` | Say on standard error which texts of the interface have no Japanese translation yet (`untranslated: ...`), as they are shown |
 | `SMOKEPROOF_TIME_DEBUG=1` | Say on standard error how long the steps of opening, reloading and drawing take, and what every frame is drawn with |
-| `SMOKEPROOF_COMPARE=1` | The same as the option `-O`: keep the version that is opened, for `Tab` |
+| `SMOKEPROOF_COMPARE=1` | The same as the option `-O`: show the panel of the two versions from the start |
+| `SMOKEPROOF_SPAWN_DEPTH` | Set by the viewer itself, macOS: how many viewers have started one another in a line (a second document is opened by another viewer). Past 16 no further viewer is started, so that a mistake cannot fill the machine with viewers |
 | `SMOKEPROOF_HISTORY` | The file in which the places last read are kept, in place of `.smokeproof.history` in the home directory (in `$XDG_CACHE_HOME`, if that is set). As long as that file is not there, the viewer starts from `.mupdf.history`, the file of MuPDF's viewer, which was used up to 0.3.10; it does not write to it |
 | `BROWSER` | The program that opens the links that leave the document |
+
+### The old version
+
+To show the version that was opened first after the file has been written
+again, the viewer keeps a copy of the file as it is opened:
+`opened-first-`*process id* in `~/.cache/smokeproof` (in
+`$XDG_CACHE_HOME/smokeproof`, if that is set), beside the accelerator files.
+On APFS, the file system of macOS, the copy is a clone: it takes no room on
+the disk until the file is written again, and from then on the size of the
+old file. On other file systems, and on other platforms, it is an ordinary
+copy, made when the file is opened. The copy is removed when the viewer
+quits; one that was left behind, by a viewer that did not quit in the
+ordinary way, is removed by the next viewer that starts. The old version is
+opened from the copy only when a reload finds that the file has changed, so
+a viewer that is not used to compare pays nothing else for it.
+
+## The application (macOS)
+
+The viewer is also an application, `SmokeProof.app`: the same program, with
+an icon and a menu bar. It is one application for looking at a document and
+for comparing versions: there is nothing to choose when it is started.
+
+- **Opening.** A document is opened with the application from the Finder
+  ("Open With"), by a drop on its icon, with `open -a SmokeProof file.pdf`,
+  or from File > Open... (Command+O) and File > Open Recent. Started without
+  a document, it asks for one. It does not make itself the default
+  application for PDF.
+- **One document, one viewer.** Each document is shown by a viewer of its
+  own, a process of its own: a second document starts another one, so the
+  Dock shows an icon for each.
+- **The menu bar.** File: Open..., Open Recent, Reload (Command+R), Document
+  Information (Command+I), Close (Command+W). View: the panels and the ways
+  to fit the page, each with its key in its name. Help: the keys (F1). An
+  entry does what its key does. Settings... (Command+,) is the panel of key
+  `s`. Quit (Command+Q) and Close quit the way `q` does.
+- **Open Recent** is the list that macOS keeps for the application, so it is
+  also in the menu of the icon in the Dock. A viewer whose history is kept
+  in a file of its own (`SMOKEPROOF_HISTORY`) adds nothing to it.
+- **The commands are the same program.** `smokeproof` and `smokeproof-gl`
+  take the options above; the application takes its settings from the
+  settings file.
+
+Homebrew builds the application and puts it in
+`$(brew --prefix smokeproof)/SmokeProof.app`. To have it among the
+applications:
+
+```sh
+ln -sfn "$(brew --prefix smokeproof)/SmokeProof.app" /Applications/SmokeProof.app
+```
+
+It is built on the machine, not downloaded, so it is not signed with a
+developer's certificate and does not need to be.
 
 ## Version
 
@@ -367,7 +421,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.15 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.4.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in
@@ -389,6 +443,9 @@ To update:
 brew update
 brew upgrade smokeproof
 ```
+
+The viewer is also installed as an application, `SmokeProof.app` (see The
+application above).
 
 SmokeProof can be installed next to Homebrew's `mupdf`: the two do not share any
 command name. The library and headers are not linked into the Homebrew prefix;
@@ -421,6 +478,13 @@ installs the three, and `make man` writes the manual pages, `sptool.1`,
 `sptool-draw.1`, `smokeproof.1` and so on, to `build/man` (it needs pandoc).
 The library and its headers keep MuPDF's names, `libmupdf` and
 `include/mupdf`, because they are MuPDF's interface.
+
+`make build=release USE_SYSTEM_GLUT=yes app` makes the application,
+`build/release/SmokeProof.app` (see The application above), from the viewer,
+`platform/gl/SmokeProof.app.plist` and the icon `platform/gl/SmokeProof.icns`;
+`make ... appdir=/some/where install-app` copies it. The icon is drawn in
+`platform/gl/smokeproof-icon.svg`; `make app-icon` makes the `.icns` from it
+again, with `sptool`, `sips` and `iconutil`.
 
 On Windows, the Visual Studio solution `platform/win32/mupdf.sln` builds
 `sptool.exe` and `smokeproof-gl.exe`, from the projects `mutool` and

@@ -21,6 +21,9 @@
 // CA 94129, USA, for further information.
 
 #include "gl-app.h"
+#ifdef __APPLE__
+#include <sys/clonefile.h>
+#endif
 #include "mupdf/smokeproof.h"
 #include "mupdf/smokeproof-inspect.h"
 
@@ -46,9 +49,13 @@
 #include <sys/stat.h> /* for mkdir */
 #include <unistd.h> /* for getcwd */
 #include <spawn.h> /* for posix_spawn */
+#include <dirent.h>
+#include <errno.h>
 extern char **environ; /* see environ (7) */
 #else
 #include <direct.h> /* for getcwd */
+#include <process.h> /* for _getpid */
+#include <sys/stat.h>
 #endif
 
 #ifdef __APPLE__
@@ -234,21 +241,23 @@ static int number = 0;
 static fz_pixmap *page_contents = NULL;
 static struct texture page_tex = { 0 };
 
-/* SmokeProof: the version that was opened first, to compare with (option
- * -O). Tab shows it in place of the present one, and the present one again,
- * so that what has moved is seen to move. It stays the version that the
- * viewer was started with, however often the file is reloaded: to compare
- * with another, the viewer is started again. For that the document is not read
- * from its file as it is needed, but from the bytes of the file, read whole
- * when it is opened: a file that is written again under the same name takes
- * the contents away from under a document that reads it. The memory this
- * takes is the size of the file, twice once the file has changed, and
- * one picture of a page; so it is asked for, and not what the viewer does
- * by itself. Which of the two is shown is said by a panel on the right
- * (do_compare_panel), not over the page. */
-static int keep_before = 0;
-static fz_buffer *doc_bytes = NULL; /* the file, as the present document was read from it */
-static fz_buffer *pending_bytes = NULL; /* read already, for load_document to open */
+/* SmokeProof: the version that was opened first, to compare with. Tab shows
+ * it in place of the present one, and the present one again, so that what has
+ * moved is seen to move. It stays the version that the viewer was started
+ * with, however often the file is reloaded: to compare with another, the
+ * viewer is started again. A file that is written again under the same name
+ * takes the contents away from under a document that reads it, so a copy of
+ * the file is made when it is opened (first_copy_make), among the cached
+ * files: on APFS a clone, which takes no room on the disk until the file is
+ * written again, and then the size of the old file, until the viewer quits.
+ * The copy is opened as a document only when a reload finds that the file
+ * has changed, so nothing is paid for it by who does not compare. Which of
+ * the two is shown is said by a panel on the right (do_compare_panel, key O
+ * or the option -O), not over the page. */
+static int showcompare = 0; /* the panel of the two versions is shown */
+static char first_path[PATH_MAX]; /* the copy of the file as it was opened; "" if none */
+static int64_t first_size = -1; /* the file when it was copied: its size, */
+static int64_t first_mtime = 0; /* and when it was last written */
 static fz_document *before_doc = NULL;
 static struct texture before_tex = { 0 };
 static int before_state = 0; /* 0: to be drawn; 1: drawn; -1: no such page */
@@ -303,6 +312,7 @@ static void close_boxes(void);
 static void toggle_prefs(void);
 static void close_prefs(void);
 static void load_settings(void);
+static void save_settings(void);
 int showannotate = 0;
 static int showinspect = 0;
 static int showprefs = 0; /* SmokeProof: the settings of the interface */
@@ -700,7 +710,8 @@ static char *help_dialog_text =
 	"L - highlight links\n"
 	"F - highlight form fields\n"
 	"r - reload file\n"
-	"Tab - with the option -O: the version opened first and the present one in turn\n"
+	"Tab - after a reload of a file that has changed: the version opened first and the present one in turn\n"
+	"O - show or hide the panel of the two versions\n"
 	"S - save file (only for PDF)\n"
 	"q - quit\n"
 	"\n"
@@ -1976,7 +1987,7 @@ static void shrinkwrap(void)
 #endif
 	boxes_grown = showboxes ? boxes_w : 0;
 	w += boxes_grown;
-	compare_grown = keep_before ? compare_w : 0;
+	compare_grown = showcompare ? compare_w : 0;
 	w += compare_grown;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
@@ -2118,6 +2129,213 @@ static void need_outline(void)
 	}
 }
 
+/*
+	SmokeProof: the copy of the file as it was opened, for the old version.
+	It is named after this process, so that a copy left behind by a viewer
+	that did not quit in the ordinary way is known and removed by the next.
+*/
+
+#define FIRST_PREFIX "opened-first-"
+
+static void first_copy_remove(void)
+{
+	if (first_path[0])
+	{
+#ifdef _WIN32
+		fz_remove_utf8(first_path);
+#else
+		remove(first_path);
+#endif
+		first_path[0] = 0;
+	}
+}
+
+#ifndef _WIN32
+static void first_copy_sweep(const char *path)
+{
+	char dirname[PATH_MAX];
+	char old[PATH_MAX];
+	DIR *dir;
+	struct dirent *ent;
+
+	fz_dirname(dirname, path, sizeof dirname);
+	dir = opendir(dirname);
+	if (!dir)
+		return;
+	while ((ent = readdir(dir)) != NULL)
+	{
+		long pid;
+		if (strncmp(ent->d_name, FIRST_PREFIX, strlen(FIRST_PREFIX)))
+			continue;
+		pid = atol(ent->d_name + strlen(FIRST_PREFIX));
+		if (pid <= 0 || pid == (long)getpid())
+			continue;
+		if (kill((pid_t)pid, 0) == 0 || errno != ESRCH)
+			continue; /* that viewer is still running */
+		fz_snprintf(old, sizeof old, "%s/%s", dirname, ent->d_name);
+		remove(old);
+	}
+	closedir(dir);
+}
+#endif
+
+static int64_t file_size_of(const char *path)
+{
+#ifdef _WIN32
+	struct _stat64 st;
+	wchar_t *w = fz_wchar_from_utf8(path);
+	int e = w ? _wstat64(w, &st) : -1;
+	free(w);
+	return e ? -1 : (int64_t)st.st_size;
+#else
+	struct stat st;
+	return stat(path, &st) ? -1 : (int64_t)st.st_size;
+#endif
+}
+
+static void first_copy_make(void)
+{
+	char name[64];
+	const char *ext;
+	int ok = 0, cloned = 0;
+
+	if (first_path[0] || !doc)
+		return;
+	ext = strrchr(filename, '.');
+	if (!ext || strlen(ext) > 12 || strchr(ext, '/') || strchr(ext, '\\'))
+		ext = "";
+#ifdef _WIN32
+	fz_snprintf(name, sizeof name, FIRST_PREFIX "%d%s", (int)_getpid(), ext);
+#else
+	fz_snprintf(name, sizeof name, FIRST_PREFIX "%d%s", (int)getpid(), ext);
+#endif
+	{
+		/* Beside the accelerators, under its own name. */
+		char accel[PATH_MAX], dirname[PATH_MAX], any[] = "x";
+		if (!convert_to_accel_path(accel, any, sizeof accel, 1))
+			return;
+		fz_dirname(dirname, accel, sizeof dirname);
+		fz_snprintf(first_path, sizeof first_path, "%s/%s", dirname, name);
+	}
+#ifndef _WIN32
+	first_copy_sweep(first_path);
+	remove(first_path);
+#endif
+	first_size = file_size_of(filename);
+	first_mtime = fz_stat_mtime(filename);
+#ifdef __APPLE__
+	/* A clone shares the blocks of the file until one of the two is written. */
+	if (clonefile(filename, first_path, 0) == 0)
+		ok = cloned = 1;
+#endif
+	if (!ok)
+	{
+		fz_buffer *bytes = NULL;
+		fz_var(bytes);
+		fz_try(ctx)
+		{
+			bytes = fz_read_file(ctx, filename);
+			fz_save_buffer(ctx, bytes, first_path);
+			ok = 1;
+		}
+		fz_always(ctx)
+			fz_drop_buffer(ctx, bytes);
+		fz_catch(ctx)
+			fz_report_error(ctx);
+	}
+	if (!ok)
+	{
+		fz_warn(ctx, "cannot keep a copy of the file as it is opened: no old version to compare with");
+		first_copy_remove();
+	}
+	if (time_debugging())
+		fprintf(stderr, "time: the copy of the file as opened: %s%s\n", ok ? first_path : "none", cloned ? " (a clone)" : "");
+}
+
+/* Has the file changed since it was opened? */
+static int first_differs(void)
+{
+	fz_stream *a = NULL, *b = NULL;
+	unsigned char *abuf = NULL, *bbuf = NULL;
+	enum { CHUNK = 1 << 16 };
+	int differs = 0;
+
+	if (!first_path[0])
+		return 0;
+	if (file_size_of(filename) != first_size)
+		return 1;
+	if (fz_stat_mtime(filename) == first_mtime)
+		return 0;
+
+	fz_var(a);
+	fz_var(b);
+	fz_var(abuf);
+	fz_var(bbuf);
+	fz_try(ctx)
+	{
+		abuf = fz_malloc(ctx, CHUNK);
+		bbuf = fz_malloc(ctx, CHUNK);
+		a = fz_open_file(ctx, filename);
+		b = fz_open_file(ctx, first_path);
+		for (;;)
+		{
+			size_t na = fz_read(ctx, a, abuf, CHUNK);
+			size_t nb = fz_read(ctx, b, bbuf, CHUNK);
+			if (na != nb || memcmp(abuf, bbuf, na))
+			{
+				differs = 1;
+				break;
+			}
+			if (na == 0)
+				break;
+		}
+	}
+	fz_always(ctx)
+	{
+		fz_drop_stream(ctx, a);
+		fz_drop_stream(ctx, b);
+		fz_free(ctx, abuf);
+		fz_free(ctx, bbuf);
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		differs = 0;
+	}
+	if (!differs)
+		first_mtime = fz_stat_mtime(filename); /* written again with the same contents */
+	return differs;
+}
+
+/* The copy, opened as the old version. */
+static void first_open(void)
+{
+	fz_document *old = NULL;
+	int t0 = glutGet(GLUT_ELAPSED_TIME);
+
+	if (before_doc || !first_path[0])
+		return;
+	fz_var(old);
+	fz_try(ctx)
+	{
+		old = fz_open_document(ctx, first_path);
+		if (fz_needs_password(ctx, old) && !fz_authenticate_password(ctx, old, password))
+			fz_throw(ctx, FZ_ERROR_ARGUMENT, "the old version needs another password");
+		fz_style_document(ctx, old, layout_use_css & 1, (layout_use_css & 2) ? layout_css_data : NULL);
+		fz_layout_document(ctx, old, layout_w, layout_h, layout_em);
+		before_doc = old;
+		before_state = 0;
+	}
+	fz_catch(ctx)
+	{
+		fz_drop_document(ctx, old);
+		fz_report_error(ctx);
+		fz_warn(ctx, "cannot open the version that was opened first");
+	}
+	if (time_debugging())
+		fprintf(stderr, "time: the version opened first: %s in %d ms\n", before_doc ? "opened" : "not opened", glutGet(GLUT_ELAPSED_TIME) - t0);
+}
+
 static int reloading = 0; /* load_document is reading the same file again */
 static int open_t[7];
 static int page_map_due = 0; /* when to make the table of the pages; 0: made, or none to make */
@@ -2186,33 +2404,12 @@ static void load_document(void)
 		trace_action("doc = Document.openDocument(%q);\n", filename);
 
 	open_t[0] = glutGet(GLUT_ELAPSED_TIME);
-	if (keep_before)
+	doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
+	if (!reloading)
 	{
-		fz_buffer *bytes = pending_bytes;
-		fz_stream *stm = NULL;
-		pending_bytes = NULL;
-		fz_var(bytes);
-		fz_var(stm);
-		fz_try(ctx)
-		{
-			if (!bytes)
-				bytes = fz_read_file(ctx, filename);
-			stm = fz_open_buffer(ctx, bytes);
-			doc = fz_open_accelerated_document_with_stream_and_dir(ctx, filename, stm, NULL, dir);
-		}
-		fz_always(ctx)
-			fz_drop_stream(ctx, stm);
-		fz_catch(ctx)
-		{
-			fz_drop_buffer(ctx, bytes);
-			fz_drop_archive(ctx, dir);
-			fz_rethrow(ctx);
-		}
-		fz_drop_buffer(ctx, doc_bytes);
-		doc_bytes = bytes;
+		first_copy_make();
+		ui_mac_note_document(filename);
 	}
-	else
-		doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
 	open_t[1] = glutGet(GLUT_ELAPSED_TIME);
 	fz_drop_archive(ctx, dir);
 	pdf = pdf_specifics(ctx, doc);
@@ -2425,7 +2622,7 @@ void ui_idle_work(void)
 void reload_document(void)
 {
 	int t1, t2, t3;
-	fz_document *was_doc = NULL;
+	int changed = 0;
 	/* SmokeProof: the place in the document, the history and the marks are
 	 * in memory and stay there: the history file is neither written nor
 	 * read again (it is read and written whole, and may be large), and no
@@ -2443,27 +2640,11 @@ void reload_document(void)
 		fzpage = NULL;
 		page = NULL;
 	}
-	/* The document that was opened first is kept when the file has changed
-	 * for the first time, and then stays: later reloads change the present
-	 * version only. (A reload of the same bytes before that has replaced
-	 * the document by one that is the same.) */
-	if (keep_before && !before_doc && doc && doc_bytes)
-	{
-		fz_drop_buffer(ctx, pending_bytes);
-		pending_bytes = NULL;
-		fz_try(ctx)
-			pending_bytes = fz_read_file(ctx, filename);
-		fz_catch(ctx)
-			pending_bytes = NULL; /* load_document will say what is wrong */
-		if (pending_bytes)
-		{
-			unsigned char *a, *b;
-			size_t na = fz_buffer_storage(ctx, pending_bytes, &a);
-			size_t nb = fz_buffer_storage(ctx, doc_bytes, &b);
-			if (na != nb || memcmp(a, b, na))
-				was_doc = fz_keep_document(ctx, doc);
-		}
-	}
+	/* The copy of the file as it was opened becomes the old version when
+	 * the file has changed for the first time, and then stays: later
+	 * reloads change the present version only. */
+	if (!before_doc && doc)
+		changed = first_differs();
 
 	t1 = glutGet(GLUT_ELAPSED_TIME);
 	reloading = 1;
@@ -2472,13 +2653,8 @@ void reload_document(void)
 	fz_always(ctx)
 	{
 		reloading = 0;
-		if (was_doc && doc)
-		{
-			before_doc = was_doc;
-			before_state = 0;
-		}
-		else
-			fz_drop_document(ctx, was_doc);
+		if (changed && doc)
+			first_open();
 		if (!doc && old_page)
 		{
 			/* The file could not be opened (it may be half written):
@@ -4085,10 +4261,22 @@ static void do_app(void)
 			break;
 		case KEY_TAB:
 			/* SmokeProof: the version opened first and the
-			 * present one in turn (with -O, after a reload of a
-			 * file that has changed). */
-			if (keep_before && before_doc)
+			 * present one in turn (after a reload of a file
+			 * that has changed). The panel says which of them
+			 * the page is, so it comes with it. */
+			if (before_doc)
+			{
+				showcompare = 1;
 				showbefore = !showbefore;
+			}
+			break;
+		case 'O':
+			/* The panel of the two versions. Without it the
+			 * page is the present version. */
+			showcompare = !showcompare;
+			if (!showcompare)
+				showbefore = 0;
+			save_settings();
 			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
 		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
@@ -4696,6 +4884,7 @@ static void save_settings(void)
 	fprintf(f, "# SmokeProof: the settings of the interface. Written by the viewer (key s).\n");
 	fprintf(f, "theme=%s\n", ui_theme_is_light() ? "light" : "dark");
 	fprintf(f, "font-size=%d\n", ui_font_size());
+	fprintf(f, "compare=%d\n", showcompare);
 	for (k = 0; k < 2; k++)
 		if (ui_font_path(k))
 			fprintf(f, "%s=%s\t%s\n", k ? "font-ja" : "font", ui_font_path(k), ui_font_ps(k) ? ui_font_ps(k) : "");
@@ -4724,6 +4913,8 @@ static void load_settings(void)
 			ui_set_theme(!strcmp(val, "light"));
 		else if (!strcmp(line, "font-size"))
 			ui_set_font_size(atoi(val));
+		else if (!strcmp(line, "compare"))
+			showcompare = atoi(val) != 0;
 		else if (!strcmp(line, "font") || !strcmp(line, "font-ja"))
 		{
 			ps = strchr(val, '\t');
@@ -4994,14 +5185,14 @@ static void do_boxes_panel(void)
 }
 
 /*
-	SmokeProof: the panel of the two versions, with the option -O. It stands
-	on the right as long as the viewer runs, so that it is plain that the
-	versions are being compared, and says which of them the page is: nothing
-	is written over the page itself. The window is wider by it.
+	SmokeProof: the panel of the two versions (key O, or the option -O). It
+	stands on the right, so that it is plain that the versions are being
+	compared, and says which of them the page is: nothing is written over
+	the page itself. The window is wider by it.
 */
 static void compare_fit_window(void)
 {
-	int want = keep_before ? compare_w : 0;
+	int want = showcompare ? compare_w : 0;
 	int x, y, w, h, over;
 
 	if (want == compare_grown)
@@ -5087,6 +5278,8 @@ static void do_compare_panel(void)
 		ui_label("%s", ui_tr("the version opened now"));
 		ui_label("%s", ui_tr("stays as the old one"));
 	}
+	ui_spacer();
+	ui_label("%s", ui_tr("O: close this panel"));
 
 	ui_panel_end();
 }
@@ -5475,7 +5668,7 @@ void do_main(void)
 
 	/* SmokeProof: the two versions, outermost on the right. */
 	compare_fit_window();
-	if (keep_before)
+	if (showcompare)
 		do_compare_panel();
 
 	if (showinspect)
@@ -5551,7 +5744,7 @@ void do_main(void)
 		fprintf(stderr, "time:   canvas %d,%d %d x %d, page at %d,%d, panel %d high, grown %d x %d%s\n",
 			canvas_x, canvas_y, canvas_w, canvas_h, dbg_page_x, dbg_page_y, right_panel.content_h,
 			inspect_grown, panel_grown_h, win_waiting() ? ", waiting" : "");
-	if (time_debugging() && keep_before)
+	if (time_debugging() && showcompare)
 		fprintf(stderr, "time:   shown: %s\n", showbefore && before_doc ? (before_state > 0 ? "the version opened first" : "no such page in the version opened first") : "the present version");
 
 	if (pdf)
@@ -5650,7 +5843,7 @@ static void usage(const char *argv0)
 	fprintf(stderr, "\t-Y -\tset the UI scaling factor\n");
 	fprintf(stderr, "\t-P\tshow the page at its actual size, as large as on paper\n");
 	fprintf(stderr, "\t-D -\tthe resolution of the screen in pixels per inch, for -P, if measured\n");
-	fprintf(stderr, "\t-O\tkeep the version that is opened, to compare: after a reload, Tab shows it and the present one in turn (SMOKEPROOF_COMPARE=1 does the same)\n");
+	fprintf(stderr, "\t-O\tshow the panel of the two versions from the start (key O; SMOKEPROOF_COMPARE=1 does the same): after a reload of a file that has changed, Tab shows the version opened first and the present one in turn\n");
 	fprintf(stderr, "\t-L -\tlanguage of the interface: ja or en (default: Japanese in a Japanese environment, else English)\n");
 	fprintf(stderr, "\t-R -\tenable reflow and set the text extraction options\n");
 	fprintf(stderr, "\t--external-access\tallow access to directory containing file for external resources\n");
@@ -5670,9 +5863,86 @@ static int document_filter(const char *fname)
 	return !!fz_recognize_document(ctx, fname);
 }
 
+/* SmokeProof: a page larger than the screen is made to fit it, as it is when
+ * the viewer is started with the name of a document. */
+static void fit_first_page_to_screen(void)
+{
+	float sx = 1, sy = 1;
+	fz_irect area;
+
+	if (!fzpage)
+		return;
+	if (screen_w > 0 && page_tex.w > screen_w)
+		sx = (float)screen_w / page_tex.w;
+	if (screen_h > 0 && page_tex.h > screen_h)
+		sy = (float)screen_h / page_tex.h;
+	if (sy < sx)
+		sx = sy;
+	if (sx >= 1)
+		return;
+	currentzoom *= sx;
+	oldzoom = currentzoom;
+	page_bounds = fz_bound_page_box(ctx, fzpage, currentbox);
+	transform_page();
+	area = fz_irect_from_rect(draw_page_bounds);
+	page_tex.w = area.x1 - area.x0;
+	page_tex.h = area.y1 - area.y0;
+}
+
+/* SmokeProof: a document that macOS asks the viewer to open (gl-mac.c). The
+ * viewer that has none yet takes it, in place of the one it is asking for;
+ * otherwise another viewer is started for it. */
+static char open_pending[PATH_MAX];
+
+void ui_open_from_system(const char *path)
+{
+	char asked[PATH_MAX], have[PATH_MAX];
+
+	if (!doc && !filename[0] && !open_pending[0] && ui.dialog)
+	{
+		fz_strlcpy(open_pending, path, sizeof open_pending);
+		ui_invalidate();
+		return;
+	}
+	/* The document that this viewer shows, or is about to show, is not
+	 * opened a second time. */
+	if (fz_realpath(path, asked))
+	{
+		if (filename[0] && fz_realpath(filename, have) && !strcmp(asked, have))
+			return;
+		if (open_pending[0] && fz_realpath(open_pending, have) && !strcmp(asked, have))
+			return;
+	}
+	ui_mac_spawn_viewer(path);
+}
+
+/* An entry of the menu bar: what its key does. */
+void ui_menu_command(int command)
+{
+	if (command == UI_MENU_OPEN)
+		ui_mac_spawn_viewer(NULL);
+	else if (command == UI_MENU_QUIT)
+	{
+		if (doc && !ui.dialog)
+			quit();
+		else if (ui.dialog != quit_dialog)
+			glutLeaveMainLoop();
+		ui_invalidate();
+	}
+	else if (command > 0 && doc && !ui.dialog && !ui.focus)
+		ui_unicode_key(command);
+}
+
 static void do_open_document_dialog(void)
 {
-	if (ui_open_file(filename, "Select a document to open:"))
+	int chosen = 0;
+	if (open_pending[0])
+	{
+		fz_strlcpy(filename, open_pending, sizeof filename);
+		open_pending[0] = 0;
+		chosen = 1;
+	}
+	if (chosen || ui_open_file(filename, "Select a document to open:"))
 	{
 		ui.dialog = NULL;
 		if (filename[0] == 0)
@@ -5685,6 +5955,7 @@ static void do_open_document_dialog(void)
 				if (reflow_options)
 					reflow_document();
 				load_page();
+				fit_first_page_to_screen();
 				shrinkwrap();
 				update_title();
 			}
@@ -5727,8 +5998,7 @@ static void cleanup(void)
 	fz_drop_page(ctx, old_page);
 	fz_drop_outline(ctx, outline);
 	fz_drop_document(ctx, before_doc);
-	fz_drop_buffer(ctx, doc_bytes);
-	fz_drop_buffer(ctx, pending_bytes);
+	first_copy_remove();
 	fz_drop_document(ctx, doc);
 	fz_drop_context(ctx);
 }
@@ -5740,6 +6010,14 @@ static void signal_handler(int signal)
 {
 	if (signal == SIGHUP)
 		reloadrequested = 1;
+	else
+	{
+		/* SmokeProof: the copy of the file as it was opened is not
+		 * left behind. */
+		if (first_path[0])
+			unlink(first_path);
+		_exit(128 + signal);
+	}
 }
 #endif
 
@@ -5752,6 +6030,7 @@ int main(int argc, char **argv)
 	const char *trace_file_name = NULL;
 	const char *profile_name = NULL;
 	float scale = 0;
+	int compare_asked = 0;
 	int c;
 	const fz_getopt_long_options longopts[] =
 	{
@@ -5769,6 +6048,8 @@ int main(int argc, char **argv)
 	sigaction(SIGCHLD, &arg, NULL);
 
 	signal(SIGHUP, signal_handler);
+	signal(SIGTERM, signal_handler);
+	signal(SIGINT, signal_handler);
 #endif
 
 	glutInit(&argc, argv);
@@ -5828,7 +6109,7 @@ int main(int argc, char **argv)
 			break;
 		case 'f': isfullscreen = 1; break;
 		case 'P': actualsize = 1; break;
-		case 'O': keep_before = 1; break;
+		case 'O': compare_asked = 1; break;
 		case 'D': screen_ppi_given = fz_atof(fz_optarg); break;
 		}
 	}
@@ -5836,6 +6117,8 @@ int main(int argc, char **argv)
 	/* SmokeProof: what the user chose for the interface, before its sizes
 	 * are worked out. */
 	load_settings();
+	if (compare_asked || getenv("SMOKEPROOF_COMPARE"))
+		showcompare = 1;
 	ui_font_list_prepare();
 
 	ui_init_dpi(scale);
@@ -5896,9 +6179,6 @@ int main(int argc, char **argv)
 
 	if (layout_css)
 		layout_css_data = fz_read_text_file(ctx, layout_css);
-
-	if (getenv("SMOKEPROOF_COMPARE"))
-		keep_before = 1;
 
 	if (fz_optind < argc)
 	{
@@ -5972,7 +6252,16 @@ int main(int argc, char **argv)
 #endif
 		ui_init(ui.gridsize * 26, ui.gridsize * 26, "SmokeProof: Open document");
 		ui_input_init(&search_input, "");
-		ui_init_open_file(".", document_filter);
+		{
+			/* SmokeProof: started as an application, the viewer is
+			 * at the root of the file system: the home directory
+			 * is where to look for a document from. */
+			char cwd[PATH_MAX];
+			const char *start = ".";
+			if (getcwd(cwd, sizeof cwd) && !strcmp(cwd, "/") && getenv("HOME"))
+				start = getenv("HOME");
+			ui_init_open_file(start, document_filter);
+		}
 		ui.dialog = do_open_document_dialog;
 	}
 

@@ -79,16 +79,11 @@ The options are:
 : (SmokeProof) Start with the page at its actual size, as the **P** key does.
 
 **-O**
-: (SmokeProof) Keep the version that is opened, to compare with: after **r**
-on a file that has changed, **Tab** shows that old version and the new one in
-turn. A panel on the right, there as long as the viewer runs, says which of
-the two is shown, NEW or OLD; nothing is written over the page. The old
-version stays the one the viewer was started with, however often the file is
-reloaded; to compare with another, quit and open the file again. The file is
-read whole into memory when it is opened, since a file written again under
-the same name can no longer be read as it was; this takes the size of the
-file for each of the two versions, what the old document has loaded, and one
-picture of a page. `SMOKEPROOF_COMPARE=1` in the environment does the same.
+: (SmokeProof) Show the panel of the two versions from the start, as the
+**O** key does. The versions are compared without it as well: after **r** on
+a file that has changed, **Tab** shows the version that was opened first and
+the present one in turn, and the panel comes with it. See The Old Version
+below. `SMOKEPROOF_COMPARE=1` in the environment does the same.
 
 **-D** *ppi*
 : (SmokeProof) The resolution of the screen in pixels per inch, used for the actual
@@ -205,7 +200,8 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | B	| Outline the page boxes (SmokeProof): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page, and taller when it is not as tall as the list of boxes, while the page stays as it is; where the screen has no room, the panel scrolls. The button at the top of the panel, or Esc, takes the lines and the panel away; B then starts from all the boxes again.	|
 | P	| Show the page at its actual size (SmokeProof): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
 | r	| Reload document, after the file has changed. The page, the history and the marks stay as they are (SmokeProof). Set `SMOKEPROOF_TIME_DEBUG=1` in the environment to have the viewer say on standard error how long the steps of opening, reloading and drawing take.	|
-| \[tab\]	| With **-O**: the version that was opened first and the present one in turn, at the same place, zoom and rotation (SmokeProof). The panel on the right says which is shown; Escape goes back to the new one. A reload leaves the old one as it is.	|
+| \[tab\]	| After **r** on a file that has changed: the version that was opened first and the present one in turn, at the same place, zoom and rotation (SmokeProof). The panel on the right, which comes with the first Tab, says which is shown; Escape goes back to the new one. The old version stays the one the viewer was started with. No option is needed (up to 0.3.15 it was **-O**).	|
+| O	| Show or hide the panel of the two versions (SmokeProof). Hiding it goes back to the new version. Whether it is shown is remembered with the settings of the interface.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|
 | \<	| Decrease E-book font size.	|
@@ -246,7 +242,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | ?	| Start searching backward.	|
 | n	| Continue searching forward.	|
 | N	| Continue searching backward.	|
-| \[escape\]	| Back to the window alone (SmokeProof): clear the search, deselect the annotation, close the panels on the right and the page boxes; with **-O**, show the new version.	|
+| \[escape\]	| Back to the window alone (SmokeProof): clear the search, deselect the annotation, close the panels on the right and the page boxes; show the new version, when the old one is shown (the panel of the two versions stays).	|
 
 In a text field (the search field, a form, an annotation):
 
@@ -272,3 +268,38 @@ write to it.
 
 The settings of the interface are in `.smokeproof.settings` in the home
 directory, or in the file that `SMOKEPROOF_SETTINGS` names.
+
+## The Old Version
+
+To show the version that was opened first after the file has been written
+again, the viewer (SmokeProof) keeps a copy of the file as it is opened:
+`opened-first-`*process id* in `.cache/smokeproof` in the home directory (in
+`$XDG_CACHE_HOME/smokeproof`, if that is set), beside the accelerator files.
+On APFS, the file system of macOS, the copy is a clone: it takes no room on
+the disk until the file is written again, and from then on the size of the
+old file. Elsewhere it is an ordinary copy, made when the file is opened. The
+copy is removed when the viewer quits; one that was left behind by a viewer
+that did not quit in the ordinary way is removed by the next viewer that
+starts. The old version is opened from the copy only when a reload finds that
+the file has changed.
+
+## The Application
+
+On macOS the viewer (SmokeProof) is also an application, `SmokeProof.app`:
+the same program, with an icon and a menu bar. A document is opened with it
+from the Finder, by a drop on its icon, with `open -a SmokeProof file.pdf`,
+or from File > Open... and File > Open Recent; started without a document, it
+asks for one. Each document is shown by a viewer of its own: a second
+document starts another process, and the Dock shows an icon for each.
+
+The entries of the menu bar do what the keys do: File has Open...
+(Command+O), Open Recent, Reload (Command+R), Document Information
+(Command+I) and Close (Command+W); View has the panels and the ways to fit
+the page; Help has the keys. Settings... (Command+,) is the panel of the
+**s** key. Quit (Command+Q) and Close quit the way **q** does. Open Recent is
+the list that macOS keeps for the application; a viewer whose history is in
+a file of its own (`SMOKEPROOF_HISTORY`) adds nothing to it.
+
+`SMOKEPROOF_SPAWN_DEPTH` in the environment is set by the viewer itself: how
+many viewers have started one another in a line. Past 16 no further viewer is
+started.

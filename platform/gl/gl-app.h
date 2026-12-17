@@ -157,6 +157,15 @@ void ui_mac_init_input(void);
 void ui_mac_discard_marked_text(void);
 void ui_mac_filter_stderr(void);
 
+/* SmokeProof: the viewer as an application of macOS (gl-mac.c). */
+void ui_mac_init_app(void);
+void ui_mac_init_menus(void);
+void ui_mac_note_document(const char *path);
+void ui_mac_spawn_viewer(const char *path); /* NULL: one that asks for a document */
+enum { UI_MENU_OPEN = -1, UI_MENU_QUIT = -2 };
+void ui_open_from_system(const char *path); /* in gl-main.c */
+void ui_menu_command(int command); /* in gl-main.c */
+
 /* SmokeProof: scrolling. The wheel of a mouse scrolls by notches, three lines
  * each; a trackpad scrolls by pixels (ui_scroll_fine). ui_wheel_x and
  * ui_wheel_y give either as pixels. ui_scroll_event is how gl-mac.c hands
