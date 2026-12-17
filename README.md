@@ -354,6 +354,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_NO_TRACKPAD=1` | macOS: leave the scrolling of a trackpad to GLUT, as it was before 0.3.8 (it then does nothing) |
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS: say on standard error what each scroll of a trackpad sent |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
+| `SMOKEPROOF_LANG_DEBUG=1` | Say on standard error which texts of the interface have no Japanese translation yet (`untranslated: ...`), as they are shown |
 | `SMOKEPROOF_TIME_DEBUG=1` | Say on standard error how long the steps of opening, reloading and drawing take, and what every frame is drawn with |
 | `SMOKEPROOF_COMPARE=1` | The same as the option `-O`: keep the version that is opened, for `Tab` |
 | `SMOKEPROOF_HISTORY` | The file in which the places last read are kept, in place of `.smokeproof.history` in the home directory (in `$XDG_CACHE_HOME`, if that is set). As long as that file is not there, the viewer starts from `.mupdf.history`, the file of MuPDF's viewer, which was used up to 0.3.10; it does not write to it |

@@ -109,7 +109,18 @@ environment and in English everywhere else. The environment is Japanese when
 of the preferred languages of the system is Japanese (macOS) or the language
 of the user interface is Japanese (Windows); and failing those, when `LANG`
 names Japanese. Names that belong to PDF, such as the types of annotations,
-are not translated.
+are not translated. `SMOKEPROOF_LANG_DEBUG=1` in the environment has the viewer
+say on standard error which texts have no Japanese translation yet.
+
+**-R** *options*
+: Reflow the text of the pages as an e-book would, with these text extraction
+options, for example `-R dehyphenate,preserve-images`.
+
+**--external-access**
+: Let the document reach files in its own directory, for external resources.
+
+**-f**
+: Start in fullscreen mode.
 
 *page*
 : The initial page number to show.

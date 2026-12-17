@@ -330,6 +330,7 @@ macOSでは，キーはまず入力メソッドに渡る．入力メソッドが
 | `SMOKEPROOF_NO_TRACKPAD=1` | macOS：トラックパッドのスクロールを，0.3.8より前と同じくGLUTに任せる（その場合は効かない） |
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS：トラックパッドのスクロールで届いた量を標準エラー出力に書く |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | ディスプレイについて調べた結果を標準エラー出力に書く |
+| `SMOKEPROOF_LANG_DEBUG=1` | UIの文言のうち日本語訳がまだないものを，表示されたときに標準エラー出力に書く（`untranslated: ...`） |
 | `SMOKEPROOF_TIME_DEBUG=1` | 文書を開く・読み込み直す・描くそれぞれの段階にかかった時間と，各フレームを何で描いたかを標準エラー出力に書く |
 | `SMOKEPROOF_COMPARE=1` | オプション`-O`と同じ：最初に開いた版を残し，`Tab`で見比べられるようにする |
 | `SMOKEPROOF_HISTORY` | 最後に読んでいた位置を保存するファイル．指定しなければホームディレクトリ（`$XDG_CACHE_HOME`があればその中）の`.smokeproof.history`．このファイルがまだないあいだは，0.3.10まで使っていたMuPDFのビューアーの履歴`.mupdf.history`を読んで始める（そちらには書き込まない） |
