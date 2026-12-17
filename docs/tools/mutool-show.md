@@ -42,7 +42,7 @@ The options are:
 **-L**
 : Show object labels (how to reach an object from the root object)
 
-**--external-access**
+**\-\-external-access**
 : Allow access to current directory containing file for external resources.
 
 *input.pdf*

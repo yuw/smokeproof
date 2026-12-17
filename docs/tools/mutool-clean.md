@@ -118,26 +118,26 @@ redundant commands and reordering commands.
 **-Z**
 : Use object streams cross reference streams for extra compression.
 
-**--**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-subsample-method**=*method*
+**\-\-**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-subsample-method**=*method*
 : Set the subsampling method (**average**, or **bicubic**) for the desired
 image types, for example color-lossy and bitonal-lossless.
 
-**--**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-subsample-dpi**=*dpi*
+**\-\-**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-subsample-dpi**=*dpi*
 : Set the resolution at which to subsample.
 
-**--**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-recompress-method**=*quality*
+**\-\-**((**color**|**gray**)(|**-lossy**|**-lossless**)|**bitonal**)**-image-recompress-method**=*quality*
 : Set the recompression quality to either of **never**, **same**, **lossless**,
 **jpeg**, **j2k**, **fax**, or **jbig2**.
 
-**--recompress-images-when**=(**smaller**|**always**)
+**\-\-recompress-images-when**=(**smaller**|**always**)
 : Recompress images when the rewritten images by the subsampling- or
 recompression methods above are **smaller** (default) or **always**
 recompress them.
 
-**--structure**=(**keep**|**drop**)
+**\-\-structure**=(**keep**|**drop**)
 : Keep or drop the structure tree.
 
-**--external-access**
+**\-\-external-access**
 : Allow access to current directory containing file for external resources.
 
 *input.pdf*

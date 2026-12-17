@@ -116,7 +116,7 @@ say on standard error which texts have no Japanese translation yet.
 : Reflow the text of the pages as an e-book would, with these text extraction
 options, for example `-R dehyphenate,preserve-images`.
 
-**--external-access**
+**\-\-external-access**
 : Let the document reach files in its own directory, for external resources.
 
 **-f**

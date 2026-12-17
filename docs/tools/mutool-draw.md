@@ -157,7 +157,7 @@ rendering.
 : Comma-separated list of options for output format,
 see [document writer options](/reference/common/document-writer-options.md).
 
-**--external-access**
+**\-\-external-access**
 : Allow access to current directory containing file for external resources.
 
 **-P**
