@@ -233,6 +233,27 @@ static int number = 0;
 
 static fz_pixmap *page_contents = NULL;
 static struct texture page_tex = { 0 };
+
+/* SmokeProof: the version that was opened first, to compare with (option
+ * -O). Tab shows it in place of the present one, and the present one again,
+ * so that what has moved is seen to move. It stays the version that the
+ * viewer was started with, however often the file is reloaded: to compare
+ * with another, the viewer is started again. For that the document is not read
+ * from its file as it is needed, but from the bytes of the file, read whole
+ * when it is opened: a file that is written again under the same name takes
+ * the contents away from under a document that reads it. The memory this
+ * takes is the size of the file, twice once the file has changed, and
+ * one picture of a page; so it is asked for, and not what the viewer does
+ * by itself. Which of the two is shown is said by a panel on the right
+ * (do_compare_panel), not over the page. */
+static int keep_before = 0;
+static fz_buffer *doc_bytes = NULL; /* the file, as the present document was read from it */
+static fz_buffer *pending_bytes = NULL; /* read already, for load_document to open */
+static fz_document *before_doc = NULL;
+static struct texture before_tex = { 0 };
+static int before_state = 0; /* 0: to be drawn; 1: drawn; -1: no such page */
+static int showbefore = 0;
+static struct { int page; float zoom, rotate; int invert, tint, icc, separations, aa, box; } before_drawn;
 static int screen_w = 0, screen_h = 0;
 static int scroll_x = 0, scroll_y = 0;
 static int canvas_x = 0, canvas_w = 100;
@@ -275,6 +296,8 @@ static int showboxes = 0; /* SmokeProof: outline the page boxes: 0 none, 1 all, 
 #define SHOWBOXES_MODES 7
 static int boxes_w = 22; /* width of the panel that names them; to be scaled by lineheight */
 static int boxes_grown = 0; /* how much wider the window is for that panel */
+static int compare_w = 11; /* SmokeProof: the panel of the two versions (-O); to be scaled by lineheight */
+static int compare_grown = 0; /* how much wider the window is for it */
 static void boxes_changed(fz_box_type was);
 static void close_boxes(void);
 static void toggle_prefs(void);
@@ -677,6 +700,7 @@ static char *help_dialog_text =
 	"L - highlight links\n"
 	"F - highlight form fields\n"
 	"r - reload file\n"
+	"Tab - with the option -O: the version opened first and the present one in turn\n"
 	"S - save file (only for PDF)\n"
 	"q - quit\n"
 	"\n"
@@ -1208,6 +1232,126 @@ static void render_page(void)
 	fz_drop_pixmap(ctx, pix);
 
 	FZ_LOG_DUMP_STORE(ctx, "Store state after page render:\n");
+}
+
+/* SmokeProof: the page of the version opened first that has the number
+ * of the page shown, drawn as the page shown is: the same box, zoom,
+ * rotation and colors. */
+static void render_before(void)
+{
+	fz_page *p = NULL;
+	fz_separations *s = NULL;
+	fz_pixmap *contents = NULL, *pix = NULL;
+	fz_device *dev = NULL;
+	int n = fz_page_number_from_location(ctx, doc, currentpage);
+	int t0 = glutGet(GLUT_ELAPSED_TIME);
+
+	fz_var(p);
+	fz_var(s);
+	fz_var(contents);
+	fz_var(pix);
+	fz_var(dev);
+
+	before_state = -1;
+	fz_try(ctx)
+	{
+		if (n < fz_count_pages(ctx, before_doc))
+		{
+			fz_rect bounds;
+			fz_matrix ctm;
+
+			p = fz_load_page(ctx, before_doc, n);
+			if (currentseparations)
+			{
+				s = fz_page_separations(ctx, p);
+				if (s)
+				{
+					int i, k = fz_count_separations(ctx, s);
+					for (i = 0; i < k; i++)
+						fz_set_separation_behavior(ctx, s, i, FZ_SEPARATION_COMPOSITE);
+				}
+				else if (fz_page_uses_overprint(ctx, p))
+					s = fz_new_separations(ctx, 0);
+				else if (fz_document_output_intent(ctx, before_doc))
+					s = fz_new_separations(ctx, 0);
+			}
+
+			bounds = fz_bound_page_box(ctx, p, currentbox);
+			ctm = fz_transform_page(bounds, currentzoom, currentrotate);
+			fz_set_aa_level(ctx, currentaa);
+
+			contents = fz_new_pixmap_with_bbox(ctx, profile, fz_round_rect(fz_transform_rect(bounds, ctm)), s, 0);
+			fz_clear_pixmap(ctx, contents);
+			dev = fz_new_draw_device(ctx, ctm, contents);
+			fz_run_page_contents(ctx, p, dev, fz_identity, NULL);
+			fz_close_device(ctx, dev);
+			fz_drop_device(ctx, dev);
+			dev = NULL;
+
+			pix = fz_clone_pixmap_area_with_different_seps(ctx, contents, NULL, profile, NULL, fz_default_color_params, NULL);
+			dev = fz_new_draw_device(ctx, ctm, pix);
+			fz_run_page_annots(ctx, p, dev, fz_identity, NULL);
+			fz_run_page_widgets(ctx, p, dev, fz_identity, NULL);
+			fz_close_device(ctx, dev);
+
+			if (currentinvert)
+			{
+				fz_invert_pixmap_luminance(ctx, pix);
+				fz_gamma_pixmap(ctx, pix, 1 / 1.4f);
+			}
+			if (currenttint)
+				fz_tint_pixmap(ctx, pix, tint_black, tint_white);
+
+			ui_texture_from_pixmap(&before_tex, pix);
+			before_state = 1;
+		}
+	}
+	fz_always(ctx)
+	{
+		fz_drop_device(ctx, dev);
+		fz_drop_pixmap(ctx, pix);
+		fz_drop_pixmap(ctx, contents);
+		fz_drop_separations(ctx, s);
+		fz_drop_page(ctx, p);
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		before_state = -1;
+	}
+
+	before_drawn.page = n;
+	before_drawn.zoom = currentzoom;
+	before_drawn.rotate = currentrotate;
+	before_drawn.invert = currentinvert;
+	before_drawn.tint = currenttint;
+	before_drawn.icc = currenticc;
+	before_drawn.separations = currentseparations;
+	before_drawn.aa = currentaa;
+	before_drawn.box = currentbox;
+
+	if (time_debugging())
+		fprintf(stderr, "time: the version opened first: page %d drawn in %d ms%s\n", n + 1,
+			glutGet(GLUT_ELAPSED_TIME) - t0, before_state < 0 ? " (no such page)" : "");
+}
+
+/* Drawn once, and again only when what is shown has changed: going from one
+ * version to the other and back is then a change of picture and no more. */
+static void render_before_if_changed(void)
+{
+	if (!showbefore || !before_doc || !doc)
+		return;
+	if (before_state == 0 ||
+		before_drawn.page != fz_page_number_from_location(ctx, doc, currentpage) ||
+		before_drawn.zoom != currentzoom ||
+		before_drawn.rotate != currentrotate ||
+		before_drawn.invert != currentinvert ||
+		before_drawn.tint != currenttint ||
+		before_drawn.icc != currenticc ||
+		before_drawn.separations != currentseparations ||
+		before_drawn.aa != currentaa ||
+		before_drawn.box != currentbox)
+		render_before();
 }
 
 void render_page_if_changed(void)
@@ -1825,6 +1969,8 @@ static void shrinkwrap(void)
 #endif
 	boxes_grown = showboxes ? boxes_w : 0;
 	w += boxes_grown;
+	compare_grown = keep_before ? compare_w : 0;
+	w += compare_grown;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
 	if (screen_h > 0 && h > screen_h)
@@ -2033,7 +2179,33 @@ static void load_document(void)
 		trace_action("doc = Document.openDocument(%q);\n", filename);
 
 	open_t[0] = glutGet(GLUT_ELAPSED_TIME);
-	doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
+	if (keep_before)
+	{
+		fz_buffer *bytes = pending_bytes;
+		fz_stream *stm = NULL;
+		pending_bytes = NULL;
+		fz_var(bytes);
+		fz_var(stm);
+		fz_try(ctx)
+		{
+			if (!bytes)
+				bytes = fz_read_file(ctx, filename);
+			stm = fz_open_buffer(ctx, bytes);
+			doc = fz_open_accelerated_document_with_stream_and_dir(ctx, filename, stm, NULL, dir);
+		}
+		fz_always(ctx)
+			fz_drop_stream(ctx, stm);
+		fz_catch(ctx)
+		{
+			fz_drop_buffer(ctx, bytes);
+			fz_drop_archive(ctx, dir);
+			fz_rethrow(ctx);
+		}
+		fz_drop_buffer(ctx, doc_bytes);
+		doc_bytes = bytes;
+	}
+	else
+		doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
 	open_t[1] = glutGet(GLUT_ELAPSED_TIME);
 	fz_drop_archive(ctx, dir);
 	pdf = pdf_specifics(ctx, doc);
@@ -2246,6 +2418,7 @@ void ui_idle_work(void)
 void reload_document(void)
 {
 	int t1, t2, t3;
+	fz_document *was_doc = NULL;
 	/* SmokeProof: the place in the document, the history and the marks are
 	 * in memory and stay there: the history file is neither written nor
 	 * read again (it is read and written whole, and may be large), and no
@@ -2263,6 +2436,28 @@ void reload_document(void)
 		fzpage = NULL;
 		page = NULL;
 	}
+	/* The document that was opened first is kept when the file has changed
+	 * for the first time, and then stays: later reloads change the present
+	 * version only. (A reload of the same bytes before that has replaced
+	 * the document by one that is the same.) */
+	if (keep_before && !before_doc && doc && doc_bytes)
+	{
+		fz_drop_buffer(ctx, pending_bytes);
+		pending_bytes = NULL;
+		fz_try(ctx)
+			pending_bytes = fz_read_file(ctx, filename);
+		fz_catch(ctx)
+			pending_bytes = NULL; /* load_document will say what is wrong */
+		if (pending_bytes)
+		{
+			unsigned char *a, *b;
+			size_t na = fz_buffer_storage(ctx, pending_bytes, &a);
+			size_t nb = fz_buffer_storage(ctx, doc_bytes, &b);
+			if (na != nb || memcmp(a, b, na))
+				was_doc = fz_keep_document(ctx, doc);
+		}
+	}
+
 	t1 = glutGet(GLUT_ELAPSED_TIME);
 	reloading = 1;
 	fz_try(ctx)
@@ -2270,6 +2465,13 @@ void reload_document(void)
 	fz_always(ctx)
 	{
 		reloading = 0;
+		if (was_doc && doc)
+		{
+			before_doc = was_doc;
+			before_state = 0;
+		}
+		else
+			fz_drop_document(ctx, was_doc);
 		if (!doc && old_page)
 		{
 			/* The file could not be opened (it may be half written):
@@ -3872,6 +4074,14 @@ static void do_app(void)
 			close_inspect();
 			close_prefs();
 			close_boxes();
+			showbefore = 0;
+			break;
+		case KEY_TAB:
+			/* SmokeProof: the version opened first and the
+			 * present one in turn (with -O, after a reload of a
+			 * file that has changed). */
+			if (keep_before && before_doc)
+				showbefore = !showbefore;
 			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
 		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
@@ -4688,6 +4898,7 @@ void ui_scale_changed(float factor)
 	inspect_w = (int)(inspect_w * factor + 0.5f);
 	prefs_w = (int)(prefs_w * factor + 0.5f);
 	boxes_w = (int)(boxes_w * factor + 0.5f);
+	compare_w = (int)(compare_w * factor + 0.5f);
 	outline_w = (int)(outline_w * factor + 0.5f);
 #if FZ_ENABLE_JS
 	console_h = (int)(console_h * factor + 0.5f);
@@ -4773,6 +4984,104 @@ static void do_boxes_panel(void)
 	ui_scroll_panel_end(&boxes_panel);
 	if (close)
 		close_boxes();
+}
+
+/*
+	SmokeProof: the panel of the two versions, with the option -O. It stands
+	on the right as long as the viewer runs, so that it is plain that the
+	versions are being compared, and says which of them the page is: nothing
+	is written over the page itself. The window is wider by it.
+*/
+static void compare_fit_window(void)
+{
+	int want = keep_before ? compare_w : 0;
+	int x, y, w, h, over;
+
+	if (want == compare_grown)
+		return;
+	if (isfullscreen)
+	{
+		win_w = fz_maxi(win_w + want - compare_grown, 100);
+		if (screen_w > 0 && win_w > screen_w)
+			win_w = screen_w;
+		compare_grown = want;
+		return;
+	}
+	win_now(&x, &y, &w, &h);
+	w += want - compare_grown;
+	compare_grown = want;
+	if (screen_w > 0 && w > screen_w)
+		w = screen_w;
+	over = screen_w > 0 ? x + w - screen_w : 0;
+	if (over > 0 && x > 0)
+		win_position(x - fz_mini(over, x), y);
+	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
+}
+
+/* One of the two versions: a plate in its color when it is the one shown,
+ * an empty frame when it is not. */
+static void compare_plate(const char *name, const char *note, int shown, unsigned int color)
+{
+	fz_irect area = ui_pack(0, ui.lineheight * 2 + ui.padsize * 4);
+	int lw = fz_maxi(1, (int)(ui_pixels_per_point + 0.5f));
+	int x = area.x0 + ui.padsize * 3;
+	int y = area.y0 + ui.padsize * 2;
+
+	if (shown)
+	{
+		glColorHex(color);
+		glRectf(area.x0, area.y0, area.x1, area.y1);
+		glColorHex(0x000000);
+	}
+	else
+	{
+		glColorHex(UI_COLOR_BORDER);
+		glRectf(area.x0, area.y0, area.x1, area.y1);
+		glColorHex(UI_COLOR_PANEL);
+		glRectf(area.x0 + lw, area.y0 + lw, area.x1 - lw, area.y1 - lw);
+		glColorHex(UI_COLOR_TEXT_GRAY);
+	}
+	ui_draw_string(x, y, name);
+	ui_draw_string(x, y + ui.lineheight, note);
+}
+
+static void do_compare_panel(void)
+{
+	int old_shown = showbefore && before_doc;
+
+	ui_layout(R, Y, NW, 0, 0);
+	ui_panel_begin(compare_w, 0, ui.padsize*2, ui.padsize*2, 1);
+
+	ui_layout(T, X, NW, ui.padsize, ui.padsize);
+	ui_label("%s", ui_tr("Comparing versions"));
+	ui_spacer();
+
+	compare_plate(ui_tr("NEW"), ui_tr("the present version"), !old_shown, 0x58b0f0);
+	ui_spacer();
+	if (!before_doc)
+		compare_plate(ui_tr("OLD"), ui_tr("none yet"), 0, 0);
+	else if (old_shown && before_state < 0)
+		compare_plate(ui_tr("OLD"), ui_tr("has no such page"), 1, 0xf0a020);
+	else
+		compare_plate(ui_tr("OLD"), ui_tr("the version opened first"), old_shown, 0xf0a020);
+
+	ui_spacer();
+	if (before_doc)
+	{
+		ui_label("%s", ui_tr("Tab: the other version"));
+		ui_label("%s", ui_tr("Esc: the new version"));
+		ui_spacer();
+		ui_label("%s", ui_tr("OLD stays the same"));
+		ui_label("%s", ui_tr("until the viewer quits"));
+	}
+	else
+	{
+		ui_label("%s", ui_tr("r: reload the file;"));
+		ui_label("%s", ui_tr("the version opened now"));
+		ui_label("%s", ui_tr("stays as the old one"));
+	}
+
+	ui_panel_end();
 }
 
 /* The lines over the page. */
@@ -4907,6 +5216,7 @@ static void do_canvas(void)
 	}
 
 	render_page_if_changed();
+	render_before_if_changed();
 
 	if (ui.active == doc)
 	{
@@ -4945,7 +5255,16 @@ static void do_canvas(void)
 
 	dbg_page_x = page_x;
 	dbg_page_y = page_y;
-	ui_draw_image(&page_tex, page_x, page_y);
+	/* SmokeProof: the version opened first, where the page shown
+	 * would be. Nothing is written over the page: the panel on the right
+	 * says which of the two is shown. */
+	if (showbefore && before_doc)
+	{
+		if (before_state > 0)
+			ui_draw_image(&before_tex, page_x, page_y);
+	}
+	else
+		ui_draw_image(&page_tex, page_x, page_y);
 
 	if (showboxes)
 		do_page_boxes();
@@ -5147,6 +5466,11 @@ void do_main(void)
 		update_title();
 	}
 
+	/* SmokeProof: the two versions, outermost on the right. */
+	compare_fit_window();
+	if (keep_before)
+		do_compare_panel();
+
 	if (showinspect)
 	{
 		int close = 0;
@@ -5220,6 +5544,8 @@ void do_main(void)
 		fprintf(stderr, "time:   canvas %d,%d %d x %d, page at %d,%d, panel %d high, grown %d x %d%s\n",
 			canvas_x, canvas_y, canvas_w, canvas_h, dbg_page_x, dbg_page_y, right_panel.content_h,
 			inspect_grown, panel_grown_h, win_waiting() ? ", waiting" : "");
+	if (time_debugging() && keep_before)
+		fprintf(stderr, "time:   shown: %s\n", showbefore && before_doc ? (before_state > 0 ? "the version opened first" : "no such page in the version opened first") : "the present version");
 
 	if (pdf)
 	{
@@ -5259,6 +5585,7 @@ void ui_density_changed(float factor)
 	inspect_w = (int)(inspect_w * factor);
 	prefs_w = (int)(prefs_w * factor);
 	boxes_w = (int)(boxes_w * factor);
+	compare_w = (int)(compare_w * factor);
 	outline_w = (int)(outline_w * factor);
 #if FZ_ENABLE_JS
 	console_h = (int)(console_h * factor);
@@ -5271,6 +5598,7 @@ void ui_density_changed(float factor)
 	boxes_panel.content_h = 0;
 	panel_needed = -1;
 	boxes_grown = (int)(boxes_grown * factor);
+	compare_grown = (int)(compare_grown * factor);
 	win_x = (int)(win_x * factor);
 	win_y = (int)(win_y * factor);
 	win_w = (int)(win_w * factor);
@@ -5315,6 +5643,7 @@ static void usage(const char *argv0)
 	fprintf(stderr, "\t-Y -\tset the UI scaling factor\n");
 	fprintf(stderr, "\t-P\tshow the page at its actual size, as large as on paper\n");
 	fprintf(stderr, "\t-D -\tthe resolution of the screen in pixels per inch, for -P, if measured\n");
+	fprintf(stderr, "\t-O\tkeep the version that is opened, to compare: after a reload, Tab shows it and the present one in turn (SMOKEPROOF_COMPARE=1 does the same)\n");
 	fprintf(stderr, "\t-L -\tlanguage of the interface: ja or en (default: Japanese in a Japanese environment, else English)\n");
 	fprintf(stderr, "\t-R -\tenable reflow and set the text extraction options\n");
 	fprintf(stderr, "\t--external-access\tallow access to directory containing file for external resources\n");
@@ -5390,6 +5719,9 @@ static void cleanup(void)
 	fz_drop_page(ctx, fzpage);
 	fz_drop_page(ctx, old_page);
 	fz_drop_outline(ctx, outline);
+	fz_drop_document(ctx, before_doc);
+	fz_drop_buffer(ctx, doc_bytes);
+	fz_drop_buffer(ctx, pending_bytes);
 	fz_drop_document(ctx, doc);
 	fz_drop_context(ctx);
 }
@@ -5437,7 +5769,7 @@ int main(int argc, char **argv)
 #define SWITCH(x) switch ((intptr_t)(x))
 #define CASE(x) case ((intptr_t)(x))
 
-	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vfL:PD:", longopts)) != -1)
+	while ((c = fz_getopt_long(argc, argv, "p:r:IW:H:S:U:XJb:A:B:C:T:Y:R:c:vfL:PD:O", longopts)) != -1)
 	{
 		switch (c)
 		{
@@ -5489,6 +5821,7 @@ int main(int argc, char **argv)
 			break;
 		case 'f': isfullscreen = 1; break;
 		case 'P': actualsize = 1; break;
+		case 'O': keep_before = 1; break;
 		case 'D': screen_ppi_given = fz_atof(fz_optarg); break;
 		}
 	}
@@ -5556,6 +5889,9 @@ int main(int argc, char **argv)
 
 	if (layout_css)
 		layout_css_data = fz_read_text_file(ctx, layout_css);
+
+	if (getenv("SMOKEPROOF_COMPARE"))
+		keep_before = 1;
 
 	if (fz_optind < argc)
 	{
@@ -5637,6 +5973,7 @@ int main(int argc, char **argv)
 	inspect_w *= ui.lineheight;
 	prefs_w *= ui.lineheight;
 	boxes_w *= ui.lineheight;
+	compare_w *= ui.lineheight;
 	outline_w *= ui.lineheight;
 #if FZ_ENABLE_JS
 	console_h *= ui.lineheight;

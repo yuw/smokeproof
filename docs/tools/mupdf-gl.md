@@ -78,6 +78,18 @@ The options are:
 **-P**
 : (SmokeProof) Start with the page at its actual size, as the **P** key does.
 
+**-O**
+: (SmokeProof) Keep the version that is opened, to compare with: after **r**
+on a file that has changed, **Tab** shows that old version and the new one in
+turn. A panel on the right, there as long as the viewer runs, says which of
+the two is shown, NEW or OLD; nothing is written over the page. The old
+version stays the one the viewer was started with, however often the file is
+reloaded; to compare with another, quit and open the file again. The file is
+read whole into memory when it is opened, since a file written again under
+the same name can no longer be read as it was; this takes the size of the
+file for each of the two versions, what the old document has loaded, and one
+picture of a page. `SMOKEPROOF_COMPARE=1` in the environment does the same.
+
 **-D** *ppi*
 : (SmokeProof) The resolution of the screen in pixels per inch, used for the actual
 size in place of what the screen reports: the number of pixels across the
@@ -177,6 +189,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | B	| Outline the page boxes (SmokeProof): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page, and taller when it is not as tall as the list of boxes, while the page stays as it is; where the screen has no room, the panel scrolls. The button at the top of the panel, or Esc, takes the lines and the panel away; B then starts from all the boxes again.	|
 | P	| Show the page at its actual size (SmokeProof): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
 | r	| Reload document, after the file has changed. The page, the history and the marks stay as they are (SmokeProof). Set `SMOKEPROOF_TIME_DEBUG=1` in the environment to have the viewer say on standard error how long the steps of opening, reloading and drawing take.	|
+| \[tab\]	| With **-O**: the version that was opened first and the present one in turn, at the same place, zoom and rotation (SmokeProof). The panel on the right says which is shown; Escape goes back to the new one. A reload leaves the old one as it is.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|
 | \<	| Decrease E-book font size.	|

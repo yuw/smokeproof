@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.3.11 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.3.12 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -176,6 +176,7 @@ Started without a document, it shows a file browser.
 | `-r dpi` | Resolution to show the pages at |
 | `-b box` | Outline page boxes from the start: `all`, `TrimBox`, `CropBox`, `BleedBox`, `ArtBox` or `MediaBox` |
 | `-P` | Start with the page at its actual size, as the `P` key does |
+| `-O` | Keep the version that is opened, to compare with: after `r` on a file that has changed, `Tab` shows that old version and the new one in turn, and a panel on the right says which. The old version stays the one the viewer was started with, however often the file is reloaded. The file is then read whole into memory when it is opened (see below) |
 | `-D ppi` | The resolution of the screen in pixels per inch, for the actual size, when you have measured it |
 | `-c profile` | ICC profile of the display |
 | `-A level` | Anti-aliasing level: 0 (none) to 8; 9 and 10 turn smoothing off and paint a pixel when its center, or any part of it, is covered |
@@ -319,6 +320,7 @@ whatever the input method is.
 | `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
 | `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are |
+| `Tab` | With the option `-O`: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, there as long as the viewer runs, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. Costs memory: the size of the file for each of the two versions, what the old document has loaded, and one picture of a page |
 | `S` | Save (PDF only) |
 | `q` | Quit |
 | `<`, `>`, *n* `<` | Smaller and larger font, in e-books; set its size to *n* |
@@ -353,6 +355,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_SCROLL_DEBUG=1` | macOS: say on standard error what each scroll of a trackpad sent |
 | `SMOKEPROOF_HIDPI_DEBUG=1` | Say on standard error what was found out about the screen |
 | `SMOKEPROOF_TIME_DEBUG=1` | Say on standard error how long the steps of opening, reloading and drawing take, and what every frame is drawn with |
+| `SMOKEPROOF_COMPARE=1` | The same as the option `-O`: keep the version that is opened, for `Tab` |
 | `SMOKEPROOF_HISTORY` | The file in which the places last read are kept, in place of `.smokeproof.history` in the home directory (in `$XDG_CACHE_HOME`, if that is set). As long as that file is not there, the viewer starts from `.mupdf.history`, the file of MuPDF's viewer, which was used up to 0.3.10; it does not write to it |
 | `BROWSER` | The program that opens the links that leave the document |
 
@@ -363,7 +366,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.3.11 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.3.12 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

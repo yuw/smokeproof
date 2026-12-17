@@ -139,6 +139,20 @@ static struct pair table[] = {
 	{ "Back to the defaults", "既定に戻す" },
 	{ "This font cannot be used.", "この書体は使えません．" },
 	{ " - actual size (%g ppi)", " - 原寸（%g ppi）" },
+	{ "Comparing versions", "新旧の比較" },
+	{ "NEW", "新" },
+	{ "OLD", "旧" },
+	{ "the present version", "今の版" },
+	{ "the version opened first", "最初に開いた版" },
+	{ "none yet", "まだありません" },
+	{ "has no such page", "このページはありません" },
+	{ "Tab: the other version", "Tab：新旧を切り替える" },
+	{ "Esc: the new version", "Esc：新に戻る" },
+	{ "r: reload the file;", "r：読み込み直すと，" },
+	{ "the version opened now", "いま開いている版が" },
+	{ "stays as the old one", "旧として残ります" },
+	{ "OLD stays the same", "旧は終了するまで" },
+	{ "until the viewer quits", "入れ替わりません" },
 	{ "ICC rendering: %s.\n", "ICCによる色の変換：%s\n" },
 	{ "Spot rendering: %s.\n", "特色の描画：%s\n" },
 	{ "on", "オン" },
@@ -377,6 +391,7 @@ static struct pair table[] = {
 		"L - highlight links\n"
 		"F - highlight form fields\n"
 		"r - reload file\n"
+		"Tab - with the option -O: the version opened first and the present one in turn\n"
 		"S - save file (only for PDF)\n"
 		"q - quit\n"
 		"\n"
@@ -459,6 +474,7 @@ static struct pair table[] = {
 		"L - リンクを強調\n"
 		"F - フォームのフィールドを強調\n"
 		"r - ファイルを読み込み直す\n"
+		"Tab - オプション-Oを付けたとき：最初に開いた版と今の版を交互に表示する\n"
 		"S - ファイルを保存（PDFのみ）\n"
 		"q - 終了\n"
 		"\n"

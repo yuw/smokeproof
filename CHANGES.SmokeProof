@@ -21,6 +21,21 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.3.12
+
+2026-12-17
+
+	* Viewer: with the option -O (or SMOKEPROOF_COMPARE=1) the version
+	that is opened is kept, and after a reload Tab shows it and the
+	present one in turn, at the same place, so that what has changed is
+	seen to move. The old version stays the one the viewer was started
+	with, however often the file is reloaded. A panel on the right,
+	there all the time, says which of the two is shown; nothing is
+	written over the page. Escape goes back. For this the file is read
+	whole into memory when it is opened; without the option the viewer
+	works as before and uses no more memory.
+
+
 List of changes in SmokeProof 0.3.11
 
 2026-12-17
