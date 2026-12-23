@@ -162,6 +162,8 @@ static struct pair table[] = {
 	{ "Images", "画像" },
 	{ "Paths", "図形（パス）" },
 	{ "not shown", "表示しない" },
+	{ "  Latin, em by OS/2: %d fonts", "  欧文（OS/2の値で配置）：%d書体" },
+	{ "  Latin, em by Ascent: %d fonts", "  欧文（Ascentの比で配置）：%d書体" },
 	{ "%s: %s", "%s：%s" },
 	{ "X: page, page and boxes, boxes", "X：ページ→ページと枠→枠だけ" },
 	{ "K: body, ink bounds, both", "K：ボディー→インク境界→両方" },

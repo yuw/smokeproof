@@ -21,6 +21,42 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.5.1
+
+2026-12-23
+
+	* The body of a character, in the boxes of key X, is taken from what
+	the file says (platform/gl/gl-main.c, platform/gl/gl-lang.c). The
+	fonts of the page are loaded before the page is run, so that the
+	page is drawn with the very same fonts and their metrics can be
+	looked up for every character.
+
+	In a font in vertical writing mode the body hangs from the origin
+	for vertical setting and is as long as the advance, both from W2 and
+	DW2, and as wide as the character is when set horizontally (W, DW).
+	Before, the top was taken to be 0.88 above the origin for horizontal
+	setting, whatever the file said.
+
+	The height of the body belongs to the font, and whether a font is
+	one of Chinese, Japanese or Korean is decided for the font, not for
+	each character: its character collection says so, or one of its
+	characters on the page is one of theirs. Such a font has the em
+	square of DW2, when the font has it; else from Descent to Ascent of
+	the font descriptor, when they are one em apart; else 0.88 above the
+	baseline and 0.12 below.
+
+	Any other font has a body of one em too. Before, it was from Descent
+	to Ascent of the font descriptor, which is 0.9 em in some files and
+	1.6 em in others. Where the em stands on the baseline is said by the
+	table OS/2 of the embedded font, when it has one and its typographic
+	ascender and descender are one em apart; else the em is divided as
+	Ascent is to Descent. The panel says for how many fonts each was
+	done.
+
+	* README.md, README.ja.md, docs/tools/mupdf-gl.md: how the body is
+	taken.
+
+
 List of changes in SmokeProof 0.5.0
 
 2026-12-23

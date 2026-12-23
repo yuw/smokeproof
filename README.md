@@ -30,7 +30,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.5.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.5.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -295,7 +295,7 @@ whatever the input method is.
 | `f` | Fullscreen |
 | `[`, `]` | Rotate counter-clockwise and clockwise |
 | `B` | Outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox, then none |
-| `X` | Show the boxes of the characters and of the figures: the page and the boxes, the boxes only, then none. It is for seeing how the characters are set: every character has its box. A panel on the right says what the colors are and how many boxes there are. The boxes of the characters are blue (the body) and magenta (the ink bounds), those of the images green, those of the paths orange. The body is as wide as the file says the character is (space added between characters is not part of it), and as tall as the em square for the characters of Chinese, Japanese and Korean, or as the font from its ascender to its descender for the others. Bodies that touch share a line; where there is space between characters, there are two lines. The boxes follow zoom and rotation, and `Tab` changes them with the version |
+| `X` | Show the boxes of the characters and of the figures: the page and the boxes, the boxes only, then none. It is for seeing how the characters are set: every character has its box. A panel on the right says what the colors are and how many boxes there are. The boxes of the characters are blue (the body) and magenta (the ink bounds), those of the images green, those of the paths orange. The body is taken from what the file says. Along the line, both the place and the width are the file's own (the widths `W` and `DW`, without the space added between characters; for a font in vertical writing mode, the advance and the origin for vertical setting of `W2` and `DW2`). Across the line a PDF has no measure for a single character, so the height is decided for each font. A font of Chinese, Japanese or Korean (its character collection says so, or it is used for such characters on the page) has the em square: the one of `DW2` when the font has it, else from `Descent` to `Ascent` of the font descriptor when they are one em apart, else 0.88 above the baseline and 0.12 below. Any other font has a body of one em too, as tall as the size of the type (`Ascent` and `Descent` are not used for the height: they are the lines of the ascenders and descenders in some files and measures for the spacing of the lines in others, from 0.9 to 1.6 em). Where that em stands on the baseline is said by the table `OS/2` of the embedded font, when it has one and its typographic ascender and descender are one em apart; else the em is divided above and below the baseline as `Ascent` is to `Descent`. The panel says for how many fonts each was done. Bodies that touch share a line; where there is space between characters, there are two lines. The boxes follow zoom and rotation, and `Tab` changes them with the version |
 | `K` | While the boxes are shown: the boxes of the characters are their bodies, their ink bounds (where the glyph puts ink), or both. The body at first |
 | `V` | While the boxes are shown: show or hide the boxes of the paths. They are many on a page with rules, so they are hidden at first |
 | `P` | Show the page at its actual size, as large as on paper; again to go back |
@@ -424,7 +424,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.5.0 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.5.1 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

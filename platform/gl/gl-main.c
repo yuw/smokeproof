@@ -21,6 +21,11 @@
 // CA 94129, USA, for further information.
 
 #include "gl-app.h"
+
+/* SmokeProof: the table OS/2 of a font, for the body of its characters. */
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_TRUETYPE_TABLES_H
 #ifdef __APPLE__
 #include <sys/clonefile.h>
 #endif
@@ -5384,6 +5389,256 @@ static int frame_is_cjk(int c)
 		(c >= 0x1B000 && c <= 0x1B16F) || (c >= 0x20000 && c <= 0x3FFFF);
 }
 
+/*
+	The body of a character is taken from what the file says, as far as it
+	says it.
+
+	Along the line, everything is the file's: where the character is put
+	and how wide it is (W and DW of the font; for vertical setting W2 and
+	DW2, which give each character its advance and the place of its origin
+	for vertical setting). They are looked up in the fonts of the page,
+	which are loaded before the page is run: the page is then drawn with
+	the very same fonts.
+
+	Across the line a PDF has no measure for a single character: the
+	height of the body belongs to the font. For a font of Chinese, Japanese
+	or Korean (its character collection says so, or one of its characters
+	on the page is one of theirs) it is the em square: the one DW2 gives,
+	when the font has it; else from Descent to Ascent of the font
+	descriptor, when they are one em apart; else 0.88 above the baseline
+	and 0.12 below, which is what PDF takes when nothing is said.
+
+	For any other font the body is one em tall too: as tall as the size of
+	the type, which is what a body is. Ascent and Descent of the font
+	descriptor will not do: they are the lines of the ascenders and the
+	descenders in some files, and the extremes of the accented capitals,
+	or the measures for the spacing of the lines, in others (from 0.9 to
+	1.6 em in what was looked at). Where the em stands on the baseline is
+	said by the table OS/2 of the font, when the font that is embedded has
+	one and its typographic ascender and descender are one em apart, as
+	OpenType recommends: that is the body the font was designed on. Else
+	the em is divided above and below the baseline as Ascent is to
+	Descent, which is near where the fonts of the Latin script have it.
+*/
+
+typedef struct
+{
+	fz_font *font;
+	pdf_font_desc *desc; /* borrowed from frame_descs */
+	int cjk;
+	float top, bottom;
+} frame_font;
+
+typedef struct
+{
+	pdf_font_desc *desc;
+	pdf_obj *dict; /* borrowed: the document outlives the run */
+} frame_desc;
+
+static frame_font *frame_fonts;
+static int frame_fonts_len, frame_fonts_cap;
+static frame_desc *frame_descs;
+static int frame_descs_len, frame_descs_cap;
+static int frames_marking; /* the first run only notes the fonts */
+static int frames_latin_designed, frames_latin_divided; /* fonts whose em is placed by OS/2, by Ascent and Descent */
+
+static frame_font *frame_font_find(fz_context *ctx_, fz_font *font)
+{
+	int i;
+	for (i = 0; i < frame_fonts_len; i++)
+		if (frame_fonts[i].font == font)
+			return &frame_fonts[i];
+	if (!frames_marking)
+		return NULL;
+	if (frame_fonts_len == frame_fonts_cap)
+	{
+		int cap = frame_fonts_cap ? frame_fonts_cap * 2 : 16;
+		frame_fonts = fz_realloc_array(ctx_, frame_fonts, cap, frame_font);
+		frame_fonts_cap = cap;
+	}
+	memset(&frame_fonts[frame_fonts_len], 0, sizeof(frame_font));
+	frame_fonts[frame_fonts_len].font = fz_keep_font(ctx_, font);
+	return &frame_fonts[frame_fonts_len++];
+}
+
+/* The fonts in a resource dictionary, and in those of what it holds. */
+static void frames_load_fonts(pdf_document *d, pdf_obj *res, int depth)
+{
+	static pdf_obj *kinds[2];
+	pdf_obj *dict;
+	int i, k, n;
+
+	if (!pdf_is_dict(ctx, res) || depth > 8)
+		return;
+	if (pdf_mark_obj(ctx, res))
+		return;
+	fz_try(ctx)
+	{
+		dict = pdf_dict_get(ctx, res, PDF_NAME(Font));
+		n = pdf_dict_len(ctx, dict);
+		for (i = 0; i < n; i++)
+		{
+			pdf_obj *f = pdf_dict_get_val(ctx, dict, i);
+			pdf_font_desc *desc = NULL;
+			if (!pdf_is_dict(ctx, f))
+				continue;
+			if (pdf_name_eq(ctx, pdf_dict_get(ctx, f, PDF_NAME(Subtype)), PDF_NAME(Type3)))
+			{
+				frames_load_fonts(d, pdf_dict_get(ctx, f, PDF_NAME(Resources)), depth + 1);
+				continue;
+			}
+			fz_try(ctx)
+				desc = pdf_load_font(ctx, d, NULL, f);
+			fz_catch(ctx)
+			{
+				fz_ignore_error(ctx);
+				desc = NULL;
+			}
+			if (!desc)
+				continue;
+			if (frame_descs_len == frame_descs_cap)
+			{
+				int cap = frame_descs_cap ? frame_descs_cap * 2 : 16;
+				fz_try(ctx)
+					frame_descs = fz_realloc_array(ctx, frame_descs, cap, frame_desc);
+				fz_catch(ctx)
+				{
+					pdf_drop_font(ctx, desc);
+					fz_rethrow(ctx);
+				}
+				frame_descs_cap = cap;
+			}
+			frame_descs[frame_descs_len].desc = desc;
+			frame_descs[frame_descs_len].dict = f;
+			frame_descs_len++;
+		}
+		kinds[0] = PDF_NAME(XObject);
+		kinds[1] = PDF_NAME(Pattern);
+		for (k = 0; k < 2; k++)
+		{
+			dict = pdf_dict_get(ctx, res, kinds[k]);
+			n = pdf_dict_len(ctx, dict);
+			for (i = 0; i < n; i++)
+				frames_load_fonts(d, pdf_dict_get(ctx, pdf_dict_get_val(ctx, dict, i), PDF_NAME(Resources)), depth + 1);
+		}
+	}
+	fz_always(ctx)
+		pdf_unmark_obj(ctx, res);
+	fz_catch(ctx)
+		fz_rethrow(ctx);
+}
+
+static void frames_load_page_fonts(pdf_document *d, pdf_page *pp)
+{
+	pdf_obj *annots;
+	int i, k, n;
+
+	frames_load_fonts(d, pdf_page_resources(ctx, pp), 0);
+	/* The appearances of the annotations have resources of their own. */
+	annots = pdf_dict_get(ctx, pp->obj, PDF_NAME(Annots));
+	n = pdf_array_len(ctx, annots);
+	for (i = 0; i < n; i++)
+	{
+		pdf_obj *ap = pdf_dict_get(ctx, pdf_dict_get(ctx, pdf_array_get(ctx, annots, i), PDF_NAME(AP)), PDF_NAME(N));
+		if (pdf_is_stream(ctx, ap))
+			frames_load_fonts(d, pdf_dict_get(ctx, ap, PDF_NAME(Resources)), 1);
+		else
+			for (k = 0; k < pdf_dict_len(ctx, ap); k++)
+				frames_load_fonts(d, pdf_dict_get(ctx, pdf_dict_get_val(ctx, ap, k), PDF_NAME(Resources)), 1);
+	}
+}
+
+/* After the first run: what the body of each font is. */
+static void frames_resolve_fonts(void)
+{
+	int i, k;
+	for (i = 0; i < frame_fonts_len; i++)
+	{
+		frame_font *e = &frame_fonts[i];
+		pdf_obj *dict = NULL, *descendant = NULL;
+		const char *src = "Ascent and Descent";
+		float asc = fz_font_ascender(ctx, e->font);
+		float desc = fz_font_descender(ctx, e->font);
+
+		if (asc <= desc)
+		{
+			asc = 0.8f;
+			desc = -0.2f;
+			src = "nothing said: 0.8 and -0.2";
+		}
+		for (k = 0; k < frame_descs_len; k++)
+			if (frame_descs[k].desc->font == e->font)
+			{
+				e->desc = frame_descs[k].desc;
+				dict = frame_descs[k].dict;
+				break;
+			}
+		if (dict && pdf_name_eq(ctx, pdf_dict_get(ctx, dict, PDF_NAME(Subtype)), PDF_NAME(Type0)))
+		{
+			const char *ordering;
+			descendant = pdf_array_get(ctx, pdf_dict_get(ctx, dict, PDF_NAME(DescendantFonts)), 0);
+			ordering = pdf_to_text_string(ctx, pdf_dict_get(ctx, pdf_dict_get(ctx, descendant, PDF_NAME(CIDSystemInfo)), PDF_NAME(Ordering)));
+			if (!strcmp(ordering, "Japan1") || !strcmp(ordering, "Japan2") || !strcmp(ordering, "GB1") ||
+				!strcmp(ordering, "CNS1") || !strcmp(ordering, "Korea1") || !strcmp(ordering, "KR"))
+				e->cjk = 1;
+		}
+		e->top = asc / (asc - desc);
+		e->bottom = desc / (asc - desc);
+		if (!e->cjk)
+		{
+			FT_Face face = fz_font_ft_face(ctx, e->font);
+			TT_OS2 *os2 = face ? FT_Get_Sfnt_Table(face, FT_SFNT_OS2) : NULL;
+			float ta = 0, td = 0;
+			if (os2 && face->units_per_EM > 0)
+			{
+				ta = (float)os2->sTypoAscender / face->units_per_EM;
+				td = (float)os2->sTypoDescender / face->units_per_EM;
+			}
+			if (os2 && ta > 0 && td <= 0 && fz_abs((ta - td) - 1) <= 0.02f)
+			{
+				e->top = ta;
+				e->bottom = td;
+				src = "one em, placed by OS/2";
+				frames_latin_designed++;
+			}
+			else
+			{
+				src = "one em, divided as Ascent is to Descent";
+				frames_latin_divided++;
+			}
+		}
+		else
+		{
+			e->top = asc;
+			e->bottom = desc;
+		}
+		if (e->cjk)
+		{
+			pdf_obj *dw2 = pdf_dict_get(ctx, descendant, PDF_NAME(DW2));
+			float vy = pdf_array_get_real(ctx, dw2, 0) / 1000;
+			float w1 = pdf_array_get_real(ctx, dw2, 1) / 1000;
+			if (pdf_array_len(ctx, dw2) == 2 && fz_abs(w1) > 0.5f && fz_abs(w1) < 1.5f)
+			{
+				e->top = fz_max(vy, vy + w1);
+				e->bottom = fz_min(vy, vy + w1);
+				src = "the em square of DW2";
+			}
+			else if (fz_abs((asc - desc) - 1) <= 0.02f)
+				src = "the em square of Ascent and Descent";
+			else
+			{
+				e->top = 0.88f;
+				e->bottom = -0.12f;
+				src = "the em square of PDF: 0.88 and -0.12";
+			}
+		}
+		if (time_debugging())
+			fprintf(stderr, "time: frames: font %s: %s, body from %.3f to %.3f (%s; Descent %.3f, Ascent %.3f)%s\n",
+				fz_font_name(ctx, e->font), e->cjk ? "CJK" : "other", e->bottom, e->top, src, desc, asc,
+				e->desc ? "" : ", not a font of the PDF");
+	}
+}
+
 static void frames_text(fz_context *ctx_, const fz_text *text, fz_matrix ctm)
 {
 	fz_text_span *span;
@@ -5392,13 +5647,18 @@ static void frames_text(fz_context *ctx_, const fz_text *text, fz_matrix ctm)
 	for (span = text->head; span; span = span->next)
 	{
 		fz_font *font = span->font;
-		float asc = fz_font_ascender(ctx_, font);
-		float desc = fz_font_descender(ctx_, font);
-		if (asc <= desc)
+		frame_font *e = frame_font_find(ctx_, font);
+
+		if (frames_marking)
 		{
-			asc = 0.8f;
-			desc = -0.2f;
+			for (i = 0; i < span->len && !e->cjk; i++)
+				if (span->items[i].gid >= 0 && frame_is_cjk(span->items[i].ucs))
+					e->cjk = 1;
+			continue;
 		}
+		if (!e)
+			continue;
+
 		for (i = 0; i < span->len; i++)
 		{
 			fz_text_item *it = &span->items[i];
@@ -5421,25 +5681,32 @@ static void frames_text(fz_context *ctx_, const fz_text *text, fz_matrix ctm)
 			{
 				r.x0 = fz_min(0, adv);
 				r.x1 = fz_max(0, adv);
-				if (frame_is_cjk(it->ucs))
-				{
-					r.y0 = -0.12f;
-					r.y1 = 0.88f;
-				}
-				else
-				{
-					r.y0 = desc;
-					r.y1 = asc;
-				}
+				r.y0 = e->bottom;
+				r.y1 = e->top;
+			}
+			else if (e->desc)
+			{
+				/* Set downwards. The glyph is placed by its
+				 * origin for horizontal setting; the file says
+				 * where the origin for vertical setting is
+				 * from there, and how far the character
+				 * advances. The body hangs from that origin,
+				 * as wide as the character is when it is set
+				 * horizontally, half to each side. */
+				pdf_vmtx v = pdf_lookup_vmtx(ctx_, e->desc, it->cid);
+				pdf_hmtx h = pdf_lookup_hmtx(ctx_, e->desc, it->cid);
+				float w0 = h.w / 1000.0f;
+				float vx = v.x / 1000.0f, vy = v.y / 1000.0f, w1 = v.w / 1000.0f;
+				if (w0 <= 0)
+					w0 = 1;
+				r.x0 = vx - w0 / 2;
+				r.x1 = vx + w0 / 2;
+				r.y0 = fz_min(vy, vy + w1);
+				r.y1 = fz_max(vy, vy + w1);
 			}
 			else
 			{
-				/* Set downwards: the glyph is placed by its
-				 * origin for horizontal setting, and the body
-				 * hangs from the top of the em square, as wide
-				 * as the glyph is when set horizontally. The
-				 * top is the one PDF gives when the file says
-				 * nothing else (0.88). */
+				/* Not a font of a PDF: what PDF would take. */
 				float w = fz_advance_glyph(ctx_, font, it->gid, 0);
 				if (w <= 0)
 					w = 1;
@@ -5502,6 +5769,8 @@ static void frames_ignore_text(fz_context *ctx_, fz_device *dev, const fz_text *
 
 static void frames_rect(fz_context *ctx_, frame_list *list, fz_rect r)
 {
+	if (frames_marking)
+		return;
 	if (!fz_is_empty_rect(r) && !fz_is_infinite_rect(r))
 		frame_add(ctx_, list, fz_quad_from_rect(r));
 }
@@ -5525,12 +5794,14 @@ static void frames_fill_shade(fz_context *ctx_, fz_device *dev, fz_shade *shade,
  * own four corners. */
 static void frames_fill_image(fz_context *ctx_, fz_device *dev, fz_image *image, fz_matrix ctm, float alpha, fz_color_params cp)
 {
-	frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
+	if (!frames_marking)
+		frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
 }
 
 static void frames_fill_image_mask(fz_context *ctx_, fz_device *dev, fz_image *image, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
 {
-	frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
+	if (!frames_marking)
+		frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
 }
 
 static void frames_collect(void)
@@ -5563,6 +5834,27 @@ static void frames_collect(void)
 		}
 		if (p)
 		{
+			pdf_document *pd = pdf_specifics(ctx, of_before ? before_doc : doc);
+			if (pd)
+				frames_load_page_fonts(pd, pdf_page_from_fz_page(ctx, p));
+			frames_latin_designed = frames_latin_divided = 0;
+
+			/* Once for the fonts that are used, and what their
+			 * characters are; then for the boxes. */
+			dev = fz_new_derived_device(ctx, fz_device);
+			dev->fill_text = frames_fill_text;
+			dev->stroke_text = frames_stroke_text;
+			dev->clip_text = frames_clip_text;
+			dev->clip_stroke_text = frames_clip_stroke_text;
+			dev->ignore_text = frames_ignore_text;
+			frames_marking = 1;
+			fz_run_page(ctx, p, dev, fz_identity, NULL);
+			fz_close_device(ctx, dev);
+			fz_drop_device(ctx, dev);
+			dev = NULL;
+			frames_marking = 0;
+			frames_resolve_fonts();
+
 			dev = fz_new_derived_device(ctx, fz_device);
 			dev->fill_text = frames_fill_text;
 			dev->stroke_text = frames_stroke_text;
@@ -5580,7 +5872,15 @@ static void frames_collect(void)
 	}
 	fz_always(ctx)
 	{
+		int i;
+		frames_marking = 0;
 		fz_drop_device(ctx, dev);
+		for (i = 0; i < frame_fonts_len; i++)
+			fz_drop_font(ctx, frame_fonts[i].font);
+		frame_fonts_len = 0;
+		for (i = 0; i < frame_descs_len; i++)
+			pdf_drop_font(ctx, frame_descs[i].desc);
+		frame_descs_len = 0;
 		fz_drop_page(ctx, other);
 	}
 	fz_catch(ctx)
@@ -5705,6 +6005,15 @@ static void do_frames_panel(void)
 	ui_label("%s", showframes == 2 ? ui_tr("Shown: the boxes only") : ui_tr("Shown: the page and the boxes"));
 	ui_spacer();
 	frames_legend(FRAME_COLOR_BODY, ui_tr("Body"), frames_body.len, frames_kind != 1);
+	if (frames_kind != 1 && frames_latin_designed + frames_latin_divided > 0)
+	{
+		/* Where the em of the fonts that are not Japanese stands. */
+		glColorHex(UI_COLOR_TEXT_GRAY);
+		if (frames_latin_designed > 0)
+			ui_label(ui_tr("  Latin, em by OS/2: %d fonts"), frames_latin_designed);
+		if (frames_latin_divided > 0)
+			ui_label(ui_tr("  Latin, em by Ascent: %d fonts"), frames_latin_divided);
+	}
 	frames_legend(FRAME_COLOR_INK, ui_tr("Ink bounds"), frames_ink.len, frames_kind != 0);
 	frames_legend(FRAME_COLOR_IMAGE, ui_tr("Images"), frames_image.len, 1);
 	frames_legend(FRAME_COLOR_VECTOR, ui_tr("Paths"), frames_vector.len, frames_vectors);
