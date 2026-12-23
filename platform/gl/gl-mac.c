@@ -961,6 +961,7 @@ void ui_mac_init_menus(void)
 	menu_item(menu, ui_tr("Other Version (Tab)"), act, "", KEY_TAB);
 	menu_separator(menu);
 	menu_item(menu, ui_tr("Page Boxes (B)"), act, "", 'B');
+	menu_item(menu, ui_tr("Boxes of Characters and Figures (X)"), act, "", 'X');
 	menu_item(menu, ui_tr("Annotations (a)"), act, "", 'a');
 	menu_item(menu, ui_tr("Inspect (D)"), act, "", 'D');
 	menu_item(menu, ui_tr("Outline (o)"), act, "", 'o');

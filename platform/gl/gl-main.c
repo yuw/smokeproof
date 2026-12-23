@@ -307,6 +307,14 @@ static int boxes_w = 22; /* width of the panel that names them; to be scaled by 
 static int boxes_grown = 0; /* how much wider the window is for that panel */
 static int compare_w = 11; /* SmokeProof: the panel of the two versions (-O); to be scaled by lineheight */
 static int compare_grown = 0; /* how much wider the window is for it */
+/* SmokeProof: the boxes of the characters and of the figures, drawn over the
+ * page (key X): to see how the characters are set. */
+static int showframes = 0; /* 0 none, 1 the page and the boxes, 2 the boxes only */
+static int frames_kind = 0; /* of the characters: 0 the body, 1 the ink bounds, 2 both (key K) */
+static int frames_vectors = 0; /* the paths too, not only the images (key V) */
+static int frames_valid = 0; /* collected for the page shown */
+static int frames_w = 14; /* the panel that says what the lines are; to be scaled by lineheight */
+static int frames_grown = 0; /* how much wider the window is for it */
 static void boxes_changed(fz_box_type was);
 static void close_boxes(void);
 static void toggle_prefs(void);
@@ -719,6 +727,9 @@ static char *help_dialog_text =
 	"> - increase E-book font size\n"
 	"[number] < or > - set E-book font size\n"
 	"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
+	"X - the boxes of the characters and figures: the page and the boxes, the boxes only, none\n"
+	"K - while they are shown: the body of the characters, their ink bounds, both\n"
+	"V - while they are shown: show or hide the boxes of the paths\n"
 	"P - show the page at its actual size, as large as on paper\n"
 	"A - toggle anti-aliasing\n"
 	"[number] A - set the anti-aliasing level\n"
@@ -1031,6 +1042,7 @@ void load_page(void)
 
 	/* What was inspected belongs to the page being replaced. */
 	inspect_clear();
+	frames_valid = 0;
 
 	clear_selected_annot();
 
@@ -1989,6 +2001,8 @@ static void shrinkwrap(void)
 	w += boxes_grown;
 	compare_grown = showcompare ? compare_w : 0;
 	w += compare_grown;
+	frames_grown = showframes ? frames_w : 0;
+	w += frames_grown;
 	if (screen_w > 0 && w > screen_w)
 		w = screen_w;
 	if (screen_h > 0 && h > screen_h)
@@ -4271,6 +4285,21 @@ static void do_app(void)
 			close_prefs();
 			close_boxes();
 			showbefore = 0;
+			showframes = 0;
+			break;
+		case 'X':
+			/* SmokeProof: the page, the page with the boxes of its
+			 * characters and figures, the boxes alone. */
+			showframes = (showframes + 1) % 3;
+			break;
+		case 'K':
+			/* The body, the ink bounds, both. */
+			if (showframes)
+				frames_kind = (frames_kind + 1) % 3;
+			break;
+		case 'V':
+			if (showframes)
+				frames_vectors = !frames_vectors;
 			break;
 		case KEY_TAB:
 			/* SmokeProof: the version opened first and the
@@ -5113,6 +5142,7 @@ void ui_scale_changed(float factor)
 	prefs_w = (int)(prefs_w * factor + 0.5f);
 	boxes_w = (int)(boxes_w * factor + 0.5f);
 	compare_w = (int)(compare_w * factor + 0.5f);
+	frames_w = (int)(frames_w * factor + 0.5f);
 	outline_w = (int)(outline_w * factor + 0.5f);
 #if FZ_ENABLE_JS
 	console_h = (int)(console_h * factor + 0.5f);
@@ -5304,6 +5334,389 @@ static void do_compare_panel(void)
 	ui_panel_end();
 }
 
+/*
+	SmokeProof: the boxes of the characters and of the figures.
+
+	To see how the characters are set, each of them is given its box, and
+	the page can be taken away so that the boxes alone are left (key X: the
+	page, the page and the boxes, the boxes). A character has two boxes.
+	Its body is what the type is set with: as wide as the file says the
+	character is (the spacing added between characters is not part of it),
+	and as tall as the font, or as the em square for the characters of
+	Chinese, Japanese and Korean. Bodies that touch share a line; where
+	there is space between characters, there are two lines. The ink bounds
+	are where the glyph puts ink. Key K chooses: the body, the ink bounds,
+	both. The images have a box of their own color, and so have the paths,
+	which are many on a page with rules (key V shows and hides them).
+
+	The boxes are collected by running the page through a device that only
+	takes note of where things are, the first time they are asked for, and
+	are kept in the coordinates of the page: zoom and rotation do not make
+	them be collected again.
+*/
+
+typedef struct
+{
+	fz_quad *q;
+	int len, cap;
+} frame_list;
+
+static frame_list frames_body, frames_ink, frames_image, frames_vector;
+static int frames_of_before = 0;
+
+static void frame_add(fz_context *ctx_, frame_list *list, fz_quad q)
+{
+	if (list->len == list->cap)
+	{
+		int cap = list->cap ? list->cap * 2 : 256;
+		list->q = fz_realloc_array(ctx_, list->q, cap, fz_quad);
+		list->cap = cap;
+	}
+	list->q[list->len++] = q;
+}
+
+/* The characters that are set on the em square. */
+static int frame_is_cjk(int c)
+{
+	return (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) ||
+		(c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFE30 && c <= 0xFE4F) ||
+		(c >= 0xFF00 && c <= 0xFF60) || (c >= 0xFFE0 && c <= 0xFFE6) ||
+		(c >= 0x1B000 && c <= 0x1B16F) || (c >= 0x20000 && c <= 0x3FFFF);
+}
+
+static void frames_text(fz_context *ctx_, const fz_text *text, fz_matrix ctm)
+{
+	fz_text_span *span;
+	int i;
+
+	for (span = text->head; span; span = span->next)
+	{
+		fz_font *font = span->font;
+		float asc = fz_font_ascender(ctx_, font);
+		float desc = fz_font_descender(ctx_, font);
+		if (asc <= desc)
+		{
+			asc = 0.8f;
+			desc = -0.2f;
+		}
+		for (i = 0; i < span->len; i++)
+		{
+			fz_text_item *it = &span->items[i];
+			fz_matrix trm = span->trm;
+			fz_rect r;
+			float adv;
+
+			if (it->gid < 0)
+				continue;
+			trm.e = it->x;
+			trm.f = it->y;
+			trm = fz_concat(trm, ctm);
+
+			/* The body. The width is the one the file gives; a
+			 * format that gives none leaves it to the font. */
+			adv = it->adv;
+			if (adv == 0)
+				adv = fz_advance_glyph(ctx_, font, it->gid, span->wmode);
+			if (span->wmode == 0)
+			{
+				r.x0 = fz_min(0, adv);
+				r.x1 = fz_max(0, adv);
+				if (frame_is_cjk(it->ucs))
+				{
+					r.y0 = -0.12f;
+					r.y1 = 0.88f;
+				}
+				else
+				{
+					r.y0 = desc;
+					r.y1 = asc;
+				}
+			}
+			else
+			{
+				/* Set downwards: the glyph is placed by its
+				 * origin for horizontal setting, and the body
+				 * hangs from the top of the em square, as wide
+				 * as the glyph is when set horizontally. The
+				 * top is the one PDF gives when the file says
+				 * nothing else (0.88). */
+				float w = fz_advance_glyph(ctx_, font, it->gid, 0);
+				if (w <= 0)
+					w = 1;
+				r.x0 = 0;
+				r.x1 = w;
+				r.y1 = 0.88f;
+				r.y0 = 0.88f - fz_abs(adv);
+			}
+			if (r.x1 > r.x0 && r.y1 > r.y0)
+				frame_add(ctx_, &frames_body, fz_transform_quad(fz_quad_from_rect(r), trm));
+
+			/* Where the ink is: the bounds of the outline. (What
+			 * the library keeps for a glyph is the box of the
+			 * whole font when the font has many glyphs, as the
+			 * Japanese ones have.) A space has none. */
+			{
+				fz_path *path = fz_outline_glyph(ctx_, font, it->gid, fz_identity);
+				if (path)
+				{
+					fz_try(ctx_)
+						r = fz_bound_path(ctx_, path, NULL, fz_identity);
+					fz_always(ctx_)
+						fz_drop_path(ctx_, path);
+					fz_catch(ctx_)
+						fz_rethrow(ctx_);
+				}
+				else
+					r = fz_bound_glyph(ctx_, font, it->gid, fz_identity);
+			}
+			if (!fz_is_empty_rect(r) && !fz_is_infinite_rect(r) && r.x1 - r.x0 > 0.001f && r.y1 - r.y0 > 0.001f)
+				frame_add(ctx_, &frames_ink, fz_transform_quad(fz_quad_from_rect(r), trm));
+		}
+	}
+}
+
+static void frames_fill_text(fz_context *ctx_, fz_device *dev, const fz_text *text, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+{
+	frames_text(ctx_, text, ctm);
+}
+
+static void frames_stroke_text(fz_context *ctx_, fz_device *dev, const fz_text *text, const fz_stroke_state *stroke, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+{
+	frames_text(ctx_, text, ctm);
+}
+
+static void frames_clip_text(fz_context *ctx_, fz_device *dev, const fz_text *text, fz_matrix ctm, fz_rect scissor)
+{
+	frames_text(ctx_, text, ctm);
+}
+
+static void frames_clip_stroke_text(fz_context *ctx_, fz_device *dev, const fz_text *text, const fz_stroke_state *stroke, fz_matrix ctm, fz_rect scissor)
+{
+	frames_text(ctx_, text, ctm);
+}
+
+static void frames_ignore_text(fz_context *ctx_, fz_device *dev, const fz_text *text, fz_matrix ctm)
+{
+	frames_text(ctx_, text, ctm);
+}
+
+static void frames_rect(fz_context *ctx_, frame_list *list, fz_rect r)
+{
+	if (!fz_is_empty_rect(r) && !fz_is_infinite_rect(r))
+		frame_add(ctx_, list, fz_quad_from_rect(r));
+}
+
+static void frames_fill_path(fz_context *ctx_, fz_device *dev, const fz_path *path, int even_odd, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+{
+	frames_rect(ctx_, &frames_vector, fz_bound_path(ctx_, path, NULL, ctm));
+}
+
+static void frames_stroke_path(fz_context *ctx_, fz_device *dev, const fz_path *path, const fz_stroke_state *stroke, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+{
+	frames_rect(ctx_, &frames_vector, fz_bound_path(ctx_, path, stroke, ctm));
+}
+
+static void frames_fill_shade(fz_context *ctx_, fz_device *dev, fz_shade *shade, fz_matrix ctm, float alpha, fz_color_params cp)
+{
+	frames_rect(ctx_, &frames_vector, fz_bound_shade(ctx_, shade, ctm));
+}
+
+/* An image is the unit square, placed by the matrix: turned, it keeps its
+ * own four corners. */
+static void frames_fill_image(fz_context *ctx_, fz_device *dev, fz_image *image, fz_matrix ctm, float alpha, fz_color_params cp)
+{
+	frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
+}
+
+static void frames_fill_image_mask(fz_context *ctx_, fz_device *dev, fz_image *image, fz_matrix ctm, fz_colorspace *cs, const float *color, float alpha, fz_color_params cp)
+{
+	frame_add(ctx_, &frames_image, fz_transform_quad(fz_quad_from_rect(fz_unit_rect), ctm));
+}
+
+static void frames_collect(void)
+{
+	int of_before = showbefore && before_doc;
+	fz_device *dev = NULL;
+	fz_page *other = NULL;
+	int t0 = glutGet(GLUT_ELAPSED_TIME);
+
+	if (frames_valid && frames_of_before == of_before)
+		return;
+
+	fz_var(dev);
+	fz_var(other);
+
+	frames_body.len = frames_ink.len = frames_image.len = frames_vector.len = 0;
+	frames_valid = 1;
+	frames_of_before = of_before;
+
+	fz_try(ctx)
+	{
+		fz_page *p = fzpage;
+		if (of_before)
+		{
+			int n = fz_page_number_from_location(ctx, doc, currentpage);
+			if (n < fz_count_pages(ctx, before_doc))
+				p = other = fz_load_page(ctx, before_doc, n);
+			else
+				p = NULL;
+		}
+		if (p)
+		{
+			dev = fz_new_derived_device(ctx, fz_device);
+			dev->fill_text = frames_fill_text;
+			dev->stroke_text = frames_stroke_text;
+			dev->clip_text = frames_clip_text;
+			dev->clip_stroke_text = frames_clip_stroke_text;
+			dev->ignore_text = frames_ignore_text;
+			dev->fill_path = frames_fill_path;
+			dev->stroke_path = frames_stroke_path;
+			dev->fill_shade = frames_fill_shade;
+			dev->fill_image = frames_fill_image;
+			dev->fill_image_mask = frames_fill_image_mask;
+			fz_run_page(ctx, p, dev, fz_identity, NULL);
+			fz_close_device(ctx, dev);
+		}
+	}
+	fz_always(ctx)
+	{
+		fz_drop_device(ctx, dev);
+		fz_drop_page(ctx, other);
+	}
+	fz_catch(ctx)
+		fz_report_error(ctx);
+
+	if (time_debugging())
+		fprintf(stderr, "time: frames: %d ms: %d bodies, %d ink bounds, %d images, %d paths\n",
+			glutGet(GLUT_ELAPSED_TIME) - t0, frames_body.len, frames_ink.len, frames_image.len, frames_vector.len);
+}
+
+#define FRAME_COLOR_BODY 0x2070e0
+#define FRAME_COLOR_INK 0xe02080
+#define FRAME_COLOR_IMAGE 0x109040
+#define FRAME_COLOR_VECTOR 0xe08000
+
+/* One pixel of the screen, on the centers of the pixels, like the lines of
+ * the page boxes: two bodies that touch put their sides on the same pixels. */
+static void frames_draw(frame_list *list, unsigned int color)
+{
+	int i;
+	if (list->len == 0)
+		return;
+	glColorHex(color);
+	glBegin(GL_LINES);
+	for (i = 0; i < list->len; i++)
+	{
+		fz_quad q = fz_transform_quad(list->q[i], view_page_ctm);
+		fz_point v[4];
+		int k;
+		v[0] = q.ul; v[1] = q.ur; v[2] = q.lr; v[3] = q.ll;
+		for (k = 0; k < 4; k++)
+		{
+			v[k].x = floorf(v[k].x) + 0.5f;
+			v[k].y = floorf(v[k].y) + 0.5f;
+		}
+		for (k = 0; k < 4; k++)
+		{
+			glVertex2f(v[k].x, v[k].y);
+			glVertex2f(v[(k + 1) & 3].x, v[(k + 1) & 3].y);
+		}
+	}
+	glEnd();
+}
+
+static void do_page_frames(void)
+{
+	frames_collect();
+	glLineWidth(1);
+	if (frames_vectors)
+		frames_draw(&frames_vector, FRAME_COLOR_VECTOR);
+	frames_draw(&frames_image, FRAME_COLOR_IMAGE);
+	if (frames_kind != 1)
+		frames_draw(&frames_body, FRAME_COLOR_BODY);
+	if (frames_kind != 0)
+		frames_draw(&frames_ink, FRAME_COLOR_INK);
+}
+
+/* The window is wider by the panel, as it is for the two versions. */
+static void frames_fit_window(void)
+{
+	int want = showframes ? frames_w : 0;
+	int x, y, w, h, over, sx0, sx1;
+
+	if (want == frames_grown)
+		return;
+	if (isfullscreen)
+	{
+		win_w = fz_maxi(win_w + want - frames_grown, 100);
+		screen_span(&sx0, &sx1);
+		if (sx1 > sx0 && win_w > sx1 - sx0)
+			win_w = sx1 - sx0;
+		if (sx1 > sx0 && win_x + win_w > sx1)
+			win_x = fz_maxi(sx0, sx1 - win_w);
+		frames_grown = want;
+		return;
+	}
+	win_now(&x, &y, &w, &h);
+	w += want - frames_grown;
+	frames_grown = want;
+	screen_span(&sx0, &sx1);
+	if (sx1 > sx0 && w > sx1 - sx0)
+		w = sx1 - sx0;
+	over = sx1 > sx0 ? x + w - sx1 : 0;
+	if (over > 0 && x > sx0)
+		win_position(x - fz_mini(over, x - sx0), y);
+	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
+}
+
+/* A line of the panel: the color of the lines, what they are, how many. */
+static void frames_legend(unsigned int color, const char *name, int count, int shown)
+{
+	fz_irect area = ui_pack(0, ui.lineheight);
+	int lw = fz_maxi(1, (int)(ui_pixels_per_point + 0.5f));
+	int side = ui.lineheight - ui.padsize * 2;
+	int x = area.x0 + ui.padsize;
+	int y = area.y0 + (ui.lineheight - side) / 2;
+	char buf[100];
+
+	if (shown)
+	{
+		glColorHex(color);
+		glRectf(x, y, x + side, y + side);
+		glColorHex(UI_COLOR_PANEL);
+		glRectf(x + lw, y + lw, x + side - lw, y + side - lw);
+	}
+	glColorHex(shown ? UI_COLOR_TEXT_FG : UI_COLOR_TEXT_GRAY);
+	if (shown)
+		fz_snprintf(buf, sizeof buf, ui_tr("%s: %d"), name, count);
+	else
+		fz_snprintf(buf, sizeof buf, ui_tr("%s: %s"), name, ui_tr("not shown"));
+	ui_draw_string(x + side + ui.padsize * 2, area.y0, buf);
+}
+
+static void do_frames_panel(void)
+{
+	ui_layout(R, Y, NW, 0, 0);
+	ui_panel_begin(frames_w, 0, ui.padsize*2, ui.padsize*2, 1);
+
+	ui_layout(T, X, NW, ui.padsize, ui.padsize);
+	ui_label("%s", ui_tr("Boxes of characters and figures"));
+	ui_spacer();
+	ui_label("%s", showframes == 2 ? ui_tr("Shown: the boxes only") : ui_tr("Shown: the page and the boxes"));
+	ui_spacer();
+	frames_legend(FRAME_COLOR_BODY, ui_tr("Body"), frames_body.len, frames_kind != 1);
+	frames_legend(FRAME_COLOR_INK, ui_tr("Ink bounds"), frames_ink.len, frames_kind != 0);
+	frames_legend(FRAME_COLOR_IMAGE, ui_tr("Images"), frames_image.len, 1);
+	frames_legend(FRAME_COLOR_VECTOR, ui_tr("Paths"), frames_vector.len, frames_vectors);
+	ui_spacer();
+	ui_label("%s", ui_tr("X: page, page and boxes, boxes"));
+	ui_label("%s", ui_tr("K: body, ink bounds, both"));
+	ui_label("%s", ui_tr("V: the boxes of the paths"));
+	ui_label("%s", ui_tr("Esc: close this panel"));
+
+	ui_panel_end();
+}
+
 /* The lines over the page. */
 static void do_page_boxes(void)
 {
@@ -5478,13 +5891,22 @@ static void do_canvas(void)
 	/* SmokeProof: the version opened first, where the page shown
 	 * would be. Nothing is written over the page: the panel on the right
 	 * says which of the two is shown. */
-	if (showbefore && before_doc)
+	if (showframes == 2)
+	{
+		/* The boxes alone, on the paper. */
+		glColorHex(0xffffff);
+		glRectf(page_x, page_y, page_x + page_tex.w, page_y + page_tex.h);
+	}
+	else if (showbefore && before_doc)
 	{
 		if (before_state > 0)
 			ui_draw_image(&before_tex, page_x, page_y);
 	}
 	else
 		ui_draw_image(&page_tex, page_x, page_y);
+
+	if (showframes)
+		do_page_frames();
 
 	if (showboxes)
 		do_page_boxes();
@@ -5691,6 +6113,14 @@ void do_main(void)
 	if (showcompare)
 		do_compare_panel();
 
+	/* The boxes of the characters and of the figures, next to them. */
+	frames_fit_window();
+	if (showframes)
+	{
+		frames_collect(); /* the panel says how many there are */
+		do_frames_panel();
+	}
+
 	if (showinspect)
 	{
 		int close = 0;
@@ -5806,6 +6236,7 @@ void ui_density_changed(float factor)
 	prefs_w = (int)(prefs_w * factor);
 	boxes_w = (int)(boxes_w * factor);
 	compare_w = (int)(compare_w * factor);
+	frames_w = (int)(frames_w * factor);
 	outline_w = (int)(outline_w * factor);
 #if FZ_ENABLE_JS
 	console_h = (int)(console_h * factor);
@@ -5819,6 +6250,7 @@ void ui_density_changed(float factor)
 	panel_needed = -1;
 	boxes_grown = (int)(boxes_grown * factor);
 	compare_grown = (int)(compare_grown * factor);
+	frames_grown = (int)(frames_grown * factor);
 	win_x = (int)(win_x * factor);
 	win_y = (int)(win_y * factor);
 	win_w = (int)(win_w * factor);
@@ -6290,6 +6722,7 @@ int main(int argc, char **argv)
 	prefs_w *= ui.lineheight;
 	boxes_w *= ui.lineheight;
 	compare_w *= ui.lineheight;
+	frames_w *= ui.lineheight;
 	outline_w *= ui.lineheight;
 #if FZ_ENABLE_JS
 	console_h *= ui.lineheight;

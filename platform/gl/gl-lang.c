@@ -154,6 +154,19 @@ static struct pair table[] = {
 	{ "OLD stays the same", "旧は終了するまで" },
 	{ "until the viewer quits", "入れ替わりません" },
 	{ "O: close this panel", "O：このパネルを閉じる" },
+	{ "Boxes of characters and figures", "文字と図版の枠" },
+	{ "Shown: the page and the boxes", "表示：ページと枠" },
+	{ "Shown: the boxes only", "表示：枠だけ" },
+	{ "Body", "ボディー" },
+	{ "Ink bounds", "インク境界" },
+	{ "Images", "画像" },
+	{ "Paths", "図形（パス）" },
+	{ "not shown", "表示しない" },
+	{ "%s: %s", "%s：%s" },
+	{ "X: page, page and boxes, boxes", "X：ページ→ページと枠→枠だけ" },
+	{ "K: body, ink bounds, both", "K：ボディー→インク境界→両方" },
+	{ "V: the boxes of the paths", "V：図形（パス）の枠" },
+	{ "Esc: close this panel", "Esc：このパネルを閉じる" },
 
 	/* The menu bar of the application (macOS). */
 	{ "File", "ファイル" },
@@ -164,6 +177,7 @@ static struct pair table[] = {
 	{ "Compare Versions (O)", "新旧の比較（O）" },
 	{ "Other Version (Tab)", "新旧を切り替える（Tab）" },
 	{ "Page Boxes (B)", "ページボックス（B）" },
+	{ "Boxes of Characters and Figures (X)", "文字と図版の枠（X）" },
 	{ "Annotations (a)", "注釈（a）" },
 	{ "Inspect (D)", "解析（D）" },
 	{ "Outline (o)", "目次（o）" },
@@ -424,6 +438,9 @@ static struct pair table[] = {
 		"> - increase E-book font size\n"
 		"[number] < or > - set E-book font size\n"
 		"B - outline the page boxes: all, then TrimBox, CropBox, BleedBox, ArtBox, MediaBox\n"
+		"X - the boxes of the characters and figures: the page and the boxes, the boxes only, none\n"
+		"K - while they are shown: the body of the characters, their ink bounds, both\n"
+		"V - while they are shown: show or hide the boxes of the paths\n"
 		"P - show the page at its actual size, as large as on paper\n"
 		"A - toggle anti-aliasing\n"
 		"[number] A - set the anti-aliasing level\n"
@@ -508,6 +525,9 @@ static struct pair table[] = {
 		"> - 電子書籍の文字を大きく\n"
 		"[数] < または > - 電子書籍の文字の大きさを指定\n"
 		"B - ページボックスを線で表示：すべて，TrimBox，CropBox，BleedBox，ArtBox，MediaBoxの順\n"
+		"X - 文字と図版の枠：ページと枠，枠だけ，なし，の順\n"
+		"K - 枠を表示しているとき：文字のボディー，インク境界，両方，の順\n"
+		"V - 枠を表示しているとき：図形（パス）の枠を出す／しまう\n"
 		"P - ページを原寸で表示（紙の上と同じ大きさ）\n"
 		"A - アンチエイリアスの切り替え\n"
 		"[数] A - アンチエイリアスの段階を指定\n"

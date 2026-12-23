@@ -25,10 +25,10 @@
 
 #include "mupdf/fitz/version.h"
 
-#define SMOKEPROOF_VERSION "0.4.4"
+#define SMOKEPROOF_VERSION "0.5.0"
 #define SMOKEPROOF_VERSION_MAJOR 0
-#define SMOKEPROOF_VERSION_MINOR 4
-#define SMOKEPROOF_VERSION_PATCH 4
+#define SMOKEPROOF_VERSION_MINOR 5
+#define SMOKEPROOF_VERSION_PATCH 0
 
 /*
 	The text printed after "<tool> version " by the command-line tools,

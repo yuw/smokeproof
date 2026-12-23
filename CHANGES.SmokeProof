@@ -21,6 +21,37 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.5.0
+
+2026-12-23
+
+	* The viewer shows the boxes of the characters and of the figures
+	(platform/gl/gl-main.c, platform/gl/gl-lang.c, platform/gl/gl-mac.c),
+	to see how the characters are set. Key X: the page and the boxes,
+	the boxes only, none. Key K: the boxes of the characters are their
+	bodies (at first), their ink bounds, or both. Key V: the boxes of
+	the paths too, which are hidden at first. Escape takes the boxes
+	away. A panel on the right says what the colors are and how many
+	boxes there are; the menu View of the application has an item.
+
+	The page is run through a device that only takes note of where
+	things are, the first time the boxes are asked for. The body of a
+	character is as wide as the file says the character is (the space
+	added between characters is not part of it) and as tall as the em
+	square (0.88 above the baseline, 0.12 below) for the characters of
+	Chinese, Japanese and Korean, or as the font from its ascender to
+	its descender for the others. In vertical setting the body hangs
+	from 0.88 above the origin for horizontal setting, which is where
+	PDF puts it when the file says nothing else. The ink bounds are
+	those of the outline of the glyph: what the library keeps for a
+	glyph is the box of the whole font when the font has more than 4096
+	glyphs. An image has the four corners it is placed with; a path has
+	its bounds.
+
+	* README.md, README.ja.md, docs/tools/mupdf-gl.md: the keys X, K
+	and V.
+
+
 List of changes in SmokeProof 0.4.4
 
 2026-12-23
