@@ -21,6 +21,16 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.4.4
+
+2026-12-23
+
+	* README.md and the manual of the viewer (docs/tools/mupdf-gl.md,
+	the source of the manual page): the version opened first is called
+	"the original version", not "the old version". Nothing in the
+	programs has changed.
+
+
 List of changes in SmokeProof 0.4.3
 
 2026-12-23
