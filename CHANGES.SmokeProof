@@ -21,6 +21,23 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.4.2
+
+2026-12-23
+
+	* A panel no longer takes the window to the main screen
+	(platform/gl/gl-main.c, platform/gl/gl-hidpi.c, platform/gl/gl-app.h).
+	The window grows to the right for a panel (the page boxes, the
+	comparison of the versions, the annotations, the inspection, the
+	settings), and is kept from passing the right edge of the screen.
+	That edge was taken from the width of the main screen, so a window
+	on a screen to the right of it was always found to be beyond the
+	edge, and was moved to the main screen. The edges are now those of
+	the screen the window is on.
+
+	* README.ja.md: the version opened first is called "おおもとの版".
+
+
 List of changes in SmokeProof 0.4.1
 
 2026-12-23

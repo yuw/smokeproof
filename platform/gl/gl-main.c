@@ -2896,6 +2896,18 @@ static void win_reshape(int w, int h)
 	fit_requested();
 }
 
+/* SmokeProof: the screen the window is on, from its left edge to its right
+ * one. The window grows to the right for a panel and stays on this screen:
+ * the width of the main screen says nothing about a window on another. */
+static void screen_span(int *x0, int *x1)
+{
+	if (!ui_window_span_h(x0, x1))
+	{
+		*x0 = 0;
+		*x1 = screen_w > 0 ? screen_w : 0;
+	}
+}
+
 static void panel_fit_height(void)
 {
 	int unit = (int)ceilf(ui_pixels_per_point);
@@ -2967,7 +2979,7 @@ static void inspect_fit_window(void)
 {
 	int want = showinspect ? inspect_w : (showannotate ? annotate_w : (showprefs ? prefs_w : 0));
 	int unit = (int)ceilf(ui_pixels_per_point);
-	int x, y, w, h, full_w;
+	int x, y, w, h, full_x, full_w;
 
 	/* The window is sized in points: a width that is not a whole number
 	 * of them would leave the page a pixel short of room, and scrolled
@@ -2985,7 +2997,8 @@ static void inspect_fit_window(void)
 		return;
 
 	win_now(&x, &y, &w, &h);
-	full_w = ui_glut_get(GLUT_SCREEN_WIDTH);
+	screen_span(&full_x, &full_w);
+	full_w -= full_x;
 
 	if (want > 0)
 	{
@@ -2995,10 +3008,10 @@ static void inspect_fit_window(void)
 		/* No wider than the screen. */
 		if (full_w > 0 && w + grow > full_w)
 			grow = fz_maxi(0, full_w - w);
-		over = full_w > 0 ? x + w + grow - full_w : 0;
+		over = full_w > 0 ? x + w + grow - (full_x + full_w) : 0;
 		if (over > 0)
 		{
-			int move = fz_mini(over, fz_maxi(0, x));
+			int move = fz_mini(over, fz_maxi(0, x - full_x));
 			inspect_moved += move;
 			win_position(x - move, y);
 		}
@@ -4800,7 +4813,7 @@ static int boxes_from_string(const char *name)
 static void boxes_changed(fz_box_type was)
 {
 	int want = showboxes ? boxes_w : 0;
-	int x, y, w, h, dw = 0, dh = 0, over;
+	int x, y, w, h, dw = 0, dh = 0, over, sx0, sx1;
 
 	if (fzpage && (int)was != currentbox)
 	{
@@ -4834,15 +4847,16 @@ static void boxes_changed(fz_box_type was)
 	w += dw + want - boxes_grown;
 	h += dh;
 	boxes_grown = want;
-	if (screen_w > 0 && w > screen_w)
-		w = screen_w;
+	screen_span(&sx0, &sx1);
+	if (sx1 > sx0 && w > sx1 - sx0)
+		w = sx1 - sx0;
 	if (screen_h > 0 && h > screen_h)
 		h = screen_h;
 
-	/* Keep the right edge on the screen. */
-	over = screen_w > 0 ? x + w - screen_w : 0;
-	if (over > 0 && x > 0)
-		win_position(x - fz_mini(over, x), y);
+	/* Keep the right edge on the screen the window is on. */
+	over = sx1 > sx0 ? x + w - sx1 : 0;
+	if (over > 0 && x > sx0)
+		win_position(x - fz_mini(over, x - sx0), y);
 	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
 }
 
@@ -5193,7 +5207,7 @@ static void do_boxes_panel(void)
 static void compare_fit_window(void)
 {
 	int want = showcompare ? compare_w : 0;
-	int x, y, w, h, over;
+	int x, y, w, h, over, sx0, sx1;
 
 	if (want == compare_grown)
 		return;
@@ -5208,11 +5222,12 @@ static void compare_fit_window(void)
 	win_now(&x, &y, &w, &h);
 	w += want - compare_grown;
 	compare_grown = want;
-	if (screen_w > 0 && w > screen_w)
-		w = screen_w;
-	over = screen_w > 0 ? x + w - screen_w : 0;
-	if (over > 0 && x > 0)
-		win_position(x - fz_mini(over, x), y);
+	screen_span(&sx0, &sx1);
+	if (sx1 > sx0 && w > sx1 - sx0)
+		w = sx1 - sx0;
+	over = sx1 > sx0 ? x + w - sx1 : 0;
+	if (over > 0 && x > sx0)
+		win_position(x - fz_mini(over, x - sx0), y);
 	win_reshape(fz_maxi(w, 100), fz_maxi(h, 100));
 }
 

@@ -281,6 +281,7 @@ struct ui_scroll_panel
 void ui_scroll_panel_begin(struct ui_scroll_panel *sp, int w, int padx, int pady, int fill_min);
 void ui_scroll_panel_end(struct ui_scroll_panel *sp);
 void ui_window_room_v(int *above, int *below);
+int ui_window_span_h(int *x0, int *x1);
 
 void ui_spacer(void);
 void ui_splitter(int *start, int *x, int min, int max, enum side side);

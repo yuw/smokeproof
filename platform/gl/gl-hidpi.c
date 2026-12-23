@@ -249,6 +249,27 @@ void ui_window_room_v(int *above, int *below)
 	}
 }
 
+/* The left and the right edge of the screen the window is on, in the
+ * coordinates of GLUT_WINDOW_X and in pixels of the interface. With two
+ * screens side by side, the second one does not start at zero. Returns
+ * zero when the system does not say. */
+int ui_window_span_h(int *x0, int *x1)
+{
+#ifdef __APPLE__
+	id window = glut_window();
+	id screen = window ? msg_id(window, "screen") : NULL;
+	if (window && screen)
+	{
+		CGRect visible = msg_rect(screen, "visibleFrame");
+		*x0 = (int)(visible.origin.x * ui_pixels_per_point + 0.5f);
+		*x1 = (int)((visible.origin.x + visible.size.width) * ui_pixels_per_point + 0.5f);
+		return *x1 > *x0;
+	}
+#endif
+	*x0 = *x1 = 0;
+	return 0;
+}
+
 int ui_glut_get(int what)
 {
 	int v = glutGet(what);
