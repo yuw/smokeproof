@@ -21,6 +21,21 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.4.3
+
+2026-12-23
+
+	* A panel opened or closed while the window is fullscreen no longer
+	takes the window to the main screen when fullscreen ends
+	(platform/gl/gl-main.c). The place and the width the window comes
+	back to are worked out while it is fullscreen, and the right edge
+	was, there too, taken from the width of the main screen. The edges
+	are now those of the screen the window is on (the page boxes, the
+	comparison of the versions). For the comparison of the versions, the
+	window that comes back is also moved to the left when it would pass
+	the right edge; before, it was only made narrower.
+
+
 List of changes in SmokeProof 0.4.2
 
 2026-12-23

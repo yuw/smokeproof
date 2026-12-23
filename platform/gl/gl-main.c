@@ -4833,12 +4833,14 @@ static void boxes_changed(fz_box_type was)
 		 * fullscreen ends is the one that changes. */
 		win_w = fz_maxi(win_w + dw + want - boxes_grown, 100);
 		win_h = fz_maxi(win_h + dh, 100);
-		if (screen_w > 0 && win_w > screen_w)
-			win_w = screen_w;
+		/* The fullscreen window is on the screen the window was on. */
+		screen_span(&sx0, &sx1);
+		if (sx1 > sx0 && win_w > sx1 - sx0)
+			win_w = sx1 - sx0;
 		if (screen_h > 0 && win_h > screen_h)
 			win_h = screen_h;
-		if (screen_w > 0 && win_x + win_w > screen_w)
-			win_x = fz_maxi(0, screen_w - win_w);
+		if (sx1 > sx0 && win_x + win_w > sx1)
+			win_x = fz_maxi(sx0, sx1 - win_w);
 		boxes_grown = want;
 		return;
 	}
@@ -5214,8 +5216,11 @@ static void compare_fit_window(void)
 	if (isfullscreen)
 	{
 		win_w = fz_maxi(win_w + want - compare_grown, 100);
-		if (screen_w > 0 && win_w > screen_w)
-			win_w = screen_w;
+		screen_span(&sx0, &sx1);
+		if (sx1 > sx0 && win_w > sx1 - sx0)
+			win_w = sx1 - sx0;
+		if (sx1 > sx0 && win_x + win_w > sx1)
+			win_x = fz_maxi(sx0, sx1 - win_w);
 		compare_grown = want;
 		return;
 	}
