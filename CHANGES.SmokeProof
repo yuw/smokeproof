@@ -21,6 +21,17 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.5.2
+
+2026-12-23
+
+	* README.md and README.ja.md: the opening lines say what SmokeProof
+	is for (proofing typeset PDFs) and name the application of macOS,
+	the boxes of every character, and the old and the new version in
+	turn, as the description of the repository does. Nothing in the
+	programs has changed.
+
+
 List of changes in SmokeProof 0.5.1
 
 2026-12-23
