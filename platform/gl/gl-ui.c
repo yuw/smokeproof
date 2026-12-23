@@ -581,9 +581,51 @@ static void on_reshape(int w, int h)
 	ui.window_h = (int)(h * ui_pixels_per_point + 0.5f);
 }
 
+/* SmokeProof: the window has come to another screen (gl-mac.c). GLUT says
+ * nothing when the window is as many points wide and high as before, and
+ * the OpenGL context goes on drawing for the screen it has left: what is
+ * shown is torn or in a corner until something else has the window drawn
+ * again. So the context is told and the screen measured again, and the
+ * window drawn, twice: the first time may still be for the old surface. */
+static int screen_changed = 0;
+
+static int screen_settling = 0;
+
+static void on_screen_settled(int unused)
+{
+	screen_settling = 0;
+	screen_changed = 1;
+	ui_invalidate();
+}
+
+void ui_screen_changed(void)
+{
+	screen_changed = 2;
+	ui_invalidate();
+	/* And once more when the system has finished with the new surface. */
+	if (!screen_settling)
+	{
+		screen_settling = 1;
+		glutTimerFunc(300, on_screen_settled, 0);
+	}
+}
+
 static void on_display(void)
 {
 	void (*old_dialog)(void) = ui.dialog;
+	if (screen_changed > 0)
+	{
+		screen_changed--;
+		surface_checked = 0;
+		ui_update_hidpi();
+		ui.window_w = (int)(glut_window_w * ui_pixels_per_point + 0.5f);
+		ui.window_h = (int)(glut_window_h * ui_pixels_per_point + 0.5f);
+		if (getenv("SMOKEPROOF_HIDPI_DEBUG"))
+			fprintf(stderr, "hidpi: another screen: density %g, %g pixels per point, window %d x %d pixels\n", ui_density, ui_pixels_per_point, ui.window_w, ui.window_h);
+		run_main_loop();
+		ui_invalidate();
+		return;
+	}
 	run_main_loop();
 	if (ui.dialog != old_dialog)
 		ui_invalidate();

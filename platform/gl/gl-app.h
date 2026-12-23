@@ -165,6 +165,7 @@ void ui_mac_spawn_viewer(const char *path); /* NULL: one that asks for a documen
 enum { UI_MENU_OPEN = -1, UI_MENU_QUIT = -2 };
 void ui_open_from_system(const char *path); /* in gl-main.c */
 void ui_menu_command(int command); /* in gl-main.c */
+void ui_screen_changed(void); /* in gl-ui.c */
 
 /* SmokeProof: scrolling. The wheel of a mouse scrolls by notches, three lines
  * each; a trackpad scrolls by pixels (ui_scroll_fine). ui_wheel_x and

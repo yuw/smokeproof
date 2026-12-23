@@ -21,6 +21,22 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.4.1
+
+2026-12-23
+
+	* The window is drawn again when it has moved to another screen
+	(platform/gl/gl-mac.c, platform/gl/gl-ui.c, platform/gl/gl-app.h).
+	GLUT says nothing when a window moves to a screen of another density
+	without changing its size in points, so the page stayed drawn for
+	the screen it had left, and looked broken until something else made
+	the viewer draw. The viewer now listens to the notifications of
+	macOS that the window has changed its screen or its backing
+	properties, updates the OpenGL context, measures the density of the
+	screen again, and draws: twice at once, and once more 0.3 seconds
+	later.
+
+
 List of changes in SmokeProof 0.4.0
 
 2026-12-17

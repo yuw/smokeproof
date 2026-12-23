@@ -818,6 +818,13 @@ static unsigned long app_should_terminate(id self, SEL _cmd, id app)
 	return 0; /* NSTerminateCancel: the viewer ends itself */
 }
 
+/* The window has come to another screen, or its screen has changed how
+ * fine it is. */
+static void app_screen_changed(id self, SEL _cmd, id notification)
+{
+	ui_screen_changed();
+}
+
 static void install_open_handler(int with_application)
 {
 	id manager = MSG0(id, objc_getClass("NSAppleEventManager"), "sharedAppleEventManager");
@@ -852,6 +859,7 @@ void ui_mac_init_app(void)
 			class_addMethod(cls, sel_registerName("smokeproofMenu:"), (IMP)app_menu_action, "v@:@");
 			class_addMethod(cls, sel_registerName("smokeproofOpenRecent:"), (IMP)app_open_recent, "v@:@");
 			class_addMethod(cls, sel_registerName("menuNeedsUpdate:"), (IMP)app_menu_needs_update, "v@:@");
+			class_addMethod(cls, sel_registerName("smokeproofScreenChanged:"), (IMP)app_screen_changed, "v@:@");
 			objc_registerClassPair(cls);
 			app_handler = MSG0(id, MSG0(id, cls, "alloc"), "init");
 		}
@@ -884,6 +892,15 @@ void ui_mac_init_menus(void)
 		return;
 	done = 1;
 	pool = objc_autoreleasePoolPush();
+	/* Of any window: GLUT makes another for the whole screen and back. */
+	{
+		id center = MSG0(id, objc_getClass("NSNotificationCenter"), "defaultCenter");
+		const char *names[] = { "NSWindowDidChangeScreenNotification", "NSWindowDidChangeBackingPropertiesNotification" };
+		int k;
+		for (k = 0; center && k < 2; k++)
+			((void (*)(id, SEL, id, SEL, id, id))objc_msgSend)(center, sel_registerName("addObserver:selector:name:object:"),
+				app_handler, sel_registerName("smokeproofScreenChanged:"), ns_string(names[k]), NULL);
+	}
 	app = MSG0(id, objc_getClass("NSApplication"), "sharedApplication");
 	bar = app ? MSG0(id, app, "mainMenu") : NULL;
 	if (!bar)
