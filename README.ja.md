@@ -1,7 +1,9 @@
 # SmokeProof
 
-SmokeProofは，PDFビューアーとコマンドラインツールの一式である．
-[MuPDF](https://mupdf.com/)のフォークである．
+SmokeProofは，PDFビューアー（`smokeproof`，macOSでは`SmokeProof.app`も）とコマンドラインツール
+（`sptool`）の一式である．[MuPDF](https://mupdf.com/)のフォークである．組版したPDFの校正のための
+もので，ページボックス，文字1つずつの枠，新旧の版の切り替え，フォント，描画命令，印刷用の
+チェックを調べる機能を持つ．表示と出力は日本語と英語に対応する．
 
 SmokeProofは，バージョン0.2.7まではBiPDFという名前だった．当時のコマンド`bipdf`と`bitool`は，
 いまは`smokeproof`と`sptool`である．`BIPDF_`で始まっていた環境変数は，`SMOKEPROOF_`で始まる．
