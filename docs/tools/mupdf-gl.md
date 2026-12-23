@@ -227,7 +227,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | -	| Zoom out.	|
 | \[	| Rotate counter-clockwise.	|
 | \]	| Rotate clockwise.	|
-| ⬅️➡️⬆️⬇️ or h, j, k, l	| Pan page in small increments.	|
+| arrow keys or h, j, k, l	| Pan page in small increments.	|
 | b	| Smart move one screenful backward.	|
 | \[space\]	| Smart move one screenful forward.	|
 | \[comma\] or \[page up\]	| Go one page backward.	|
@@ -238,7 +238,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | m	| Save current page to navigation history.	|
 | t	| Go back in navigation history.	|
 | T	| Go forward in navigation history.	|
-| Alt+⬅️, Alt+➡️	| The same as t and T.	|
+| Alt+Left, Alt+Right	| The same as t and T.	|
 | \[number\] m	| Save current page in numbered bookmark.	|
 | \[number\] t	| Go to numbered bookmark.	|
 | /	| Start searching forward.	|
@@ -251,8 +251,8 @@ In a text field (the search field, a form, an annotation):
 
 | Key   | Action |
 |-------|--------|
-| ⬅️➡️⬆️⬇️, Home, End	| Move the caret; with Shift, select.	|
-| Control+⬅️, Control+➡️	| Move by a word.	|
+| arrow keys, Home, End	| Move the caret; with Shift, select.	|
+| Control+Left, Control+Right	| Move by a word.	|
 | Control+A, Control+E	| To the start and to the end of the text.	|
 | Control+W	| Delete the word before the caret, or the selection.	|
 | Control+U	| Delete everything.	|

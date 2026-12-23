@@ -21,6 +21,17 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.5.3
+
+2026-12-23
+
+	* docs/tools/mupdf-gl.md: the arrow keys are written in words
+	("arrow keys", "Alt+Left, Alt+Right", "Control+Left, Control+Right")
+	and no longer as emoji, which a terminal that is not in UTF-8 could
+	not show in the manual page. The manual page is now plain ASCII.
+	Nothing in the programs has changed.
+
+
 List of changes in SmokeProof 0.5.2
 
 2026-12-23
