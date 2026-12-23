@@ -320,7 +320,7 @@ whatever the input method is.
 | `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
 | `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are |
-| `Tab` | After `r` on a file that has changed: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, which comes with the first `Tab`, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. No option is needed (up to 0.3.15 it was `-O`): the viewer keeps a copy of the file as it is opened, among its cached files (see The old version below), and opens it only when a reload finds the file changed |
+| `Tab` | After `r` on a file that has changed: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, which comes with the first `Tab`, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. No option is needed (up to 0.3.15 it was `-O`): the viewer keeps a copy of the file as it is opened, among its cached files (see The original version below), and opens it only when a reload finds the file changed |
 | `O` | Show or hide the panel of the two versions. Hiding it goes back to the new version. Whether it is shown is remembered in the settings file |
 | `S` | Save (PDF only) |
 | `q` | Quit |
@@ -362,7 +362,7 @@ uses itself (Control+J in SKK, say) does what it does there.
 | `SMOKEPROOF_HISTORY` | The file in which the places last read are kept, in place of `.smokeproof.history` in the home directory (in `$XDG_CACHE_HOME`, if that is set). As long as that file is not there, the viewer starts from `.mupdf.history`, the file of MuPDF's viewer, which was used up to 0.3.10; it does not write to it |
 | `BROWSER` | The program that opens the links that leave the document |
 
-### The old version
+### The original version
 
 To show the version that was opened first after the file has been written
 again, the viewer keeps a copy of the file as it is opened:
@@ -373,7 +373,7 @@ the disk until the file is written again, and from then on the size of the
 old file. On other file systems, and on other platforms, it is an ordinary
 copy, made when the file is opened. The copy is removed when the viewer
 quits; one that was left behind, by a viewer that did not quit in the
-ordinary way, is removed by the next viewer that starts. The old version is
+ordinary way, is removed by the next viewer that starts. The original version is
 opened from the copy only when a reload finds that the file has changed, so
 a viewer that is not used to compare pays nothing else for it.
 

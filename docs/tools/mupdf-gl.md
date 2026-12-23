@@ -82,7 +82,7 @@ The options are:
 : (SmokeProof) Show the panel of the two versions from the start, as the
 **O** key does. The versions are compared without it as well: after **r** on
 a file that has changed, **Tab** shows the version that was opened first and
-the present one in turn, and the panel comes with it. See The Old Version
+the present one in turn, and the panel comes with it. See The Original Version
 below. `SMOKEPROOF_COMPARE=1` in the environment does the same.
 
 **-D** *ppi*
@@ -200,7 +200,7 @@ to modify the command. For example, to zoom to 150 dpi, type "150z".
 | B	| Outline the page boxes (SmokeProof): all of them, then TrimBox, CropBox, BleedBox, ArtBox and MediaBox one at a time, then none. The page boxes are shown as lines over the whole page, which is drawn to the edge of its MediaBox and not cut down to a box: TrimBox in green, CropBox in yellow, BleedBox in blue, ArtBox in red, MediaBox in black. A box that lies exactly on another is dashed, so that both colors show, and a box that the page does not set has no line. A panel to the right of the page names the boxes shown, with their sizes in millimeters and their coordinates as the file has them, and the name of a size that is a standard one (A4, ISO B5, JIS B5, ISO C5: the B series differs between ISO and JIS, so its name says which); the window grows wider to the right to make room for it, so that the panel does not cover the page, and taller when it is not as tall as the list of boxes, while the page stays as it is; where the screen has no room, the panel scrolls. The button at the top of the panel, or Esc, takes the lines and the panel away; B then starts from all the boxes again.	|
 | P	| Show the page at its actual size (SmokeProof): 10 cm of the page is 10 cm of the screen, worked out from the size that the screen reports for itself, or from the resolution given with **-D**. The title of the window says the resolution used. A window moved to another screen follows that screen; any other change of zoom ends the mode, and **P** again goes back to the zoom there was before.	|
 | r	| Reload document, after the file has changed. The page, the history and the marks stay as they are (SmokeProof). Set `SMOKEPROOF_TIME_DEBUG=1` in the environment to have the viewer say on standard error how long the steps of opening, reloading and drawing take.	|
-| \[tab\]	| After **r** on a file that has changed: the version that was opened first and the present one in turn, at the same place, zoom and rotation (SmokeProof). The panel on the right, which comes with the first Tab, says which is shown; Escape goes back to the new one. The old version stays the one the viewer was started with. No option is needed (up to 0.3.15 it was **-O**).	|
+| \[tab\]	| After **r** on a file that has changed: the version that was opened first and the present one in turn, at the same place, zoom and rotation (SmokeProof). The panel on the right, which comes with the first Tab, says which is shown; Escape goes back to the new one. The original version stays the one the viewer was started with. No option is needed (up to 0.3.15 it was **-O**).	|
 | O	| Show or hide the panel of the two versions (SmokeProof). Hiding it goes back to the new version. Whether it is shown is remembered with the settings of the interface.	|
 | S	| Save document (only for PDF).	|
 | q	| Quit viewer.	|
@@ -269,7 +269,7 @@ write to it.
 The settings of the interface are in `.smokeproof.settings` in the home
 directory, or in the file that `SMOKEPROOF_SETTINGS` names.
 
-## The Old Version
+## The Original Version
 
 To show the version that was opened first after the file has been written
 again, the viewer (SmokeProof) keeps a copy of the file as it is opened:
@@ -280,7 +280,7 @@ the disk until the file is written again, and from then on the size of the
 old file. Elsewhere it is an ordinary copy, made when the file is opened. The
 copy is removed when the viewer quits; one that was left behind by a viewer
 that did not quit in the ordinary way is removed by the next viewer that
-starts. The old version is opened from the copy only when a reload finds that
+starts. The original version is opened from the copy only when a reload finds that
 the file has changed.
 
 ## The Application
