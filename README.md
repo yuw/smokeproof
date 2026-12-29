@@ -34,7 +34,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.5.3 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.6.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -214,6 +214,19 @@ monospaced font, both taken from the system: Hiragino Sans and Menlo on macOS,
 Yu Gothic or Meiryo and Consolas on Windows, Noto Sans CJK and DejaVu Sans Mono
 elsewhere. Where one is not installed, a built-in font takes its place.
 
+**Two pages side by side.** `d` shows the pages as the open book has them: an even
+page and the odd page after it, and the first page alone on its side. The odd pages
+are on the right, as in a book bound on the left; `M` puts them on the left, as in a
+book bound on the right, and the viewer remembers which. Pages are counted from the
+first page of the file. The window title names the two pages, from left to right. One
+of the two is the page that everything else works on (the selection, the panels, the
+boxes of the characters): a click on the other page makes it that one. The page boxes
+are drawn on both, and with `Tab` both show the version opened first. The keys that
+go to the next or the previous page go to the next or the previous pair, and the keys
+that fit the page to the window fit the pair. A window that is as large as the page
+becomes as large as the two pages, and moves so that the page stays where it is on
+the screen.
+
 **Actual size.** `P` shows the page as large as it is on paper: 10 cm of the page
 is 10 cm of the screen. The viewer works this out from the size that the screen
 reports for itself, and the title of the window says the resolution it used,
@@ -303,6 +316,8 @@ whatever the input method is.
 | `K` | While the boxes are shown: the boxes of the characters are their bodies, their ink bounds (where the glyph puts ink), or both. The body at first |
 | `V` | While the boxes are shown: show or hide the boxes of the paths. They are many on a page with rules, so they are hidden at first |
 | `P` | Show the page at its actual size, as large as on paper; again to go back |
+| `d` | Two pages side by side, as in the open book; again for one page |
+| `M` | While two pages are shown: the odd pages on the right (a book bound on the left), or on the left |
 | **Search** | |
 | `/`, `?` | Search forward and backward |
 | `n`, `N` | Next and previous match |
@@ -428,7 +443,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.5.3 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.6.0 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

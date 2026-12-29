@@ -651,6 +651,19 @@ static void on_warning(const char *fmt, va_list ap)
 	fprintf(stderr, "\n");
 }
 
+/* SmokeProof: GLUT changes the size and the place of the window when it
+ * next handles its own work, which on macOS may be as late as the next
+ * timer. A change that the picture waits for asks for a timer of its own. */
+static void on_window_change(int timer_id)
+{
+	glutPostRedisplay();
+}
+
+void ui_window_change_soon(void)
+{
+	glutTimerFunc(1, on_window_change, 0);
+}
+
 static void on_timer(int timer_id)
 {
 	if (reloadrequested)

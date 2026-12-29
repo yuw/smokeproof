@@ -268,6 +268,37 @@ static struct texture before_tex = { 0 };
 static int before_state = 0; /* 0: to be drawn; 1: drawn; -1: no such page */
 static int showbefore = 0;
 static struct { int page; float zoom, rotate; int invert, tint, icc, separations, aa, box; } before_drawn;
+
+/* SmokeProof: two pages side by side, as the open book has them (key d): an
+ * even page and the odd page after it, and the first page alone. The odd
+ * pages are on the right, as in a book bound on the left; key M puts them on
+ * the left, as in a book bound on the right. The page shown remains the one
+ * that everything else works on (the selection, the boxes, the panels); the
+ * page beside it is a picture, and a click on it makes it the page shown. */
+static int spread = 0;
+static int spread_shown = 0; /* what is laid out: follows 'spread' once the window has its new size */
+static int spread_wait = 0, spread_wait_w, spread_wait_h, spread_wait_time;
+static int spread_odd_left = 0;
+static fz_page *other_page = NULL; /* the page beside the one shown */
+static int other_number = -1; /* its number, from 0; -1: the page shown is alone */
+static struct texture other_tex = { 0 };
+static struct texture other_before_tex = { 0 };
+static int other_state = 0; /* 0: to be drawn; 1: drawn; -1: could not be */
+static int other_before_state = 0;
+struct drawn_as { int page; float zoom, rotate; int invert, tint, icc, separations, aa, box; };
+static struct drawn_as other_drawn, other_before_drawn;
+struct spread_geom
+{
+	int w, h; /* the pages together */
+	int x, y; /* where the page shown lies in that */
+	int ox, oy, ow, oh; /* the page beside it, or the room left for one */
+};
+static void spread_geometry(struct spread_geom *g);
+static int view_w(void);
+static int view_h(void);
+static void load_other_page(void);
+static int spread_partner(int n, int count);
+static int spread_on_right(int n);
 static int screen_w = 0, screen_h = 0;
 static int scroll_x = 0, scroll_y = 0;
 static int canvas_x = 0, canvas_w = 100;
@@ -736,6 +767,8 @@ static char *help_dialog_text =
 	"K - while they are shown: the body of the characters, their ink bounds, both\n"
 	"V - while they are shown: show or hide the boxes of the paths\n"
 	"P - show the page at its actual size, as large as on paper\n"
+	"d - two pages side by side, as in the open book; a click on the other page makes it the page that the rest works on\n"
+	"M - while they are: the odd pages on the right (a book bound on the left), or on the left\n"
 	"A - toggle anti-aliasing\n"
 	"[number] A - set the anti-aliasing level\n"
 	"I - toggle inverted color mode\n"
@@ -1007,6 +1040,19 @@ void update_title(void)
 		n = strlen(buf);
 		fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - actual size (%g ppi)"), roundf(actual_ppi * 10) / 10);
 	}
+	/* SmokeProof: the pages of the spread, from left to right. */
+	if (spread)
+	{
+		int here = fz_page_number_from_location(ctx, doc, currentpage);
+		int k = spread_partner(here, fz_count_pages(ctx, doc));
+		n = strlen(buf);
+		if (k < 0)
+			fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - spread: %d"), here + 1);
+		else if (spread_on_right(here))
+			fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - spread: %d | %d"), k + 1, here + 1);
+		else
+			fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - spread: %d | %d"), here + 1, k + 1);
+	}
 	glutSetWindowTitle(buf);
 	glutSetIconTitle(buf);
 }
@@ -1173,6 +1219,8 @@ void load_page(void)
 	page_tex.w = area.x1 - area.x0;
 	page_tex.h = area.y1 - area.y0;
 
+	load_other_page();
+
 	page_contents_changed = 1;
 
 	if (time_debugging())
@@ -1269,77 +1317,65 @@ static void render_page(void)
 	FZ_LOG_DUMP_STORE(ctx, "Store state after page render:\n");
 }
 
-/* SmokeProof: the page of the version opened first that has the number
- * of the page shown, drawn as the page shown is: the same box, zoom,
- * rotation and colors. */
-static void render_before(void)
+/* SmokeProof: the picture of a page that is not the page shown, drawn as
+ * the page shown is: the same box, zoom, rotation and colors. */
+static void draw_page_picture(fz_document *d, fz_page *p, struct texture *tex)
 {
-	fz_page *p = NULL;
 	fz_separations *s = NULL;
 	fz_pixmap *contents = NULL, *pix = NULL;
 	fz_device *dev = NULL;
-	int n = fz_page_number_from_location(ctx, doc, currentpage);
-	int t0 = glutGet(GLUT_ELAPSED_TIME);
+	fz_rect bounds;
+	fz_matrix ctm;
 
-	fz_var(p);
 	fz_var(s);
 	fz_var(contents);
 	fz_var(pix);
 	fz_var(dev);
 
-	before_state = -1;
 	fz_try(ctx)
 	{
-		if (n < fz_count_pages(ctx, before_doc))
+		if (currentseparations)
 		{
-			fz_rect bounds;
-			fz_matrix ctm;
-
-			p = fz_load_page(ctx, before_doc, n);
-			if (currentseparations)
+			s = fz_page_separations(ctx, p);
+			if (s)
 			{
-				s = fz_page_separations(ctx, p);
-				if (s)
-				{
-					int i, k = fz_count_separations(ctx, s);
-					for (i = 0; i < k; i++)
-						fz_set_separation_behavior(ctx, s, i, FZ_SEPARATION_COMPOSITE);
-				}
-				else if (fz_page_uses_overprint(ctx, p))
-					s = fz_new_separations(ctx, 0);
-				else if (fz_document_output_intent(ctx, before_doc))
-					s = fz_new_separations(ctx, 0);
+				int i, k = fz_count_separations(ctx, s);
+				for (i = 0; i < k; i++)
+					fz_set_separation_behavior(ctx, s, i, FZ_SEPARATION_COMPOSITE);
 			}
-
-			bounds = fz_bound_page_box(ctx, p, currentbox);
-			ctm = fz_transform_page(bounds, currentzoom, currentrotate);
-			fz_set_aa_level(ctx, currentaa);
-
-			contents = fz_new_pixmap_with_bbox(ctx, profile, fz_round_rect(fz_transform_rect(bounds, ctm)), s, 0);
-			fz_clear_pixmap(ctx, contents);
-			dev = fz_new_draw_device(ctx, ctm, contents);
-			fz_run_page_contents(ctx, p, dev, fz_identity, NULL);
-			fz_close_device(ctx, dev);
-			fz_drop_device(ctx, dev);
-			dev = NULL;
-
-			pix = fz_clone_pixmap_area_with_different_seps(ctx, contents, NULL, profile, NULL, fz_default_color_params, NULL);
-			dev = fz_new_draw_device(ctx, ctm, pix);
-			fz_run_page_annots(ctx, p, dev, fz_identity, NULL);
-			fz_run_page_widgets(ctx, p, dev, fz_identity, NULL);
-			fz_close_device(ctx, dev);
-
-			if (currentinvert)
-			{
-				fz_invert_pixmap_luminance(ctx, pix);
-				fz_gamma_pixmap(ctx, pix, 1 / 1.4f);
-			}
-			if (currenttint)
-				fz_tint_pixmap(ctx, pix, tint_black, tint_white);
-
-			ui_texture_from_pixmap(&before_tex, pix);
-			before_state = 1;
+			else if (fz_page_uses_overprint(ctx, p))
+				s = fz_new_separations(ctx, 0);
+			else if (fz_document_output_intent(ctx, d))
+				s = fz_new_separations(ctx, 0);
 		}
+
+		bounds = fz_bound_page_box(ctx, p, currentbox);
+		ctm = fz_transform_page(bounds, currentzoom, currentrotate);
+		fz_set_aa_level(ctx, currentaa);
+
+		contents = fz_new_pixmap_with_bbox(ctx, profile, fz_round_rect(fz_transform_rect(bounds, ctm)), s, 0);
+		fz_clear_pixmap(ctx, contents);
+		dev = fz_new_draw_device(ctx, ctm, contents);
+		fz_run_page_contents(ctx, p, dev, fz_identity, NULL);
+		fz_close_device(ctx, dev);
+		fz_drop_device(ctx, dev);
+		dev = NULL;
+
+		pix = fz_clone_pixmap_area_with_different_seps(ctx, contents, NULL, profile, NULL, fz_default_color_params, NULL);
+		dev = fz_new_draw_device(ctx, ctm, pix);
+		fz_run_page_annots(ctx, p, dev, fz_identity, NULL);
+		fz_run_page_widgets(ctx, p, dev, fz_identity, NULL);
+		fz_close_device(ctx, dev);
+
+		if (currentinvert)
+		{
+			fz_invert_pixmap_luminance(ctx, pix);
+			fz_gamma_pixmap(ctx, pix, 1 / 1.4f);
+		}
+		if (currenttint)
+			fz_tint_pixmap(ctx, pix, tint_black, tint_white);
+
+		ui_texture_from_pixmap(tex, pix);
 	}
 	fz_always(ctx)
 	{
@@ -1347,8 +1383,169 @@ static void render_before(void)
 		fz_drop_pixmap(ctx, pix);
 		fz_drop_pixmap(ctx, contents);
 		fz_drop_separations(ctx, s);
-		fz_drop_page(ctx, p);
 	}
+	fz_catch(ctx)
+		fz_rethrow(ctx);
+}
+
+static int drawn_as_now(const struct drawn_as *d, int n)
+{
+	return d->page == n &&
+		d->zoom == currentzoom &&
+		d->rotate == currentrotate &&
+		d->invert == currentinvert &&
+		d->tint == currenttint &&
+		d->icc == currenticc &&
+		d->separations == currentseparations &&
+		d->aa == currentaa &&
+		d->box == (int)currentbox;
+}
+
+static void drawn_as_set(struct drawn_as *d, int n)
+{
+	d->page = n;
+	d->zoom = currentzoom;
+	d->rotate = currentrotate;
+	d->invert = currentinvert;
+	d->tint = currenttint;
+	d->icc = currenticc;
+	d->separations = currentseparations;
+	d->aa = currentaa;
+	d->box = currentbox;
+}
+
+/* The page that shares the spread with page n (both from 0), or -1. */
+static int spread_partner(int n, int count)
+{
+	if (n <= 0)
+		return -1;
+	if (n & 1) /* an even page: the odd page after it */
+		return n + 1 < count ? n + 1 : -1;
+	return n - 1;
+}
+
+static int spread_on_right(int n)
+{
+	int odd = !(n & 1);
+	return odd != spread_odd_left;
+}
+
+static void load_other_page(void)
+{
+	fz_drop_page(ctx, other_page);
+	other_page = NULL;
+	other_number = -1;
+	other_state = 0;
+	other_before_state = 0;
+	if ((!spread && !spread_shown) || !doc)
+		return;
+	fz_try(ctx)
+	{
+		int n = fz_page_number_from_location(ctx, doc, currentpage);
+		int k = spread_partner(n, fz_count_pages(ctx, doc));
+		if (k >= 0)
+		{
+			other_page = fz_load_page(ctx, doc, k);
+			other_number = k;
+		}
+	}
+	fz_catch(ctx)
+	{
+		fz_report_error(ctx);
+		other_page = NULL;
+		other_number = -1;
+	}
+}
+
+/* Where the pages lie, in pixels from the corner of the two together. A
+ * page that is alone keeps its side, with the room of a page like it
+ * beside it: the first page of a book is not in the middle either. */
+static void spread_geometry(struct spread_geom *g)
+{
+	int n;
+	g->w = page_tex.w;
+	g->h = page_tex.h;
+	g->x = g->y = g->ox = g->oy = g->ow = g->oh = 0;
+	if (!spread_shown || !doc || !fzpage)
+		return;
+	g->ow = page_tex.w;
+	g->oh = page_tex.h;
+	if (other_page)
+	{
+		fz_rect b = fz_bound_page_box(ctx, other_page, currentbox);
+		fz_irect a = fz_irect_from_rect(fz_transform_rect(b, fz_transform_page(b, currentzoom, currentrotate)));
+		g->ow = a.x1 - a.x0;
+		g->oh = a.y1 - a.y0;
+	}
+	n = fz_page_number_from_location(ctx, doc, currentpage);
+	g->w = page_tex.w + g->ow;
+	g->h = fz_maxi(page_tex.h, g->oh);
+	if (spread_on_right(n))
+		g->x = g->ow;
+	else
+		g->ox = page_tex.w;
+	g->y = (g->h - page_tex.h) / 2;
+	g->oy = (g->h - g->oh) / 2;
+}
+
+static int view_w(void)
+{
+	struct spread_geom g;
+	spread_geometry(&g);
+	return g.w;
+}
+
+static int view_h(void)
+{
+	struct spread_geom g;
+	spread_geometry(&g);
+	return g.h;
+}
+
+/* The page before or after: of a spread, the nearest page of the one
+ * before or after it. */
+static fz_location step_page(fz_location loc, int dir)
+{
+	if (spread)
+	{
+		int count = fz_count_pages(ctx, doc);
+		int n = fz_page_number_from_location(ctx, doc, loc);
+		int k = spread_partner(n, count);
+		int to;
+		if (dir > 0)
+			to = (k > n ? k : n) + 1;
+		else
+			to = (k >= 0 && k < n ? k : n) - 1;
+		if (to < 0 || to >= count)
+			return loc;
+		return fz_location_from_page_number(ctx, doc, to);
+	}
+	return dir > 0 ? fz_next_page(ctx, doc, loc) : fz_previous_page(ctx, doc, loc);
+}
+
+/* SmokeProof: the page of the version opened first that has the number
+ * of the page shown, drawn as the page shown is: the same box, zoom,
+ * rotation and colors. */
+static void render_before(void)
+{
+	fz_page *p = NULL;
+	int n = fz_page_number_from_location(ctx, doc, currentpage);
+	int t0 = glutGet(GLUT_ELAPSED_TIME);
+
+	fz_var(p);
+
+	before_state = -1;
+	fz_try(ctx)
+	{
+		if (n < fz_count_pages(ctx, before_doc))
+		{
+			p = fz_load_page(ctx, before_doc, n);
+			draw_page_picture(before_doc, p, &before_tex);
+			before_state = 1;
+		}
+	}
+	fz_always(ctx)
+		fz_drop_page(ctx, p);
 	fz_catch(ctx)
 	{
 		fz_report_error(ctx);
@@ -1387,6 +1584,49 @@ static void render_before_if_changed(void)
 		before_drawn.aa != currentaa ||
 		before_drawn.box != currentbox)
 		render_before();
+}
+
+/* The page beside the page shown, of the version that is shown. */
+static void render_other_if_changed(void)
+{
+	if ((!spread && !spread_shown) || other_number < 0 || !doc)
+		return;
+	if (showbefore && before_doc)
+	{
+		fz_page *p = NULL;
+		if (other_before_state != 0 && drawn_as_now(&other_before_drawn, other_number))
+			return;
+		fz_var(p);
+		other_before_state = -1;
+		fz_try(ctx)
+		{
+			if (other_number < fz_count_pages(ctx, before_doc))
+			{
+				p = fz_load_page(ctx, before_doc, other_number);
+				draw_page_picture(before_doc, p, &other_before_tex);
+				other_before_state = 1;
+			}
+		}
+		fz_always(ctx)
+			fz_drop_page(ctx, p);
+		fz_catch(ctx)
+			fz_report_error(ctx);
+		drawn_as_set(&other_before_drawn, other_number);
+	}
+	else if (other_page)
+	{
+		if (other_state != 0 && drawn_as_now(&other_drawn, other_number))
+			return;
+		other_state = -1;
+		fz_try(ctx)
+		{
+			draw_page_picture(doc, other_page, &other_tex);
+			other_state = 1;
+		}
+		fz_catch(ctx)
+			fz_report_error(ctx);
+		drawn_as_set(&other_drawn, other_number);
+	}
 }
 
 void render_page_if_changed(void)
@@ -1983,8 +2223,8 @@ static int panel_grown_h;
 
 static void shrinkwrap(void)
 {
-	int w = page_tex.w;
-	int h = page_tex.h;
+	int w = view_w();
+	int h = view_h();
 	if (showoutline || showundo || showlayers)
 		w += outline_w + 4;
 	/* SmokeProof: what the window grew by for the panel on the right,
@@ -2649,6 +2889,9 @@ void reload_document(void)
 	/* The page of the document that is being replaced holds the last
 	 * reference to it, and letting go of a large document takes a while:
 	 * that waits until the new page is on the screen (ui_idle_work). */
+	fz_drop_page(ctx, other_page);
+	other_page = NULL;
+	other_number = -1;
 	if (fzpage)
 	{
 		inspect_clear();
@@ -2701,6 +2944,96 @@ void reload_document(void)
 		fprintf(stderr, "time: reload: open %d ms, page %d ms (page %d)\n", t2 - t1, t3 - t2, currentpage.page + 1);
 }
 
+static void win_now(int *x, int *y, int *w, int *h);
+static void win_position(int x, int y);
+static void win_reshape(int w, int h);
+static void screen_span(int *x0, int *x1);
+
+/* SmokeProof: the pages are laid out as they were until the window has the
+ * size that was asked for: GLUT changes the window only when it next
+ * handles the events, and until then the two pages would be drawn in the
+ * window of one, or the one page in the middle of the window of two. */
+static void spread_settle(int now)
+{
+	if (spread_wait && (now || ui.window_w != spread_wait_w || ui.window_h != spread_wait_h ||
+		glutGet(GLUT_ELAPSED_TIME) - spread_wait_time >= 500))
+	{
+		spread_wait = 0;
+		if (time_debugging())
+			fprintf(stderr, "time: spread: the window changed after %d ms\n", glutGet(GLUT_ELAPSED_TIME) - spread_wait_time);
+	}
+	if (!spread_wait && spread_shown != spread)
+	{
+		spread_shown = spread;
+		if (!spread)
+			load_other_page(); /* lets go of it */
+	}
+}
+
+/* SmokeProof: the spread. A window that was as large as the page becomes
+ * as large as the two pages, and the other way round, and moves so that
+ * the page shown stays where it is on the screen. */
+static void toggle_spread(void)
+{
+	struct spread_geom was, then;
+	int wrapped, shown;
+	int x, y, w, h, nx, nw, nh, x0, x1;
+
+	spread_settle(1);
+	spread_geometry(&was);
+	/* On a screen of two pixels to the point the window is a whole number
+	 * of points, which may be a pixel less than the page. */
+	wrapped = (abs(canvas_w - was.w) <= 3 && abs(canvas_h - was.h) <= 3);
+
+	spread = !spread;
+	if (spread)
+		load_other_page();
+	update_title();
+
+	if (!wrapped || isfullscreen)
+	{
+		spread_settle(1);
+		return;
+	}
+
+	shown = spread_shown;
+	spread_shown = spread;
+	spread_geometry(&then);
+	spread_shown = shown;
+
+	win_now(&x, &y, &w, &h);
+	/* From the size of the pages, not from the window as it is: that is
+	 * a whole number of points, and what it lacks would add up. */
+	nw = w - canvas_w + then.w;
+	nh = h - canvas_h + then.h;
+	nx = x + was.x - then.x;
+	screen_span(&x0, &x1);
+	if (x1 > x0)
+	{
+		if (nw > x1 - x0)
+			nw = x1 - x0;
+		if (nx + nw > x1)
+			nx = x1 - nw;
+		if (nx < x0)
+			nx = x0;
+	}
+	if (screen_h > 0 && nh > screen_h)
+		nh = screen_h;
+	if (nw == w && nh == h)
+	{
+		spread_settle(1);
+		return;
+	}
+	if (nx != x)
+		win_position(nx, y);
+	win_reshape(nw, nh);
+	spread_wait = 1;
+	spread_wait_w = ui.window_w;
+	spread_wait_h = ui.window_h;
+	spread_wait_time = glutGet(GLUT_ELAPSED_TIME);
+	ui_window_change_soon();
+}
+
 static void toggle_outline(void)
 {
 	need_outline();
@@ -2708,7 +3041,7 @@ static void toggle_outline(void)
 	{
 		showoutline = !showoutline;
 		showundo = showlayers = 0;
-		if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+		if (canvas_w == view_w() && canvas_h == view_h())
 			shrinkwrap();
 	}
 }
@@ -2717,7 +3050,7 @@ static void toggle_undo(void)
 {
 	showundo = !showundo;
 	showoutline = showlayers = 0;
-	if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+	if (canvas_w == view_w() && canvas_h == view_h())
 		shrinkwrap();
 }
 
@@ -2725,7 +3058,7 @@ static void toggle_layers(void)
 {
 	showlayers = !showlayers;
 	showoutline = showundo = 0;
-	if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+	if (canvas_w == view_w() && canvas_h == view_h())
 		shrinkwrap();
 }
 
@@ -3972,17 +4305,17 @@ static void check_actual_size(void)
 
 static void auto_zoom_w(void)
 {
-	currentzoom = fz_clamp(currentzoom * canvas_w / page_tex.w, MINRES, MAXRES);
+	currentzoom = fz_clamp(currentzoom * canvas_w / view_w(), MINRES, MAXRES);
 }
 
 static void auto_zoom_h(void)
 {
-	currentzoom = fz_clamp(currentzoom * canvas_h / page_tex.h, MINRES, MAXRES);
+	currentzoom = fz_clamp(currentzoom * canvas_h / view_h(), MINRES, MAXRES);
 }
 
 static void auto_zoom(void)
 {
-	float page_a = (float) page_tex.w / page_tex.h;
+	float page_a = (float) view_w() / view_h();
 	float screen_a = (float) canvas_w / canvas_h;
 	if (page_a > screen_a)
 		auto_zoom_w();
@@ -3992,23 +4325,24 @@ static void auto_zoom(void)
 
 static void smart_move_backward(void)
 {
-	int slop_x = page_tex.w / 20;
-	int slop_y = page_tex.h / 20;
+	int page_w = view_w(), page_h = view_h();
+	int slop_x = page_w / 20;
+	int slop_y = page_h / 20;
 	if (scroll_y <= slop_y)
 	{
 		if (scroll_x <= slop_x)
 		{
-			fz_location prev = fz_previous_page(ctx, doc, currentpage);
+			fz_location prev = step_page(currentpage, -1);
 			if (!eqloc(currentpage, prev))
 			{
-				scroll_x = (page_tex.w <= canvas_w) ? 0 : page_tex.w - canvas_w;
-				scroll_y = (page_tex.h <= canvas_h) ? 0 : page_tex.h - canvas_h;
+				scroll_x = (page_w <= canvas_w) ? 0 : page_w - canvas_w;
+				scroll_y = (page_h <= canvas_h) ? 0 : page_h - canvas_h;
 				currentpage = prev;
 			}
 		}
 		else
 		{
-			scroll_y = page_tex.h;
+			scroll_y = page_h;
 			scroll_x -= canvas_w * 9 / 10;
 		}
 	}
@@ -4020,13 +4354,14 @@ static void smart_move_backward(void)
 
 static void smart_move_forward(void)
 {
-	int slop_x = page_tex.w / 20;
-	int slop_y = page_tex.h / 20;
-	if (scroll_y + canvas_h >= page_tex.h - slop_y)
+	int page_w = view_w(), page_h = view_h();
+	int slop_x = page_w / 20;
+	int slop_y = page_h / 20;
+	if (scroll_y + canvas_h >= page_h - slop_y)
 	{
-		if (scroll_x + canvas_w >= page_tex.w - slop_x)
+		if (scroll_x + canvas_w >= page_w - slop_x)
 		{
-			fz_location next = fz_next_page(ctx, doc, currentpage);
+			fz_location next = step_page(currentpage, 1);
 			if (!eqloc(currentpage, next))
 			{
 				scroll_x = 0;
@@ -4116,7 +4451,7 @@ gl_js_console_show(void *user)
 		return;
 
 	showconsole = 1;
-	if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+	if (canvas_w == view_w() && canvas_h == view_h())
 		shrinkwrap();
 	ui.focus = &console_readline;
 }
@@ -4128,7 +4463,7 @@ gl_js_console_hide(void *user)
 		return;
 
 	showconsole = 0;
-	if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+	if (canvas_w == view_w() && canvas_h == view_h())
 		shrinkwrap();
 	ui.focus = NULL;
 }
@@ -4192,7 +4527,7 @@ static void toggle_console(void)
 	showconsole = !showconsole;
 	if (showconsole)
 		ui.focus = &console_readline;
-	if (canvas_w == page_tex.w && canvas_h == page_tex.h)
+	if (canvas_w == view_w() && canvas_h == view_h())
 		shrinkwrap();
 }
 
@@ -4325,6 +4660,16 @@ static void do_app(void)
 				showbefore = 0;
 			save_settings();
 			break;
+		case 'd': toggle_spread(); break;
+		case 'M':
+			/* The odd pages on the right, or on the left. */
+			if (spread)
+			{
+				spread_odd_left = !spread_odd_left;
+				save_settings();
+				update_title();
+			}
+			break;
 		case KEY_F1: ui.dialog = help_dialog; break;
 		case 'a': toggle_annotate(ANNOTATE_MODE_NORMAL); break;
 		case 'D': toggle_inspect(); break;
@@ -4376,12 +4721,12 @@ static void do_app(void)
 		case ',': case KEY_PAGE_UP:
 			number = fz_maxi(number, 1);
 			while (number--)
-				currentpage = fz_previous_page(ctx, doc, currentpage);
+				currentpage = step_page(currentpage, -1);
 			break;
 		case '.': case KEY_PAGE_DOWN:
 			number = fz_maxi(number, 1);
 			while (number--)
-				currentpage = fz_next_page(ctx, doc, currentpage);
+				currentpage = step_page(currentpage, 1);
 			break;
 
 		case 'A':
@@ -4935,6 +5280,7 @@ static void save_settings(void)
 	fprintf(f, "theme=%s\n", ui_theme_is_light() ? "light" : "dark");
 	fprintf(f, "font-size=%d\n", ui_font_size());
 	fprintf(f, "compare=%d\n", showcompare);
+	fprintf(f, "spread-odd=%s\n", spread_odd_left ? "left" : "right");
 	for (k = 0; k < 2; k++)
 		if (ui_font_path(k))
 			fprintf(f, "%s=%s\t%s\n", k ? "font-ja" : "font", ui_font_path(k), ui_font_ps(k) ? ui_font_ps(k) : "");
@@ -4965,6 +5311,8 @@ static void load_settings(void)
 			ui_set_font_size(atoi(val));
 		else if (!strcmp(line, "compare"))
 			showcompare = atoi(val) != 0;
+		else if (!strcmp(line, "spread-odd"))
+			spread_odd_left = !strcmp(val, "left");
 		else if (!strcmp(line, "font") || !strcmp(line, "font-ja"))
 		{
 			ps = strchr(val, '\t');
@@ -6093,6 +6441,10 @@ static void do_canvas(void)
 	static int saved_ui_y = 0;
 	fz_irect area;
 	int page_x, page_y;
+	int base_x, base_y;
+	struct spread_geom g;
+	int other_shown = 0;
+	fz_irect other_area = fz_empty_irect;
 
 	tooltip = NULL;
 
@@ -6157,8 +6509,10 @@ static void do_canvas(void)
 		}
 	}
 
+	spread_settle(0);
 	render_page_if_changed();
 	render_before_if_changed();
+	render_other_if_changed();
 
 	if (ui.active == doc)
 	{
@@ -6166,27 +6520,34 @@ static void do_canvas(void)
 		scroll_y = saved_scroll_y + saved_ui_y - ui.y;
 	}
 
-	if (page_tex.w <= canvas_w)
+	/* SmokeProof: what is laid out and scrolled is the page, or the two
+	 * pages of the spread together. */
+	spread_geometry(&g);
+
+	if (g.w <= canvas_w)
 	{
 		scroll_x = 0;
-		page_x = canvas_x + (canvas_w - page_tex.w) / 2;
+		base_x = canvas_x + (canvas_w - g.w) / 2;
 	}
 	else
 	{
-		scroll_x = fz_clamp(scroll_x, 0, page_tex.w - canvas_w);
-		page_x = canvas_x - scroll_x;
+		scroll_x = fz_clamp(scroll_x, 0, g.w - canvas_w);
+		base_x = canvas_x - scroll_x;
 	}
 
-	if (page_tex.h <= canvas_h)
+	if (g.h <= canvas_h)
 	{
 		scroll_y = 0;
-		page_y = canvas_y + (canvas_h - page_tex.h) / 2;
+		base_y = canvas_y + (canvas_h - g.h) / 2;
 	}
 	else
 	{
-		scroll_y = fz_clamp(scroll_y, 0, page_tex.h - canvas_h);
-		page_y = canvas_y - scroll_y;
+		scroll_y = fz_clamp(scroll_y, 0, g.h - canvas_h);
+		base_y = canvas_y - scroll_y;
 	}
+
+	page_x = base_x + g.x;
+	page_y = base_y + g.y;
 
 	view_page_ctm = draw_page_ctm;
 	view_page_ctm.e += page_x;
@@ -6214,11 +6575,63 @@ static void do_canvas(void)
 	else
 		ui_draw_image(&page_tex, page_x, page_y);
 
+	/* SmokeProof: the page beside it, of the same version. */
+	if (spread_shown && other_number >= 0)
+	{
+		int ox = base_x + g.ox, oy = base_y + g.oy;
+		if (showbefore && before_doc)
+		{
+			if (other_before_state > 0)
+			{
+				ui_draw_image(&other_before_tex, ox, oy);
+				other_shown = 1;
+			}
+		}
+		else if (other_state > 0)
+		{
+			ui_draw_image(&other_tex, ox, oy);
+			other_shown = 1;
+		}
+		other_area = fz_make_irect(ox, oy, ox + g.ow, oy + g.oh);
+
+		/* A click on it makes it the page shown. The button that
+		 * did so does nothing else until it is let go. */
+		if (!search_active && !ui.active && (ui.down || ui.right) &&
+			ui_mouse_inside(area) && ui_mouse_inside(other_area) && !ui_mouse_inside(view_page_area))
+		{
+			ui.active = &other_tex;
+			currentpage = fz_location_from_page_number(ctx, doc, other_number);
+		}
+	}
+
 	if (showframes)
 		do_page_frames();
 
 	if (showboxes)
+	{
 		do_page_boxes();
+		/* The boxes of the page beside it, of the present version
+		 * as those of the page shown are. */
+		if (other_shown && other_page)
+		{
+			fz_page *shown = fzpage;
+			fz_matrix shown_ctm = view_page_ctm;
+			fz_rect b = fz_bound_page_box(ctx, other_page, currentbox);
+			fzpage = other_page;
+			view_page_ctm = fz_transform_page(b, currentzoom, currentrotate);
+			view_page_ctm.e += other_area.x0;
+			view_page_ctm.f += other_area.y0;
+			fz_try(ctx)
+				do_page_boxes();
+			fz_always(ctx)
+			{
+				fzpage = shown;
+				view_page_ctm = shown_ctm;
+			}
+			fz_catch(ctx)
+				fz_rethrow(ctx);
+		}
+	}
 
 	if (search_active)
 	{
@@ -6756,6 +7169,7 @@ static void cleanup(void)
 	fz_drop_separations(ctx, seps);
 	fz_drop_link(ctx, links);
 	fz_drop_page(ctx, fzpage);
+	fz_drop_page(ctx, other_page);
 	fz_drop_page(ctx, old_page);
 	fz_drop_outline(ctx, outline);
 	fz_drop_document(ctx, before_doc);

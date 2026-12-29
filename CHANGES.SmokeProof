@@ -21,6 +21,37 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.6.0
+
+2026-12-29
+
+	* Two pages side by side, as the open book has them (key d): an even
+	page and the odd page after it, and the first page alone on its
+	side. The odd pages are on the right, as in a book bound on the
+	left; key M puts them on the left, as in a book bound on the right,
+	and the settings file remembers which (spread-odd). Pages are
+	counted from the first page of the file. The page shown remains the
+	one that the selection, the panels and the boxes of the characters
+	work on; the page beside it is a picture of the same version (Tab
+	shows the version opened first on both), with its page boxes drawn
+	when they are shown, and a click on it makes it the page shown. The
+	keys that go forward and backward go by pairs, the keys that fit
+	the page fit the pair, and the title of the window names the two
+	pages from left to right. A window that is as large as the page
+	becomes as large as the two, and moves so that the page shown stays
+	where it is on the screen; the pages are laid out as they were until
+	the window has its new size, which is asked for at once
+	(ui_window_change_soon), so that nothing is drawn in between.
+	(platform/gl/gl-main.c, gl-ui.c, gl-app.h, gl-lang.c)
+
+	* README.md, README.ja.md, docs/tools/mupdf-gl.md: the two pages
+	side by side.
+
+	* platform/gl/gl-main.c: the picture of the page of the version
+	opened first and the picture of the page beside the page shown are
+	drawn by one function (draw_page_picture).
+
+
 List of changes in SmokeProof 0.5.3
 
 2026-12-23

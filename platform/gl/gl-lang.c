@@ -139,6 +139,8 @@ static struct pair table[] = {
 	{ "Back to the defaults", "既定に戻す" },
 	{ "This font cannot be used.", "この書体は使えません．" },
 	{ " - actual size (%g ppi)", " - 原寸（%g ppi）" },
+	{ " - spread: %d", " - 見開き：%d" },
+	{ " - spread: %d | %d", " - 見開き：%d | %d" },
 	{ "Comparing versions", "新旧の比較" },
 	{ "NEW", "新" },
 	{ "OLD", "旧" },
@@ -444,6 +446,8 @@ static struct pair table[] = {
 		"K - while they are shown: the body of the characters, their ink bounds, both\n"
 		"V - while they are shown: show or hide the boxes of the paths\n"
 		"P - show the page at its actual size, as large as on paper\n"
+		"d - two pages side by side, as in the open book; a click on the other page makes it the page that the rest works on\n"
+		"M - while they are: the odd pages on the right (a book bound on the left), or on the left\n"
 		"A - toggle anti-aliasing\n"
 		"[number] A - set the anti-aliasing level\n"
 		"I - toggle inverted color mode\n"
@@ -531,6 +535,8 @@ static struct pair table[] = {
 		"K - 枠を表示しているとき：文字のボディー，インク境界，両方，の順\n"
 		"V - 枠を表示しているとき：図形（パス）の枠を出す／しまう\n"
 		"P - ページを原寸で表示（紙の上と同じ大きさ）\n"
+		"d - 見開きで表示（開いた本と同じ2ページ）．隣のページをクリックすると，そちらが操作の対象になる\n"
+		"M - 見開きのあいだ：奇数ページを右（左綴じの本）に置くか，左に置くか\n"
 		"A - アンチエイリアスの切り替え\n"
 		"[数] A - アンチエイリアスの段階を指定\n"
 		"I - 色の反転の切り替え\n"
