@@ -286,8 +286,84 @@ int ui_glut_get(int what)
 	return v;
 }
 
+/* SmokeProof: the window and its picture change on the screen together.
+ *
+ * When the viewer asks for another size of its window, the screen gets the
+ * new frame of the window a refresh or two after the first picture that
+ * was drawn for it, and shows that picture squeezed or stretched into the
+ * old frame until then. What makes the two arrive together is to send off
+ * what is pending for the window (the frame) before that picture is shown:
+ * while it is being sent, the system asks the viewer to draw once more, and
+ * the picture drawn then goes to the screen with the frame. The picture
+ * that was being drawn when this started is not shown, and none is for a
+ * moment afterwards: shown too soon after, it comes before the frame again.
+ * Recorded from the screen, the window then goes from the one state to the
+ * other with nothing in between. Only for a size that the viewer asked for:
+ * a window that the user is dragging is left alone. */
+static int reshape_asked = 0; /* when (ms), 0: not asked */
+static int swapped_w = 0, swapped_h = 0;
+static int swap_sending = 0, swap_sent = 0;
+static int swap_held = 0, swap_hold_until = 0;
+
+#define SWAP_HOLD_MS 20
+
+static void on_swap_hold_over(int timer_id)
+{
+	glutPostRedisplay();
+}
+
+/* Is the picture that has just been drawn to be shown now? */
+int ui_before_swap(void)
+{
+#ifdef __APPLE__
+	int now = glutGet(GLUT_ELAPSED_TIME);
+	if (swap_sending)
+	{
+		/* Drawn at the request of the system while the frame is
+		 * being sent: this is the one that goes with it. */
+		swap_sent = 1;
+		swapped_w = ui.window_w;
+		swapped_h = ui.window_h;
+		return 1;
+	}
+	if (reshape_asked && now - reshape_asked > 500)
+		reshape_asked = 0;
+	if (reshape_asked && !swap_held && (ui.window_w != swapped_w || ui.window_h != swapped_h))
+	{
+		Class transaction = objc_getClass("CATransaction");
+		if (transaction)
+		{
+			reshape_asked = 0;
+			swap_sending = 1;
+			swap_sent = 0;
+			((void (*)(id, SEL))objc_msgSend)((id)transaction, sel_registerName("flush"));
+			swap_sending = 0;
+			if (swap_sent)
+			{
+				swap_held = 1;
+				swap_hold_until = glutGet(GLUT_ELAPSED_TIME) + SWAP_HOLD_MS;
+				glutTimerFunc(SWAP_HOLD_MS + 1, on_swap_hold_over, 0);
+				return 0;
+			}
+		}
+	}
+	if (swap_held)
+	{
+		if (now < swap_hold_until)
+			return 0;
+		swap_held = 0;
+	}
+#endif
+	swapped_w = ui.window_w;
+	swapped_h = ui.window_h;
+	return 1;
+}
+
 void ui_reshape_window(int w, int h)
 {
+	reshape_asked = glutGet(GLUT_ELAPSED_TIME);
+	if (!reshape_asked)
+		reshape_asked = 1;
 	glutReshapeWindow((int)(w / ui_pixels_per_point + 0.5f), (int)(h / ui_pixels_per_point + 0.5f));
 }
 

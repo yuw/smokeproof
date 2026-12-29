@@ -2976,14 +2976,22 @@ static void spread_settle(int now)
 static void toggle_spread(void)
 {
 	struct spread_geom was, then;
-	int wrapped, shown;
+	int wrapped, wrapped_h, shown;
 	int x, y, w, h, nx, nw, nh, x0, x1;
 
 	spread_settle(1);
 	spread_geometry(&was);
 	/* On a screen of two pixels to the point the window is a whole number
 	 * of points, which may be a pixel less than the page. */
-	wrapped = (abs(canvas_w - was.w) <= 3 && abs(canvas_h - was.h) <= 3);
+	/* The width decides: a page taller than the screen leaves the window
+	 * less tall than itself, and that window grows for the second page
+	 * all the same. Its height then stays as it is. */
+	wrapped = (abs(canvas_w - was.w) <= 3);
+	wrapped_h = (abs(canvas_h - was.h) <= 3);
+
+	if (time_debugging())
+		fprintf(stderr, "time: spread: %s, canvas %d x %d, pages %d x %d, window %s\n", spread ? "off" : "on",
+			canvas_w, canvas_h, was.w, was.h, wrapped ? "as wide as the pages" : "not as wide as the pages");
 
 	spread = !spread;
 	if (spread)
@@ -3005,7 +3013,7 @@ static void toggle_spread(void)
 	/* From the size of the pages, not from the window as it is: that is
 	 * a whole number of points, and what it lacks would add up. */
 	nw = w - canvas_w + then.w;
-	nh = h - canvas_h + then.h;
+	nh = wrapped_h ? h - canvas_h + then.h : h;
 	nx = x + was.x - then.x;
 	screen_span(&x0, &x1);
 	if (x1 > x0)

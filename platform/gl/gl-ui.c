@@ -877,7 +877,8 @@ void ui_end(void)
 		}
 	}
 
-	glutSwapBuffers();
+	if (ui_before_swap())
+		glutSwapBuffers();
 }
 
 /* Widgets */

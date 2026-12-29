@@ -34,7 +34,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.6.0 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.6.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -223,9 +223,9 @@ of the two is the page that everything else works on (the selection, the panels,
 boxes of the characters): a click on the other page makes it that one. The page boxes
 are drawn on both, and with `Tab` both show the version opened first. The keys that
 go to the next or the previous page go to the next or the previous pair, and the keys
-that fit the page to the window fit the pair. A window that is as large as the page
-becomes as large as the two pages, and moves so that the page stays where it is on
-the screen.
+that fit the page to the window fit the pair. A window that is as wide as the page
+becomes as wide as the two pages, and moves so that the page stays where it is on
+the screen; the window and its picture change on the screen together.
 
 **Actual size.** `P` shows the page as large as it is on paper: 10 cm of the page
 is 10 cm of the screen. The viewer works this out from the size that the screen
@@ -443,7 +443,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.6.0 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.6.1 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

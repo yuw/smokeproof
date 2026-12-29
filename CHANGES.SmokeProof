@@ -21,6 +21,37 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.6.1
+
+2026-12-29
+
+	* The window and its picture change on the screen together. When
+	the viewer asked for another size of its window (for the second
+	page of key d, for a panel), the screen got the new frame of the
+	window a refresh or two after the first picture drawn for it, and
+	showed that picture squeezed or stretched into the old frame until
+	then. Now what is pending for the window is sent off before that
+	picture is shown, and the picture that the system asks for while it
+	is being sent goes to the screen with the frame (ui_before_swap in
+	platform/gl/gl-hidpi.c, called before the buffers are swapped in
+	gl-ui.c). Recorded from the screen, the window goes from the one
+	state to the other with nothing in between.
+
+	* Key d: a window that is as wide as the page grows for the second
+	page whatever its height. A page taller than the screen (A4 on a
+	screen of 1080 points) leaves the window less tall than itself, and
+	that window was not taken to be as large as the page: the two pages
+	were drawn in the window of one. The height of such a window stays
+	as it is. (platform/gl/gl-main.c)
+
+	* SMOKEPROOF_TIME_DEBUG also says, at key d, the sizes of the canvas
+	and of the pages and whether the window was taken to be as wide as
+	the page, and how long the window took to change.
+
+	* README.md, README.ja.md, docs/tools/mupdf-gl.md: the sentence on
+	the window of two pages.
+
+
 List of changes in SmokeProof 0.6.0
 
 2026-12-29

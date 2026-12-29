@@ -191,6 +191,7 @@ int ui_glut_get(int what);
 void ui_reshape_window(int w, int h);
 void ui_position_window(int x, int y);
 void ui_window_change_soon(void);
+int ui_before_swap(void);
 void ui_density_changed(float factor); /* in gl-main.c */
 void ui_clear_font_cache(void);
 
