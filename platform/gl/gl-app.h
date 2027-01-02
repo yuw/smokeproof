@@ -161,6 +161,8 @@ void ui_mac_filter_stderr(void);
 void ui_mac_init_app(void);
 void ui_mac_init_menus(void);
 void ui_mac_note_document(const char *path);
+void ui_mac_watch_file(const char *path, void (*changed)(void)); /* told when the file is written */
+void ui_mac_title_alert(int on); /* the bar of the window blue, its title white */
 void ui_mac_spawn_viewer(const char *path); /* NULL: one that asks for a document */
 enum { UI_MENU_OPEN = -1, UI_MENU_QUIT = -2 };
 void ui_open_from_system(const char *path); /* in gl-main.c */

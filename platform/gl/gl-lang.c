@@ -77,6 +77,8 @@ static struct pair table[] = {
 	{ "Searching page %d...", "%dページを検索中…" },
 	{ "Searching chapter %d page %d...", "第%d章の%dページを検索中…" },
 	{ "Search:", "検索：" },
+	{ "Not found: %s", "見つかりません：%s" },
+	{ "Written again (key r reads it) - ", "更新あり（rで読み込み直す） - " },
 	{ "Ignore case", "大文字と小文字を区別しない" },
 	{ "Ignore diacritics", "ダイアクリティカルマークを区別しない" },
 	{ "Regexp", "正規表現" },

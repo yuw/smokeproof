@@ -21,6 +21,44 @@ SmokeProof was called BiPDF up to version 0.2.7. The versions listed below
 under the name of SmokeProof, up to that one, were released as BiPDF.
 
 
+List of changes in SmokeProof 0.6.2
+
+2027-01-02
+
+	* The document reads a copy of the file, not the file. The library
+	reads the objects of a page from the file when the page is first
+	shown, so a PDF file that was written again in its place (a
+	typesetter does that at every run) gave a white page, a page of the
+	new file among the old ones, or "invalid page number", until key r.
+	The viewer now opens a copy made when the file is read: at the start
+	the copy of the file as it was opened, at a reload a copy that is
+	taken off the disk as soon as it is open (a clone on APFS). What was
+	being read stays readable until key r. Saving writes to the file
+	itself as before. For PDF files, not on Windows.
+	(is_pdf_file, now_copy_make, load_document in platform/gl/gl-main.c)
+
+	* The viewer says when the file has been written again (macOS): the
+	title of the window begins with it, and the bar of the window is
+	blue with white letters, until the file is read again. The system
+	tells the viewer (a dispatch source on the file, ui_mac_watch_file in
+	platform/gl/gl-mac.c); no timer looks at the file. A file that is
+	replaced by another of the same name is watched under its name again.
+
+	* A search goes round: after the last page keys n and / go on from
+	the first page, and keys N and ? from the last page before the first
+	one. It stops at the page it started from when there is nothing else.
+
+	* While it searches the viewer shows nothing (the line "Searching
+	page ..." came and went at every key n), unless the search takes more
+	than a second. A search that finds nothing says so at the top of the
+	window ("Not found: ..."), until the next key.
+
+	* A reload takes away the marks of what a search found in the file
+	as it was.
+
+	* README.md, README.ja.md, docs/tools/mupdf-gl.md: keys r, n and N.
+
+
 List of changes in SmokeProof 0.6.1
 
 2026-12-29

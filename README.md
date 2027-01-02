@@ -34,7 +34,7 @@ list of modifications, with their dates and the files they touch, is in
   not depend on that check.
 - **Its own names and version number.** See below.
 - **Files it writes say SmokeProof.** The Producer of a PDF written by SmokeProof is
-  `SmokeProof 0.6.1 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
+  `SmokeProof 0.6.2 (a fork of MuPDF 1.29.0)`, so that such files are not taken for
   MuPDF's.
 
 ## Looking inside a PDF
@@ -320,7 +320,7 @@ whatever the input method is.
 | `M` | While two pages are shown: the odd pages on the right (a book bound on the left), or on the left |
 | **Search** | |
 | `/`, `?` | Search forward and backward |
-| `n`, `N` | Next and previous match |
+| `n`, `N` | Next and previous match. After the last page the search goes on from the first one (before the first page, from the last one), and stops at the page it started from when there is nothing else. A search that finds nothing says so at the top of the window, until the next key; while it searches the viewer shows nothing, unless the search takes more than a second |
 | `Esc` | Back to the window alone: clear the search, deselect the annotation, and close the panels on the right, the page boxes, and the boxes of the characters and figures |
 | **Panels and information** | |
 | `F1` | Help |
@@ -341,7 +341,7 @@ whatever the input method is.
 | `e` | Emulation of spot colors |
 | `A`, *n* `A` | Anti-aliasing on and off; set its level to *n* |
 | **Files** | |
-| `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are |
+| `r` | Reload the document, after the file has changed. The page, the history and the marks stay as they are. Until then a PDF file that is written again stays readable as it was: the viewer reads a copy that it made when it read the file, and on macOS the title of the window says that the file has been written again, its bar blue with white letters (the system tells the viewer; no timer looks at the file) |
 | `Tab` | After `r` on a file that has changed: the version that was opened first (OLD) and the present one (NEW) in turn, at the same place, zoom and rotation, so that what has changed is seen to move. A panel on the right, which comes with the first `Tab`, says that versions are being compared and which of the two is shown; nothing is written over the page. `Esc` goes back to the new version. `r` brings the new version up to date and leaves the old one as it is: to compare with another version, quit and open the file again. No option is needed (up to 0.3.15 it was `-O`): the viewer keeps a copy of the file as it is opened, among its cached files (see The original version below), and opens it only when a reload finds the file changed |
 | `O` | Show or hide the panel of the two versions. Hiding it goes back to the new version. Whether it is shown is remembered in the settings file |
 | `S` | Save (PDF only) |
@@ -443,7 +443,7 @@ based on. The tools print both:
 
 ```text
 $ sptool -v
-sptool version 0.6.1 (a fork of mutool from MuPDF 1.29.0)
+sptool version 0.6.2 (a fork of mutool from MuPDF 1.29.0)
 ```
 
 SmokeProof's version is defined in

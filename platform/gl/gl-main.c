@@ -992,6 +992,7 @@ void trace_save_snapshot(void)
 }
 
 static int document_shown_as_dirty = 0;
+static int file_changed; /* the file has been written again since it was read */
 
 void update_title(void)
 {
@@ -1052,6 +1053,15 @@ void update_title(void)
 			fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - spread: %d | %d"), k + 1, here + 1);
 		else
 			fz_snprintf(buf + n, sizeof buf - n, ui_tr(" - spread: %d | %d"), here + 1, k + 1);
+	}
+	/* SmokeProof: first in the title, where it is seen. */
+	if (file_changed)
+	{
+		char full[400];
+		fz_snprintf(full, sizeof full, "%s%s", ui_tr("Written again (key r reads it) - "), buf);
+		glutSetWindowTitle(full);
+		glutSetIconTitle(full);
+		return;
 	}
 	glutSetWindowTitle(buf);
 	glutSetIconTitle(buf);
@@ -1706,6 +1716,24 @@ static int is_last_page(fz_location loc)
 {
 	fz_location last = fz_last_page(ctx, doc);
 	return (loc.chapter == last.chapter && loc.page == last.page);
+}
+
+/* SmokeProof: a search goes round. After the last page it goes on from the
+ * first one (before the first page, from the last one), and stops at the
+ * page that it started from when nothing is found on the way. */
+static fz_location search_origin = {-1, -1};
+/* While it searches the viewer says nothing: a search is over in a moment,
+ * and a line that comes and goes over the page at every key n flickers.
+ * Only a search that takes long says where it is (after a second), and one
+ * that went all the way round and found nothing says so, until the next key. */
+static int search_since = 0; /* when the search started (ms) */
+static int search_none = 0; /* the last search found nothing */
+
+static fz_location search_step(fz_location loc)
+{
+	if (search_dir > 0)
+		return is_last_page(loc) ? fz_make_location(0, 0) : fz_next_page(ctx, doc, loc);
+	return is_first_page(loc) ? fz_last_page(ctx, doc) : fz_previous_page(ctx, doc, loc);
 }
 
 static void push_history(void)
@@ -2424,9 +2452,12 @@ static void first_copy_sweep(const char *path)
 	while ((ent = readdir(dir)) != NULL)
 	{
 		long pid;
-		if (strncmp(ent->d_name, FIRST_PREFIX, strlen(FIRST_PREFIX)))
+		if (!strncmp(ent->d_name, FIRST_PREFIX, strlen(FIRST_PREFIX)))
+			pid = atol(ent->d_name + strlen(FIRST_PREFIX));
+		else if (!strncmp(ent->d_name, "opened-now-", 11))
+			pid = atol(ent->d_name + 11); /* left by a viewer that was killed while opening */
+		else
 			continue;
-		pid = atol(ent->d_name + strlen(FIRST_PREFIX));
 		if (pid <= 0 || pid == (long)getpid())
 			continue;
 		if (kill((pid_t)pid, 0) == 0 || errno != ESRCH)
@@ -2452,13 +2483,41 @@ static int64_t file_size_of(const char *path)
 #endif
 }
 
+/* A copy of the file among the cached files: a clone where there can be one. */
+static int copy_file_as(const char *to, int *cloned)
+{
+	int ok = 0;
+	*cloned = 0;
+#ifdef __APPLE__
+	/* A clone shares the blocks of the file until one of the two is written. */
+	if (clonefile(filename, to, 0) == 0)
+		ok = *cloned = 1;
+#endif
+	if (!ok)
+	{
+		fz_buffer *bytes = NULL;
+		fz_var(bytes);
+		fz_try(ctx)
+		{
+			bytes = fz_read_file(ctx, filename);
+			fz_save_buffer(ctx, bytes, to);
+			ok = 1;
+		}
+		fz_always(ctx)
+			fz_drop_buffer(ctx, bytes);
+		fz_catch(ctx)
+			fz_report_error(ctx);
+	}
+	return ok;
+}
+
 static void first_copy_make(void)
 {
 	char name[64];
 	const char *ext;
 	int ok = 0, cloned = 0;
 
-	if (first_path[0] || !doc)
+	if (first_path[0])
 		return;
 	ext = strrchr(filename, '.');
 	if (!ext || strlen(ext) > 12 || strchr(ext, '/') || strchr(ext, '\\'))
@@ -2482,26 +2541,7 @@ static void first_copy_make(void)
 #endif
 	first_size = file_size_of(filename);
 	first_mtime = fz_stat_mtime(filename);
-#ifdef __APPLE__
-	/* A clone shares the blocks of the file until one of the two is written. */
-	if (clonefile(filename, first_path, 0) == 0)
-		ok = cloned = 1;
-#endif
-	if (!ok)
-	{
-		fz_buffer *bytes = NULL;
-		fz_var(bytes);
-		fz_try(ctx)
-		{
-			bytes = fz_read_file(ctx, filename);
-			fz_save_buffer(ctx, bytes, first_path);
-			ok = 1;
-		}
-		fz_always(ctx)
-			fz_drop_buffer(ctx, bytes);
-		fz_catch(ctx)
-			fz_report_error(ctx);
-	}
+	ok = copy_file_as(first_path, &cloned);
 	if (!ok)
 	{
 		fz_warn(ctx, "cannot keep a copy of the file as it is opened: no old version to compare with");
@@ -2509,6 +2549,123 @@ static void first_copy_make(void)
 	}
 	if (time_debugging())
 		fprintf(stderr, "time: the copy of the file as opened: %s%s\n", ok ? first_path : "none", cloned ? " (a clone)" : "");
+}
+
+/* SmokeProof: the document reads a copy of the file, not the file.
+ *
+ * The library reads a PDF file as it goes: the objects of a page are read
+ * from the file when the page is first shown. A file that is written again
+ * in its place (a typesetter does that at every run) is then read at the
+ * places that the old file had its objects at: a page comes out white, or
+ * as a page of the new file, or the viewer says that there is no such page,
+ * until the file is read again (key r). So what is opened is a copy made
+ * at that moment: when the viewer starts, the copy of the file as it was
+ * opened (first_copy_make), and at a reload a copy that is taken off the
+ * disk as soon as it is open, and is gone when the document is closed.
+ * What was being read stays readable for as long as the reader likes, and
+ * key r shows the new file. Saving writes to the file itself as before.
+ * For PDF files only (other kinds are read whole, or want the files
+ * beside them), and not on Windows, where an open file cannot be removed. */
+#define NOW_PREFIX "opened-now-"
+
+static int is_pdf_file(const char *path)
+{
+#ifdef _WIN32
+	return 0;
+#else
+	unsigned char head[1024];
+	size_t n, i;
+	FILE *f;
+	struct stat st;
+
+	if (stat(path, &st) || !S_ISREG(st.st_mode))
+		return 0;
+	f = fopen(path, "rb");
+	if (!f)
+		return 0;
+	n = fread(head, 1, sizeof head, f);
+	fclose(f);
+	for (i = 0; i + 5 <= n; ++i)
+		if (!memcmp(head + i, "%PDF-", 5))
+			return 1;
+	return 0;
+#endif
+}
+
+static int now_copy_make(char *path, size_t size)
+{
+	static int serial = 0;
+	char accel[PATH_MAX], dirname[PATH_MAX], any[] = "x";
+	int cloned = 0;
+
+	path[0] = 0;
+#ifndef _WIN32
+	if (!convert_to_accel_path(accel, any, sizeof accel, 1))
+		return 0;
+	fz_dirname(dirname, accel, sizeof dirname);
+	fz_snprintf(path, size, "%s/" NOW_PREFIX "%d-%d.pdf", dirname, (int)getpid(), ++serial);
+	remove(path);
+	if (!copy_file_as(path, &cloned))
+	{
+		remove(path);
+		path[0] = 0;
+	}
+	if (time_debugging())
+		fprintf(stderr, "time: the copy of the file that is read: %s%s\n", path[0] ? path : "none", cloned ? " (a clone)" : "");
+#endif
+	return path[0] != 0;
+}
+
+/* SmokeProof: the viewer says when the file has been written again.
+ *
+ * What is shown is the copy that was read, so nothing on the page tells
+ * that there is a newer file. The system is asked to tell the viewer when
+ * the file is written, removed or replaced (ui_mac_watch_file: no timer
+ * looks at the file), and then its size and the time it was written are
+ * compared with what they were when it was read. When they differ, the
+ * title of the window says so, and its bar turns blue with white letters
+ * (ui_mac_title_alert), until the file is read again (key r). Where the
+ * system is not asked (not macOS), nothing is said. */
+struct file_state { int64_t size, sec, nsec; };
+static struct file_state file_read = { -1, 0, 0 };
+static int file_changed = 0;
+
+static int file_state_of(const char *path, struct file_state *fs)
+{
+#ifdef _WIN32
+	fs->size = file_size_of(path);
+	fs->sec = fz_stat_mtime(path);
+	fs->nsec = 0;
+	return fs->size >= 0;
+#else
+	struct stat st;
+	if (stat(path, &st))
+		return 0;
+	fs->size = (int64_t)st.st_size;
+	fs->sec = (int64_t)st.st_mtime;
+#ifdef __APPLE__
+	fs->nsec = (int64_t)st.st_mtimespec.tv_nsec;
+#else
+	fs->nsec = 0;
+#endif
+	return 1;
+#endif
+}
+
+/* Called when the system says that something happened to the file. */
+static void on_file_written(void)
+{
+	struct file_state now;
+	if (!doc || file_changed || file_read.size < 0 || !file_state_of(filename, &now))
+		return;
+	if (now.size == file_read.size && now.sec == file_read.sec && now.nsec == file_read.nsec)
+		return;
+	file_changed = 1;
+	update_title();
+	ui_mac_title_alert(1);
+	if (time_debugging())
+		fprintf(stderr, "time: the file has been written again\n");
+	glutPostRedisplay();
 }
 
 /* Has the file changed since it was opened? */
@@ -2606,6 +2763,10 @@ static void load_document(void)
 	time_t dtime;
 	fz_location location;
 	fz_archive *dir = NULL;
+	const char *read_from;
+	char now_path[PATH_MAX];
+	int first_made = 0;
+	struct file_state state = { -1, 0, 0 };
 
 	fz_drop_outline(ctx, outline);
 	outline = NULL;
@@ -2663,7 +2824,44 @@ static void load_document(void)
 		trace_action("doc = Document.openDocument(%q);\n", filename);
 
 	open_t[0] = glutGet(GLUT_ELAPSED_TIME);
-	doc = fz_open_accelerated_document_with_dir(ctx, filename, accel, dir);
+	/* What is read is a copy of the file (see now_copy_make). */
+	read_from = filename;
+	now_path[0] = 0;
+	file_state_of(filename, &state);
+	if (is_pdf_file(filename))
+	{
+		if (!reloading && !first_path[0])
+		{
+			first_copy_make();
+			if (first_path[0])
+			{
+				first_made = 1;
+				read_from = first_path;
+			}
+		}
+		if (read_from == filename && now_copy_make(now_path, sizeof now_path))
+			read_from = now_path;
+	}
+	fz_try(ctx)
+		doc = fz_open_accelerated_document_with_dir(ctx, read_from, accel, dir);
+	fz_always(ctx)
+	{
+		/* Open, it needs its name no longer. */
+		if (now_path[0])
+			remove(now_path);
+	}
+	fz_catch(ctx)
+	{
+		if (first_made)
+			first_copy_remove(); /* no old version of what could not be opened */
+		fz_drop_archive(ctx, dir);
+		fz_rethrow(ctx);
+	}
+	file_read = state;
+	if (file_changed)
+		ui_mac_title_alert(0);
+	file_changed = 0;
+	ui_mac_watch_file(filename, on_file_written);
 	if (!reloading)
 	{
 		first_copy_make();
@@ -2892,6 +3090,9 @@ void reload_document(void)
 	fz_drop_page(ctx, other_page);
 	other_page = NULL;
 	other_number = -1;
+	/* What was found was found in the file as it was. */
+	search_hit_page = fz_make_location(-1, -1);
+	search_hit_count = 0;
 	if (fzpage)
 	{
 		inspect_clear();
@@ -4604,6 +4805,9 @@ void do_console(void)
 
 static void do_app(void)
 {
+	if (ui.key)
+		search_none = 0; /* said until the next key */
+
 	if (ui.mod == GLUT_ACTIVE_ALT)
 	{
 		if (ui.key == KEY_F4)
@@ -4802,32 +5006,24 @@ static void do_app(void)
 			search_dir = -1;
 			search_active = !!search_needle;
 			if (eqloc(search_hit_page, currentpage))
-			{
-				if (is_first_page(search_page))
-					search_active = 0;
-				else
-					search_page = fz_previous_page(ctx, doc, currentpage);
-			}
+				search_page = search_step(currentpage);
 			else
-			{
 				search_page = currentpage;
-			}
+			search_origin = search_page;
+			search_since = glutGet(GLUT_ELAPSED_TIME);
+			search_none = 0;
 			search_hit_page = fz_make_location(-1, -1);
 			break;
 		case 'n':
 			search_dir = 1;
 			search_active = !!search_needle;
 			if (eqloc(search_hit_page, currentpage))
-			{
-				if (is_last_page(search_page))
-					search_active = 0;
-				else
-					search_page = fz_next_page(ctx, doc, currentpage);
-			}
+				search_page = search_step(currentpage);
 			else
-			{
 				search_page = currentpage;
-			}
+			search_origin = search_page;
+			search_since = glutGet(GLUT_ELAPSED_TIME);
+			search_none = 0;
 			search_hit_page = fz_make_location(-1, -1);
 			break;
 		default:
@@ -6641,7 +6837,18 @@ static void do_canvas(void)
 		}
 	}
 
-	if (search_active)
+	if (search_none && (ui.key || ui.down || ui.middle || ui.right || showsearch))
+		search_none = 0;
+	if (search_none && !search_active && search_needle)
+	{
+		ui_layout(T, X, NW, 0, 0);
+		ui_panel_begin(0, ui.gridsize + ui.padsize*4, ui.padsize*2, ui.padsize*2, 1);
+		ui_layout(L, NONE, W, ui.padsize, 0);
+		ui_label("Not found: %s", search_needle);
+		ui_panel_end();
+	}
+
+	if (search_active && glutGet(GLUT_ELAPSED_TIME) - search_since >= 1000)
 	{
 		int chapters = fz_count_chapters(ctx, doc);
 		ui_layout(T, X, NW, 0, 0);
@@ -6653,7 +6860,7 @@ static void do_canvas(void)
 			ui_label("Searching chapter %d page %d...", search_page.chapter, search_page.page);
 		ui_panel_end();
 	}
-	else
+	else if (!search_active)
 	{
 		if (showinspect)
 			do_inspect_canvas(area);
@@ -6697,6 +6904,9 @@ static void do_canvas(void)
 				search_needle = fz_strdup(ctx, search_input.text);
 				search_active = 1;
 				search_page = currentpage;
+				search_origin = search_page;
+				search_since = glutGet(GLUT_ELAPSED_TIME);
+				search_none = 0;
 			}
 		}
 		ui_panel_end();
@@ -6783,20 +6993,15 @@ void do_main(void)
 				}
 				else
 				{
-					if (search_dir > 0)
+					fz_location next = search_step(search_page);
+					if (eqloc(next, search_origin))
 					{
-						if (is_last_page(search_page))
-							search_active = 0;
-						else
-							search_page = fz_next_page(ctx, doc, search_page);
+						search_active = 0; /* all the way round, and nothing */
+						search_none = 1;
+						glutPostRedisplay();
 					}
 					else
-					{
-						if (is_first_page(search_page))
-							search_active = 0;
-						else
-							search_page = fz_previous_page(ctx, doc, search_page);
-					}
+						search_page = next;
 				}
 			}
 			fz_catch(ctx)

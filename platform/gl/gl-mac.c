@@ -981,7 +981,130 @@ void ui_mac_init_menus(void)
 	objc_autoreleasePoolPop(pool);
 }
 
+/* SmokeProof: told by the system when the file is written.
+ *
+ * A source of events on the file (its descriptor opened for events only)
+ * calls the viewer when the file is written, grown, removed or renamed.
+ * Nothing looks at the file in between. A file that is removed or renamed
+ * has been replaced by another of the same name (a typesetter may write
+ * the new file beside the old one and rename it): the descriptor is of
+ * the old file then, so the name is opened again, a fifth of a second
+ * later, and for five seconds at most if it is not there yet. */
+#include <dispatch/dispatch.h>
+#include <fcntl.h>
+
+static dispatch_source_t watch_source = NULL;
+static char watch_path[PATH_MAX];
+static void (*watch_changed)(void) = NULL;
+static int watch_tries = 0;
+
+static void watch_arm(void *again);
+
+static void watch_closed(void *fd)
+{
+	close((int)(intptr_t)fd);
+}
+
+static void watch_later(void)
+{
+	dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, 200 * 1000000ll), dispatch_get_main_queue(), (void *)1, watch_arm);
+}
+
+static void watch_event(void *fd)
+{
+	unsigned long what = watch_source ? dispatch_source_get_data(watch_source) : 0;
+	if (watch_changed)
+		watch_changed();
+	if (what & (DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME | DISPATCH_VNODE_REVOKE))
+	{
+		dispatch_source_cancel(watch_source);
+		dispatch_release(watch_source);
+		watch_source = NULL;
+		watch_tries = 0;
+		watch_later();
+	}
+}
+
+static void watch_arm(void *again)
+{
+	int fd;
+	if (watch_source || !watch_path[0])
+		return;
+	fd = open(watch_path, O_EVTONLY);
+	if (fd < 0)
+	{
+		if (again && ++watch_tries < 25)
+			watch_later();
+		return;
+	}
+	watch_source = dispatch_source_create(DISPATCH_SOURCE_TYPE_VNODE, (uintptr_t)fd,
+		DISPATCH_VNODE_WRITE | DISPATCH_VNODE_EXTEND | DISPATCH_VNODE_DELETE | DISPATCH_VNODE_RENAME | DISPATCH_VNODE_REVOKE,
+		dispatch_get_main_queue());
+	if (!watch_source)
+	{
+		close(fd);
+		return;
+	}
+	dispatch_set_context(watch_source, (void *)(intptr_t)fd);
+	dispatch_source_set_event_handler_f(watch_source, watch_event);
+	dispatch_source_set_cancel_handler_f(watch_source, watch_closed);
+	dispatch_resume(watch_source);
+	if (again && watch_changed)
+		watch_changed(); /* the file that has taken its place */
+}
+
+void ui_mac_watch_file(const char *path, void (*changed)(void))
+{
+	if (watch_source)
+	{
+		dispatch_source_cancel(watch_source);
+		dispatch_release(watch_source);
+		watch_source = NULL;
+	}
+	watch_changed = changed;
+	watch_tries = 0;
+	if (!path || !realpath(path, watch_path))
+		watch_path[0] = 0;
+	watch_arm(NULL);
+}
+
+/* The bar of the window blue and its title white: the bar is made to show
+ * the colour of the window behind it, which nothing else of the window
+ * shows (the view of the viewer covers the rest). */
+void ui_mac_title_alert(int on)
+{
+	void *pool = objc_autoreleasePoolPush();
+	id app = MSG0(id, objc_getClass("NSApplication"), "sharedApplication");
+	id windows = app ? MSG0(id, app, "windows") : NULL;
+	unsigned long n = windows ? MSG0(unsigned long, windows, "count") : 0;
+	if (n > 0)
+	{
+		id window = MSG1(id, windows, "objectAtIndex:", unsigned long, 0);
+		id color, look = NULL;
+		if (on)
+		{
+			color = ((id (*)(id, SEL, CGFloat, CGFloat, CGFloat, CGFloat))objc_msgSend)((id)objc_getClass("NSColor"),
+				sel_registerName("colorWithSRGBRed:green:blue:alpha:"), 0.10, 0.39, 0.85, 1.0);
+			look = MSG1(id, objc_getClass("NSAppearance"), "appearanceNamed:", id, ns_string("NSAppearanceNameDarkAqua"));
+		}
+		else
+			color = MSG0(id, objc_getClass("NSColor"), "windowBackgroundColor");
+		MSG1(void, window, "setTitlebarAppearsTransparent:", BOOL, on ? YES : NO);
+		MSG1(void, window, "setBackgroundColor:", id, color);
+		MSG1(void, window, "setAppearance:", id, look);
+	}
+	objc_autoreleasePoolPop(pool);
+}
+
 #else
+
+void ui_mac_watch_file(const char *path, void (*changed)(void))
+{
+}
+
+void ui_mac_title_alert(int on)
+{
+}
 
 void ui_mac_init_input(void)
 {
